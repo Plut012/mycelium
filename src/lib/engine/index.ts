@@ -13,6 +13,3 @@ export type {
   RackState,
 } from "./Rack.js";
 export { Rack } from "./Rack.js";
-
-export type { AudioContextState } from "./AudioEngine.js";
-export { AudioEngine } from "./AudioEngine.js";
