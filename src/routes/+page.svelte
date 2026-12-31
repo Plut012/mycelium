@@ -105,8 +105,13 @@
     return Math.sqrt(dx * dx + dy * dy);
   }
 
+  /** While a finger turns a knob or treadle, other fingers don't move the rack. */
+  function isTurning(e: TouchEvent): boolean {
+    return Array.from(e.touches).some((t) => (t.target as Element).closest('[role="slider"]'));
+  }
+
   function onViewportTouchStart(e: TouchEvent) {
-    if (rackLocked) return;
+    if (rackLocked || isTurning(e)) return;
     const target = e.target as HTMLElement;
     // Panels and the unplug button handle their own touches
     const onModule = !!target.closest('.module-wrapper, button');
@@ -145,6 +150,7 @@
   function onViewportTouchMove(e: TouchEvent) {
     if (rackLocked) return;
     e.preventDefault();
+    if (isTurning(e)) return;
     if (e.touches.length === 2 && activePinch) {
       const t1 = e.touches[0];
       const t2 = e.touches[1];
@@ -269,6 +275,7 @@
   // ── Drag to move modules (grid-snapped) ─────────────────────────────────────
 
   let dragging: {
+    pointerId: number;
     moduleId: string;
     startMouseX: number;
     startMouseY: number;
@@ -290,6 +297,7 @@
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 
     dragging = {
+      pointerId: e.pointerId,
       moduleId: instance.id,
       startMouseX: e.clientX,
       startMouseY: e.clientY,
@@ -304,7 +312,7 @@
   }
 
   function onCanvasPointerMove(e: PointerEvent) {
-    if (!dragging) return;
+    if (dragging?.pointerId !== e.pointerId) return;
     const dx = e.clientX - dragging.startMouseX;
     const dy = e.clientY - dragging.startMouseY;
     const newCol = Math.round(dragging.startCol + dx / (CELL * zoom));
@@ -317,8 +325,8 @@
     dragging.valid = !isOccupied(clampedCol, clampedRow, dragging.w, dragging.h, dragging.moduleId);
   }
 
-  function onCanvasPointerUp() {
-    if (!dragging) return;
+  function onCanvasPointerUp(e: PointerEvent) {
+    if (dragging?.pointerId !== e.pointerId) return;
     if (dragging.valid) {
       updateModulePosition(dragging.moduleId, {
         x: dragging.currentCol,

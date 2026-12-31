@@ -72,6 +72,7 @@ Components draw that state and report what the user did.
 | `patching.svelte.ts` | Waiting port, selected cable, where ports are | `CableLayer` |
 | `cable.ts` | How a cable hangs, which one is nearest a point | `PatchCable` |
 | `shortcuts.ts` | What Delete, Backspace and Escape do | `CableLayer` |
+| `turning.ts` | How far a drag turns a knob, and which finger is turning it | `Knob` |
 | `saves.svelte.ts` | Naming, overwriting, opening, deleting, starting new | `SavesDialog` |
 | `sharing.svelte.ts` | Making a link and what to say about it | `ShareNotice` |
 | `storage.ts` | Reading and writing IndexedDB | |
