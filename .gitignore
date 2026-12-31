@@ -7,5 +7,5 @@ dist/
 !.env.example
 .DS_Store
 *.log
-music
+/music
 static/music-index.json

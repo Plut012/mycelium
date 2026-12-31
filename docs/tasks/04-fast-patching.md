@@ -20,6 +20,10 @@
 5. Group the browser by what things are for **(proposed)**: Play, Sound, Shape,
    Pedals, Space, Modulate, Route.
 
+6. Fix two leftovers that get in the way of patching: the OUT jacks on Squeezer
+   and ARP-87 are cut off by the panel edge, and long cables sag so far that they
+   cross other modules or leave the screen. Limit the sag.
+
 **Out.** Undo, multi-select, cables that reroute themselves.
 
 **Creates**
