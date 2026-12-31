@@ -5,6 +5,7 @@ vi.mock('$lib/rack/storage.js', async () => (await import('./fakes.js')).fakeSto
 vi.stubGlobal('AudioContext', class { state = 'running'; });
 
 const { view } = await import('$lib/rack/view.svelte.js');
+const { addModule, newRack } = await import('$lib/store/rack.svelte.js');
 
 const finger = (id: number, x: number, y: number) => ({ id, x, y });
 /** The rack position showing at a point in the viewport. */
@@ -70,5 +71,22 @@ describe('view', () => {
     now += 100;
     tap();
     expect([view.zoom, view.x, view.y]).toEqual([1, 0, 0]);
+  });
+
+  it('shows every module, however big the patch, and never closer than 100%', () => {
+    newRack();
+    addModule('fake', { x: 2, y: 1 }); // 3 × 4 cells of 72px
+    view.resize(1000, 800);
+    view.showAll();
+    expect([view.zoom, view.x, view.y]).toEqual([1, -144, -72]);
+
+    addModule('fake', { x: 47, y: 1 });
+    view.resize(360, 800);
+    view.showAll();
+    expect(view.zoom).toBeCloseTo(0.104, 3);
+    close(under(0, 0), [144, 72]);
+    close(under(360, 0), [50 * 72, 72]);
+    view.wheel(100, { x: 0, y: 0 }); // no further out than that
+    expect(view.zoom).toBeCloseTo(0.104, 3);
   });
 });

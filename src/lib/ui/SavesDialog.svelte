@@ -43,7 +43,7 @@
   {#if saves.view}
     <div class="content">
       <h2 id="saves-title">
-        {saves.view === 'save' ? 'Save rack' : saves.view === 'load' ? 'Open a save' : 'New rack'}
+        {saves.view === 'save' ? 'Save rack' : saves.view === 'load' ? 'Open a save' : 'Unsaved changes'}
       </h2>
 
       {#if saves.error}
@@ -96,9 +96,15 @@
         </div>
 
       {:else}
-        <p>“{rackName.value}” has changes you haven't saved. Starting a new rack loses them.</p>
+        {@const next = saves.replacement?.name}
+        <p>
+          “{rackName.value}” has changes you haven't saved.
+          {next ? `Opening “${next}”` : 'Starting a new rack'} loses them.
+        </p>
         <div class="actions">
-          <button class="danger" onclick={() => saves.confirmNew()}>Start new</button>
+          <button class="danger" disabled={saves.busy} onclick={() => saves.confirmReplace()}>
+            {next ? 'Open anyway' : 'Start new'}
+          </button>
           <button onclick={() => saves.open('save')}>Save first</button>
           <button onclick={() => saves.close()}>Cancel</button>
         </div>

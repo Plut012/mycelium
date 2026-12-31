@@ -29,7 +29,10 @@ export function viewGestures(node: HTMLElement) {
   const turning = (e: TouchEvent) =>
     Array.from(e.touches).some((t) => (t.target as Element).closest('[role="slider"]'));
 
-  const destroy = listen(node, {
+  const size = new ResizeObserver(() => view.resize(node.clientWidth, node.clientHeight));
+  size.observe(node);
+
+  const unlisten = listen(node, {
     wheel(e: WheelEvent) {
       e.preventDefault();
       view.wheel(e.deltaY, local(e.clientX, e.clientY));
@@ -46,7 +49,12 @@ export function viewGestures(node: HTMLElement) {
     touchend: (e: TouchEvent) => view.touchEnd(fingers(e)),
     touchcancel: (e: TouchEvent) => view.touchEnd(fingers(e)),
   });
-  return { destroy };
+  return {
+    destroy() {
+      size.disconnect();
+      unlisten();
+    },
+  };
 }
 
 /** Drag a module by any part of it marked `data-drag-handle`. */
@@ -60,6 +68,7 @@ export function moduleDrag(node: HTMLElement, moduleId: string) {
     },
     pointermove: (e: PointerEvent) => moving.move(e),
     pointerup: (e: PointerEvent) => moving.drop(e),
+    pointercancel: (e: PointerEvent) => moving.cancel(e),
   });
   return { destroy };
 }

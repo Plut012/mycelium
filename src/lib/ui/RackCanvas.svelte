@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { CELL, GRID_COLS, GRID_ROWS } from '$lib/rack/grid.js';
+  import { CELL, gridSize } from '$lib/rack/grid.js';
   import { moving } from '$lib/rack/moving.svelte.js';
   import { view } from '$lib/rack/view.svelte.js';
   import { modules } from '$lib/store/rack.svelte.js';
   import CableLayer from './CableLayer.svelte';
   import RackModule from './RackModule.svelte';
+  import StarterPicker from './StarterPicker.svelte';
   import { viewGestures } from './gestures.js';
 
   type Props = { showCables?: boolean };
@@ -13,8 +14,9 @@
 
   let canvas: HTMLElement | undefined = $state();
 
-  const width = GRID_COLS * CELL;
-  const height = GRID_ROWS * CELL;
+  const grid = $derived(gridSize(modules.value));
+  const width = $derived(grid.w * CELL);
+  const height = $derived(grid.h * CELL);
 </script>
 
 <!-- The viewport stays put; everything on the canvas zooms and pans together. -->
@@ -28,10 +30,10 @@
     style:height="{height}px"
   >
     <svg class="grid-lines" {width} {height}>
-      {#each { length: GRID_COLS + 1 } as _, i}
+      {#each { length: grid.w + 1 } as _, i}
         <line x1={i * CELL} y1={0} x2={i * CELL} y2={height} />
       {/each}
-      {#each { length: GRID_ROWS + 1 } as _, i}
+      {#each { length: grid.h + 1 } as _, i}
         <line x1={0} y1={i * CELL} x2={width} y2={i * CELL} />
       {/each}
     </svg>
@@ -54,14 +56,11 @@
     {/each}
 
     <CableLayer {canvas} visible={showCables} />
-
-    {#if modules.value.length === 0}
-      <div class="empty-hint">
-        <p>Select a module from the panel to place it on the grid.</p>
-        <p class="empty-hint-sub">Modules snap to the grid. Click ports to patch cables.</p>
-      </div>
-    {/if}
   </div>
+
+  {#if modules.value.length === 0}
+    <StarterPicker />
+  {/if}
 </div>
 
 <style>
@@ -79,6 +78,9 @@
     transform-origin: 0 0;
     cursor: default;
   }
+  /* A full-screen play view fills the screen, not the zoomed canvas, even where
+     the browser has no real full screen */
+  .rack-canvas:has(:global([data-play-view])) { transform: none !important; }
 
   .grid-lines {
     position: absolute;
@@ -101,15 +103,4 @@
     border-color: #c04040;
     background: rgba(192, 64, 64, 0.08);
   }
-
-  .empty-hint {
-    position: absolute; inset: 0;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 8px; pointer-events: none; user-select: none;
-  }
-  .empty-hint p {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 13px; color: var(--label-color, #a89880); opacity: 0.4; margin: 0; text-align: center;
-  }
-  .empty-hint-sub { font-size: 11px !important; opacity: 0.25 !important; }
 </style>

@@ -3,13 +3,9 @@
 **Companion to** `pedalboard_modules.md`. User's source-of-truth routing definition, preserved
 verbatim below the notes.
 
-**Port status (2026-07-06):** implemented as four presets sharing the canonical chain — the sim
-has no looper (8) or amp (9) per the scope decision, so the chain terminates
-`… → hammertone → output` and §4's commit boundary doesn't apply. The §6 performance states map
-to the presets **Pedalboard** (= Foundation), **Pedalboard: Lead**, **Pedalboard: Drums**,
-**Pedalboard: Chaos** — same modules, same cables, different engage states and settings, exactly
-as §6 frames it. The Sampler (nylon) stands in for GUITAR. §3's FX Order Swap (A/B side reorder)
-is not implemented — in the sim it's just repatching two cables.
+**Port status:** every pedal in the path is a module, but nothing ships as a preset any more.
+The four performance states of §6 are kept as presets at the git tag `archive/pre-instruments`.
+The sim has no looper (8) or amp (9), so the chain ends `… → hammertone → output`.
 
 ---
 

@@ -50,7 +50,7 @@
   }
 
   /* Full-screen play views cover the cables too, where the browser has no real full screen */
-  .module-wrapper:has(:global(.fs-overlay)) { z-index: 120; }
+  .module-wrapper:has(:global([data-play-view])) { z-index: 120; }
 
   .module-remove {
     position: absolute; top: 0; right: 0;

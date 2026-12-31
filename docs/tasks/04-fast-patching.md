@@ -2,8 +2,9 @@
 
 **Goal.** Adding an idea to a patch takes one gesture.
 
-**Read.** `docs/vision/patching.md`, `src/lib/modules/registry.ts`, the browser
-and patching sections of `src/routes/+page.svelte`.
+**Read.** `docs/vision/patching.md`, `src/lib/modules/registry.ts`,
+`src/lib/ui/ModuleBrowser.svelte`, and `placing.ts` and `patching.svelte.ts` in
+`src/lib/rack/`.
 
 **Scope**
 1. **Search:** a field over the module list, matching name, category and

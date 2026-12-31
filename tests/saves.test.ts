@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RackState } from '$lib/engine/Rack.js';
+import type { Starter } from '$lib/starters/types.js';
 import { stored } from './fakes.js';
 
 vi.mock('$lib/modules/registry.js', async () => (await import('./fakes.js')).fakeRegistry);
@@ -7,9 +8,18 @@ vi.mock('$lib/rack/storage.js', async () => (await import('./fakes.js')).fakeSto
 vi.stubGlobal('AudioContext', class { state = 'running'; });
 
 const { saves } = await import('$lib/rack/saves.svelte.js');
-const { sharing } = await import('$lib/rack/sharing.svelte.js');
+const { shareRack } = await import('$lib/rack/sharing.js');
+const { notice } = await import('$lib/rack/notice.svelte.js');
 const store = await import('$lib/store/rack.svelte.js');
 const { addModule, modules, newRack, rackId, rackName } = store;
+
+const { view } = await import('$lib/rack/view.svelte.js');
+
+const starter: Starter = {
+  id: 'pair', name: 'Pair', description: '',
+  modules: [{ type: 'fake', key: 'a' }, { type: 'fake', key: 'b', params: { level: 0.2 } }],
+  connections: [{ from: { key: 'a', port: 'out' }, to: { key: 'b', port: 'in' } }],
+};
 
 const add = () => addModule('fake', { x: 0, y: 0 })!;
 const level = () => modules.value[0].engine.getParameter('level');
@@ -78,7 +88,7 @@ describe('saves', () => {
     expect(saves.current).toBeNull();
     await saves.save('From link');
 
-    newRack('Fresh');
+    newRack();
     add();
     await saves.save('Fresh');
     expect([...stored.values()].map((s) => s.name)).toEqual(['Mine', 'From link', 'Fresh']);
@@ -128,27 +138,96 @@ describe('saves', () => {
   });
 
   it('asks before a new rack loses changes, and only then', async () => {
-    saves.startNew();
+    await saves.startNew();
     expect(saves.view).toBeNull();
 
     add();
-    saves.startNew();
-    expect(saves.view).toBe('new');
+    await saves.startNew();
+    expect([saves.view, saves.replacement?.name]).toEqual(['replace', null]);
     expect(modules.value).toHaveLength(1);
 
     await saves.save('Kept');
     const kept = rackId.value;
-    saves.startNew();
+    await saves.startNew();
     expect(saves.view).toBeNull();
     expect(modules.value).toHaveLength(0);
     expect(rackId.value).not.toBe(kept);
 
     await saves.load(kept);
     modules.value[0].engine.setParameter('level', 0.8);
-    saves.startNew();
-    expect(saves.view).toBe('new');
-    saves.confirmNew();
+    await saves.startNew();
+    expect(saves.view).toBe('replace');
+    await saves.confirmReplace();
     expect(modules.value).toHaveLength(0);
+    expect(saves.view).toBeNull();
+  });
+
+  it('asks before opening a save or a starter over unsaved changes', async () => {
+    add();
+    await saves.save('Kept');
+    const kept = rackId.value;
+    modules.value[0].engine.setParameter('level', 0.9);
+
+    await saves.open('load');
+    await saves.load(kept);
+    expect([saves.view, saves.replacement?.name]).toEqual(['replace', 'Kept']);
+    expect(level()).toBe(0.9);
+    await saves.confirmReplace();
+    expect([saves.view, level()]).toEqual([null, 0.5]);
+
+    modules.value[0].engine.setParameter('level', 0.9);
+    await saves.openStarter(starter);
+    expect(saves.replacement?.name).toBe('Pair');
+    saves.close();
+    expect(rackName.value).toBe('Kept');
+
+    // An untouched starter is nothing to lose
+    await saves.openStarter(starter);
+    await saves.confirmReplace();
+    await saves.openStarter(starter);
+    expect(saves.view).toBeNull();
+    expect(rackName.value).toBe('Pair');
+  });
+});
+
+describe('starters', () => {
+  it('opens as a new rack, arranged, connected and in view', async () => {
+    add();
+    await saves.save('Mine');
+    const mine = rackId.value;
+    view.resize(216, 900);
+    await saves.openStarter(starter);
+    expect(modules.value.map((m) => m.position)).toEqual([{ x: 0, y: 0 }, { x: 3, y: 0 }]);
+    expect(modules.value.map((m) => m.engine.getParameter('level'))).toEqual([0.5, 0.2]);
+    expect(store.connections.value).toHaveLength(1);
+    expect(rackId.value).not.toBe(mine);
+    expect(view.zoom).toBe(0.5);
+    await saves.startNew();
+    expect(view.zoom).toBe(1);
+  });
+});
+
+describe('modules that are gone', () => {
+  const old: RackState = {
+    id: 'old', name: 'Old', theme: 'ancient-forest',
+    modules: ['keyboard', 'fake', 'keyboard', 'from-the-future'].map((type, i) => ({
+      id: `m${i}`, type, position: { x: i * 3, y: 0 }, size: { w: 3, h: 4 }, parameters: {},
+    })),
+    connections: [{ id: 'c', from: { moduleId: 'm0', portId: 'out' }, to: { moduleId: 'm1', portId: 'in' } }],
+  };
+
+  it('opens the rest, names what is missing, and leaves the original save alone', async () => {
+    stored.set('old', old);
+    await saves.load('old');
+    expect(modules.value.map((m) => m.id)).toEqual(['m1']);
+    expect(notice.current?.text).toMatch(/“Old”.*: Keyboard, from-the-future\./);
+
+    await saves.save('Old');
+    expect(stored.get('old')).toBe(old);
+    expect(stored.size).toBe(2);
+
+    newRack();
+    expect(notice.current).toBeNull();
   });
 });
 
@@ -156,17 +235,17 @@ describe('sharing', () => {
   it('copies a link', async () => {
     add();
     const copy = vi.fn(async (_text: string) => {});
-    await sharing.share('https://x/', copy);
+    await shareRack('https://x/', copy);
     expect(copy.mock.calls[0][0]).toMatch(/^https:\/\/x\/#./);
-    expect(sharing.message).toEqual({ text: 'Link copied.' });
+    expect(notice.current).toEqual({ text: 'Link copied.' });
   });
 
   it('says so when copying fails, and hands over the link', async () => {
     add();
-    await sharing.share('https://x/', async () => { throw new Error('no clipboard'); });
-    expect(sharing.message?.text).toMatch(/couldn't copy/i);
-    expect(sharing.message?.link).toMatch(/^https:\/\/x\/#./);
-    sharing.dismiss();
-    expect(sharing.message).toBeNull();
+    await shareRack('https://x/', async () => { throw new Error('no clipboard'); });
+    expect(notice.current?.text).toMatch(/couldn't copy/i);
+    expect(notice.current?.link).toMatch(/^https:\/\/x\/#./);
+    notice.dismiss();
+    expect(notice.current).toBeNull();
   });
 });

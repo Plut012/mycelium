@@ -34,15 +34,10 @@
 
   @media (max-width: 640px) {
     .module-browser {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
       width: 100%;
       height: 40vh;
       border-right: none;
       border-top: 1px solid rgba(90, 74, 58, 0.4);
-      z-index: 20;
     }
   }
 

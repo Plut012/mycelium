@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { tidy } from '$lib/rack/placing.js';
   import { saves } from '$lib/rack/saves.svelte.js';
-  import { sharing } from '$lib/rack/sharing.svelte.js';
+  import { shareRack } from '$lib/rack/sharing.js';
   import { audioState, rackName, setRackTheme, toggleAudio } from '$lib/store/rack.svelte.js';
   import { activeTheme } from '$lib/store/theme.js';
   import { themes } from '$lib/themes/index.js';
@@ -47,10 +48,11 @@
   <button class="header-btn" class:active={browserOpen} onclick={() => choose(() => { browserOpen = !browserOpen; })} title="Toggle module browser">
     Modules
   </button>
+  <button class="header-btn" onclick={() => choose(tidy)} title="Arrange modules so signal reads left to right">Tidy</button>
   <button class="header-btn" onclick={() => choose(() => saves.startNew())} title="Start an empty rack">New</button>
   <button class="header-btn" onclick={() => choose(() => saves.open('save'))} title="Save rack">Save</button>
   <button class="header-btn" onclick={() => choose(() => saves.open('load'))} title="Load rack">Load</button>
-  <button class="header-btn" onclick={() => choose(() => sharing.share())} title="Share rack as URL">Share</button>
+  <button class="header-btn" onclick={() => choose(() => shareRack())} title="Share rack as URL">Share</button>
   <select
     class="theme-select"
     value={$activeTheme.id}

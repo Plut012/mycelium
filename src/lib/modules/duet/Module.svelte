@@ -262,7 +262,7 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     class="fs-overlay"
-    data-control
+    data-control data-play-view
     bind:this={fullscreenEl}
     bind:clientWidth={surfaceW}
     bind:clientHeight={surfaceH}

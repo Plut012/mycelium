@@ -4,14 +4,16 @@
   import { activeTheme, applyThemeToElement } from '$lib/store/theme.js';
   import Header from '$lib/ui/Header.svelte';
   import ModuleBrowser from '$lib/ui/ModuleBrowser.svelte';
+  import NoticeBar from '$lib/ui/NoticeBar.svelte';
   import PatchHint from '$lib/ui/PatchHint.svelte';
   import RackCanvas from '$lib/ui/RackCanvas.svelte';
   import SavesDialog from '$lib/ui/SavesDialog.svelte';
-  import ShareNotice from '$lib/ui/ShareNotice.svelte';
+  import { narrow, touchFirst } from '$lib/ui/device.js';
 
   let workspace: HTMLElement | undefined = $state();
   let showCables = $state(true);
-  let browserOpen = $state(true);
+  // On a phone the list would cover the rack, so it waits to be asked for
+  let browserOpen = $state(!touchFirst.current && !narrow.current);
 
   $effect(() => {
     if (workspace) applyThemeToElement($activeTheme, workspace);
@@ -31,7 +33,7 @@
   </main>
   <PatchHint />
   <SavesDialog />
-  <ShareNotice />
+  <NoticeBar />
 </div>
 
 <style>
@@ -49,4 +51,7 @@
     color: var(--label-color, #a89880);
   }
   .main { display: flex; flex: 1; overflow: hidden; }
+  @media (max-width: 640px) {
+    .main { flex-direction: column-reverse; } /* the module list goes underneath */
+  }
 </style>

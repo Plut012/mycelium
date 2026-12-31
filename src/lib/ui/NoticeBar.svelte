@@ -1,20 +1,20 @@
 <script lang="ts">
-  import { sharing } from '$lib/rack/sharing.svelte.js';
+  import { notice } from '$lib/rack/notice.svelte.js';
 </script>
 
 <div class="region" role="status">
-  {#if sharing.message}
+  {#if notice.current}
     <div class="notice">
-      <span>{sharing.message.text}</span>
-      {#if sharing.message.link}
+      <span>{notice.current.text}</span>
+      {#if notice.current.link}
         <input
           readonly
           aria-label="Link to this rack"
-          value={sharing.message.link}
+          value={notice.current.link}
           onfocus={(e) => e.currentTarget.select()}
         />
       {/if}
-      <button aria-label="Close message" onclick={() => sharing.dismiss()}>&times;</button>
+      <button aria-label="Close message" onclick={() => notice.dismiss()}>&times;</button>
     </div>
   {/if}
 </div>
@@ -26,11 +26,12 @@
     left: 50%;
     transform: translateX(-50%);
     z-index: 150;
-    max-width: calc(100vw - 32px);
+    width: max-content;
+    max-width: min(560px, calc(100vw - 32px));
   }
   .notice {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr auto;
     align-items: center;
     gap: 8px;
     padding: 8px 12px;
@@ -48,6 +49,6 @@
     border-radius: 3px;
     padding: 6px 10px;
   }
-  input { font-size: 16px; min-width: 0; }
+  input { grid-area: 2 / 1 / 3 / -1; font-size: 16px; min-width: 0; }
   button { cursor: pointer; }
 </style>

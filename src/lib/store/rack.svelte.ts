@@ -7,11 +7,15 @@
  */
 
 import { newId } from '$lib/engine/id.js';
+import { arrange } from '$lib/engine/layout.js';
 import { Rack } from '$lib/engine/Rack.js';
+import { archivedModules } from '$lib/modules/archived.js';
 import { moduleRegistry } from '$lib/modules/registry.js';
+import { notice } from '$lib/rack/notice.svelte.js';
 import { getAllSaves, getSave, putSave, removeSave } from '$lib/rack/storage.js';
 import { setTheme } from '$lib/store/theme.js';
 import { themes } from '$lib/themes/index.js';
+import type { Starter } from '$lib/starters/types.js';
 import type { ModuleInstance, Connection, PortRef, RackState } from '$lib/engine/Rack.js';
 
 // ── Audio context ─────────────────────────────────────────────────────────────
@@ -123,6 +127,27 @@ export function updateModulePosition(id: string, position: { x: number; y: numbe
   rackState.modules = [...rack.modules.values()];
 }
 
+/** Move every module so signal reads left to right. */
+export function arrangeRack(): void {
+  if (!rack) return;
+  const { modules, connections } = rack;
+  const typeOf = ({ moduleId, portId }: PortRef) => {
+    const { inputs, outputs } = modules.get(moduleId)!.manifest;
+    return [...inputs, ...outputs].find((p) => p.id === portId)?.type;
+  };
+  const positions = arrange(
+    [...modules.values()].map(({ id, size, manifest }) => ({ id, size, category: manifest.category })),
+    connections.map(({ from, to }) => ({
+      from: from.moduleId,
+      to: to.moduleId,
+      // Sound plugged into a control input is modulation too
+      kind: typeOf(to) === 'control' ? 'control' : typeOf(from) ?? 'audio',
+    })),
+  );
+  for (const [id, position] of positions) modules.get(id)!.position = position;
+  syncFromRack();
+}
+
 // ── Connection management ─────────────────────────────────────────────────────
 
 export function connectPorts(from: PortRef, to: PortRef): Connection | null {
@@ -196,17 +221,18 @@ export async function listSaves(): Promise<{ id: string; name: string; savedAt: 
 }
 
 /** Start an empty rack. Its new id keeps it from overwriting an earlier save. */
-export function newRack(name = UNTITLED): void {
+export function newRack(): void {
   kept = null;
-  rackState.name = name;
+  rackState.name = UNTITLED;
   if (!rack) return;
   clear(rack);
   rack.id = newId();
-  rack.name = name;
+  rack.name = UNTITLED;
   syncFromRack();
 }
 
 function clear(target: Rack): void {
+  notice.dismiss(); // it was about the old rack
   for (const id of [...target.modules.keys()]) target.removeModule(id);
 }
 
@@ -216,7 +242,9 @@ function restore(state: RackState): void {
   if (!rack) return;
 
   clear(rack);
-  rack.id = state.id;
+  const gone = state.modules.filter((m) => !moduleRegistry.has(m.type)).map((m) => m.type);
+  // Saving over the original would lose the parts that can't be opened
+  rack.id = gone.length ? newId() : state.id;
   rack.name = state.name;
   if (themes.some((t) => t.id === state.theme)) {
     rack.theme = state.theme;
@@ -225,10 +253,7 @@ function restore(state: RackState): void {
 
   for (const saved of state.modules) {
     const entry = moduleRegistry.get(saved.type);
-    if (!entry) {
-      console.warn(`Unknown module type in rack: "${saved.type}" — skipping`);
-      continue;
-    }
+    if (!entry) continue;
     const engine = entry.createEngine();
     rack.addModule(engine, entry.manifest, saved.position, saved.id);
     for (const [paramId, value] of Object.entries(saved.parameters)) {
@@ -246,6 +271,32 @@ function restore(state: RackState): void {
 
   kept = contents(rack.serialize());
   syncFromRack();
+
+  if (gone.length) {
+    const names = [...new Set(gone)].map((type) => archivedModules[type] ?? type).join(', ');
+    notice.say({
+      text: `“${state.name}” uses modules that are no longer here: ${names}. The rest is open. Saving makes a copy and leaves the original alone.`,
+      stays: true,
+    });
+  }
+}
+
+/** Replace the current rack with a starter, ready to play. */
+export function loadStarter(starter: Starter): void {
+  initAudio();
+  const ids = new Map(starter.modules.map((m) => [m.key ?? m.type, newId()]));
+  const port = (end: { key: string; port: string }) => ({ moduleId: ids.get(end.key)!, portId: end.port });
+  restore({
+    id: newId(),
+    name: starter.name,
+    theme: rackState.themeId,
+    modules: starter.modules.map(({ type, key = type, params = {} }) => ({
+      id: ids.get(key)!, type, position: { x: 0, y: 0 }, size: { w: 0, h: 0 }, parameters: params,
+    })),
+    connections: starter.connections.map(({ from, to }) => ({ id: newId(), from: port(from), to: port(to) })),
+  });
+  arrangeRack();
+  kept = contents(rack!.serialize()); // nothing to lose until it's changed
 }
 
 export async function loadRack(id: string): Promise<void> {

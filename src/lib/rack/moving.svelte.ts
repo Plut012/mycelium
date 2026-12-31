@@ -1,7 +1,7 @@
 /** Moving a module by dragging it from cell to cell. No looks. */
 
 import { modules, updateModulePosition } from '$lib/store/rack.svelte.js';
-import { CELL, isFree, keepInside, type Cell, type Placed, type Size } from './grid.js';
+import { CELL, gridSize, isFree, keepInside, type Cell, type Placed, type Size } from './grid.js';
 import { view } from './view.svelte.js';
 
 /** The parts of a pointer event that matter here. */
@@ -42,7 +42,7 @@ export const moving = {
     const at = keepInside({
       x: Math.round(grip.from.x + (pointer.clientX - grip.pointer.clientX) / step),
       y: Math.round(grip.from.y + (pointer.clientY - grip.pointer.clientY) / step),
-    }, size);
+    }, size, gridSize(modules.value));
     current = { moduleId, at, size, valid: isFree(at, size, modules.value, moduleId) };
   },
 
@@ -50,6 +50,13 @@ export const moving = {
   drop(pointer: MovePointer): void {
     if (!current || grip?.pointer.pointerId !== pointer.pointerId) return;
     if (current.valid) updateModulePosition(current.moduleId, current.at);
+    grip = null;
+    current = null;
+  },
+
+  /** The browser took the pointer away, so leave the module where it was. */
+  cancel(pointer: MovePointer): void {
+    if (grip?.pointer.pointerId !== pointer.pointerId) return;
     grip = null;
     current = null;
   },

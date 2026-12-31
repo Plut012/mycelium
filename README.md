@@ -21,19 +21,20 @@ With Docker: `docker build -t mycelium . && docker run -p 8080:80 mycelium`
 
 | For | Modules |
 |---|---|
-| Playing | Keyboard, Hex Keys, Hex Qwerty, Fretboard, Duet, Tin Keys |
+| Playing | Duet, Hex Keys, Hex Qwerty |
 | Sound | Oscillator, Sampler, Tin Voice, Audio Input |
 | Pedals | Squeezer, King of Tone, Bluesbreaker, Rust Bucket, Wah, ARP-87, Hammertone |
 | Shape and space | Filter, Delay, Reverb, X-Factor, Freeze, Halo |
-| Notes and modulation | Compass, Bloom, Euclid, LFO, Envelope |
+| Notes and modulation | Bloom, Euclid, LFO, Envelope |
 | Utility | Gain, Monitor, Output |
 
-Load a preset from the header to start playing. Presets are being replaced by
-three instruments: Duet and Hex Keys for the phone, Hex Qwerty for the laptop.
+An empty rack offers three instruments to start from: Duet and Hex Keys for a
+phone, Hex Qwerty for a laptop. Duet's strings open with its PLAY button; Hex
+Qwerty plays from your keyboard straight away.
 
 To patch, click one port and then another. To unplug, click a cable, then its ×
-or press Delete. Save, Load, New and Share are in the header; saves stay in this
-browser.
+or press Delete. Tidy arranges the rack so signal reads left to right. Save,
+Load, New and Share are in the header too; saves stay in this browser.
 
 ## Adding a module
 
@@ -42,5 +43,6 @@ component. See [the architecture](docs/architecture.md).
 
 ## Older work
 
-The Scroll and Tape players and the original vision are kept at the git tag
-`archive/pre-refocus`. Finished build plans are in `docs/archive/`.
+Removed parts are kept at git tags: the Scroll and Tape players and the original
+vision at `archive/pre-refocus`; the presets, Keyboard, Fretboard, Tin Keys and
+Compass at `archive/pre-instruments`. Finished build plans are in `docs/archive/`.

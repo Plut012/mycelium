@@ -1,6 +1,7 @@
 /**
- * What the save, load and new-rack dialog does: which view is open, what it
- * lists, what it is waiting for and what went wrong. No looks.
+ * What the save and load dialog does: which view is open, what it lists, what it
+ * is waiting for and what went wrong. It also asks before anything replaces a
+ * rack with unsaved changes. No looks.
  */
 
 import {
@@ -8,10 +9,13 @@ import {
   hasUnsavedChanges,
   listSaves,
   loadRack,
+  loadStarter,
   newRack,
   rackId,
   saveRack,
 } from '$lib/store/rack.svelte.js';
+import type { Starter } from '$lib/starters/types.js';
+import { view as rackView } from './view.svelte.js';
 
 export interface SaveEntry {
   id: string;
@@ -20,10 +24,18 @@ export interface SaveEntry {
   savedAt: number;
 }
 
-export type SavesView = 'save' | 'load' | 'new';
+export type SavesView = 'save' | 'load' | 'replace';
+
+/** What would take the current rack's place. */
+interface Replacement {
+  /** Null for an empty rack. */
+  name: string | null;
+  open: () => void | Promise<void>;
+}
 
 let view = $state<SavesView | null>(null);
 let list = $state<SaveEntry[]>([]);
+let replacement = $state.raw<Replacement | null>(null);
 let deleting = $state<string | null>(null);
 let busy = $state(false);
 let error = $state<string | null>(null);
@@ -43,6 +55,22 @@ async function attempt(failure: string, action: () => Promise<void>): Promise<vo
   }
 }
 
+async function replace(next: Replacement): Promise<void> {
+  await attempt(`Couldn't open “${next.name}”.`, async () => {
+    await next.open();
+    rackView.showAll(); // the last rack may have left it zoomed out
+    view = null;
+  });
+}
+
+/** Replace the rack, asking first if that would lose something. */
+async function offer(next: Replacement): Promise<void> {
+  if (!hasUnsavedChanges()) return replace(next);
+  error = null;
+  replacement = next;
+  view = 'replace';
+}
+
 export const saves = {
   /** Which view is open, or null when the dialog is closed. */
   get view() { return view; },
@@ -52,6 +80,8 @@ export const saves = {
   get current() { return list.find((s) => s.id === rackId.value) ?? null; },
   /** The save waiting for its deletion to be confirmed. */
   get deleting() { return deleting; },
+  /** What is waiting to replace a rack with unsaved changes. */
+  get replacement() { return replacement; },
   get busy() { return busy; },
   get error() { return error; },
 
@@ -77,10 +107,21 @@ export const saves = {
   },
 
   async load(id: string): Promise<void> {
-    await attempt("Couldn't open that save.", async () => {
-      await loadRack(id);
-      view = null;
-    });
+    const name = list.find((s) => s.id === id)?.name ?? 'save';
+    await offer({ name, open: () => loadRack(id) });
+  },
+
+  async openStarter(starter: Starter): Promise<void> {
+    await offer({ name: starter.name, open: () => loadStarter(starter) });
+  },
+
+  async startNew(): Promise<void> {
+    await offer({ name: null, open: newRack });
+  },
+
+  /** Go ahead, and lose the unsaved changes. */
+  async confirmReplace(): Promise<void> {
+    if (replacement) await replace(replacement);
   },
 
   /** Ask before deleting a save, or pass null to keep it after all. */
@@ -96,20 +137,5 @@ export const saves = {
       deleting = null;
       list = await listSaves();
     });
-  },
-
-  /** Start an empty rack, asking first if that would lose something. */
-  startNew(): void {
-    if (hasUnsavedChanges()) {
-      error = null;
-      view = 'new';
-    } else {
-      newRack();
-    }
-  },
-
-  confirmNew(): void {
-    newRack();
-    view = null;
   },
 };

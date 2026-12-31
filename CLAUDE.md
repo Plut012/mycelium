@@ -15,9 +15,9 @@ A travelling music studio in a browser: build a signal path, give it a face, pla
 - **No backend.** This is a pure frontend application.
 - **Web Audio API is the signal path.** Use native AudioNodes first. Where they can't do the job, use an AudioWorklet inside a module. Both look identical from the outside.
 - **Modules are self-contained.** Each module lives in `src/lib/modules/{name}/` with three files: `manifest.ts`, `engine.ts`, `Module.svelte`. No exceptions.
-- **Behaviour apart from looks.** A visual overhaul is coming. Rules and state live in plain modules under `src/lib/rack/` with no DOM or styling, and have tests. Svelte components only draw that state and pass on what the user did. Don't polish the current look; it will be replaced.
+- **Behaviour apart from looks.** A visual overhaul is coming. Rules and state live in plain modules under `src/lib/rack/` with no DOM or styling, and have tests. Svelte components only draw that state and pass on what the user did. `src/lib/ui/gestures.ts` connects browser events to it. Don't polish the current look; it will be replaced.
 - **Themes are CSS custom property maps.** A theme sets custom properties on the rack container; components inherit them through the CSS cascade. No prop drilling, no theme context. See `src/lib/themes/types.ts` for the contract.
-- **Grid-based layout.** Modules snap to a 72px grid. Positions are grid coordinates (col, row), not pixels. Modules declare `gridWidth`/`gridHeight` in their manifest. No overlapping — collision detection enforced.
+- **Grid-based layout.** Modules snap to a 72px grid. Positions are grid coordinates (col, row), not pixels. Modules declare `gridWidth`/`gridHeight` in their manifest. No overlapping — collision detection enforced. The grid grows to hold what is on it.
 - **No core changes for extensions.** Adding a module or theme must never require modifying engine code or other modules, beyond its line in the registry.
 - **Patch cables hang.** A parabola that closely matches a catenary; longer cables droop more.
 - **URL-encoded sharing.** Rack state compresses into a URL hash. No backend needed to share a patch.
@@ -41,19 +41,21 @@ A travelling music studio in a browser: build a signal path, give it a face, pla
 - Svelte components: one component per file, props over context where possible
 - Stores: minimal, derived where possible
 - CSS: scoped per component, theme values consumed via CSS custom properties (not props)
-- Grid: CELL constant = 72px, keep in sync between `ModulePanel.svelte` and `+page.svelte`
+- Grid: import `CELL` from `src/lib/rack/grid.ts`; never write 72
 
 ## Directory Reference
 ```
 src/lib/engine/     — Core audio engine classes
-src/lib/rack/       — Rack behaviour with no visuals (from task 02)
+src/lib/rack/       — Rack behaviour with no visuals: patching, view, moving, saves
 src/lib/modules/    — Module library (each module = own directory)
-src/lib/ui/         — Shared UI primitives (Knob, Toggle, PatchCable, etc.)
+src/lib/starters/   — The three patches an empty rack offers
+src/lib/music/      — Note data and theory shared by modules
+src/lib/ui/         — Everything visible: panel primitives and the rack's components
 src/lib/themes/     — Theme definitions
 src/lib/store/      — Svelte stores (rack state with save/load, theme)
 docs/vision.md      — Vision, with one doc per critical part in docs/vision/
 docs/tasks/         — The plan (00-plan.md) and one doc per task
 docs/architecture.md — How the code fits together
 docs/reference/     — Layout theory, pedalboard signal path, Duet notes
-docs/archive/       — Finished build plans (removed code: tag archive/pre-refocus)
+docs/archive/       — Finished build plans (removed code: tags archive/pre-refocus, archive/pre-instruments)
 ```

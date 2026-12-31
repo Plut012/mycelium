@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CELL, findGap, isFree } from '$lib/rack/grid.js';
+import { CELL, findGap, gridSize, isFree } from '$lib/rack/grid.js';
 
 vi.mock('$lib/modules/registry.js', async () => (await import('./fakes.js')).fakeRegistry);
 vi.mock('$lib/rack/storage.js', async () => (await import('./fakes.js')).fakeStorage);
@@ -26,6 +26,13 @@ describe('grid', () => {
     expect(findGap(size, [])).toEqual({ x: 0, y: 0 });
     expect(findGap(size, [at(0, 0), at(6, 0)])).toEqual({ x: 3, y: 0 });
     expect(findGap({ w: 24, h: 1 }, [at(0, 0)])).toEqual({ x: 0, y: 4 });
+  });
+
+  it('grows to hold what is on it, and never runs out of gaps', () => {
+    expect(gridSize([])).toEqual({ w: 24, h: 16 });
+    expect(gridSize([at(30, 20)])).toEqual({ w: 33, h: 24 });
+    const full = [{ id: 'big', position: { x: 0, y: 0 }, size: { w: 24, h: 16 } }];
+    expect(findGap(size, full)).toEqual({ x: 0, y: 16 });
   });
 });
 
@@ -67,6 +74,14 @@ describe('moving a module', () => {
     moving.move(pointer(CELL * 4, 0));
     expect(moving.current!.valid).toBe(false);
     moving.drop(pointer(0, 0));
+    expect(position(id)).toEqual({ x: 0, y: 0 });
+  });
+
+  it('goes back if the browser takes the pointer away', () => {
+    moving.start(pointer(0, 0), id);
+    moving.move(pointer(CELL * 4, 0));
+    moving.cancel(pointer(0, 0));
+    expect(moving.current).toBeNull();
     expect(position(id)).toEqual({ x: 0, y: 0 });
   });
 
