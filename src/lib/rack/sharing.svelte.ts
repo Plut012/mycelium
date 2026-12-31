@@ -24,7 +24,11 @@ export const sharing = {
   get message() { return message; },
 
   /** `copy` puts text on the clipboard, and throws if it can't. */
-  async share(baseURL: string, copy: (text: string) => Promise<void>): Promise<void> {
+  async share(
+    baseURL = location.origin + location.pathname,
+    // Browsers only offer a clipboard on https and localhost; without one this throws
+    copy = (text: string) => navigator.clipboard.writeText(text),
+  ): Promise<void> {
     const hash = await getRackURL();
     if (!hash) return say({ text: 'Add a module first, then share.' });
 

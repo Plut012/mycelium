@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { CELL } from '$lib/rack/grid.js';
 
   type Props = {
     title: string;
@@ -10,8 +11,6 @@
 
   let { title, gridWidth = 3, gridHeight = 4, children }: Props = $props();
 
-  // Grid cell size in px — must match GRID_CELL in +page.svelte
-  const CELL = 72;
   const GAP = 8; // internal padding allowance
 
   let panelWidth = $derived(gridWidth * CELL - GAP);
@@ -19,7 +18,7 @@
 </script>
 
 <div class="module-panel" style:width="{panelWidth}px" style:height="{panelHeight}px">
-  <div class="module-title" data-control>{title}</div>
+  <div class="module-title" data-control data-drag-handle>{title}</div>
   <div class="module-body">
     {@render children()}
   </div>

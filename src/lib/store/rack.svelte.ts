@@ -19,23 +19,21 @@ import type { ModuleInstance, Connection, PortRef, RackState } from '$lib/engine
 let audioContext: AudioContext | null = null;
 let rack: Rack | null = null;
 
-export function initAudio(): void {
+function initAudio(): void {
   if (audioContext) {
     if (audioContext.state === 'suspended') {
       audioContext.resume();
     }
     return;
   }
-  audioContext = new AudioContext();
+  const context = new AudioContext();
+  audioContext = context;
+  context.onstatechange = () => { rackState.audio = context.state; };
+  rackState.audio = context.state;
   rack = new Rack(audioContext);
   rack.theme = rackState.themeId; // a theme picked before audio started
   rack.name = rackState.name;
   rackState.id = rack.id;
-}
-
-export function getAudioState(): 'uninitialized' | 'suspended' | 'running' | 'closed' {
-  if (!audioContext) return 'uninitialized';
-  return audioContext.state as 'suspended' | 'running' | 'closed';
 }
 
 export async function toggleAudio(): Promise<void> {
@@ -56,6 +54,7 @@ const UNTITLED = 'Untitled Rack';
 
 // Svelte 5 doesn't allow exporting reassigned $state. Use an object wrapper.
 const rackState = $state({
+  audio: 'uninitialized' as AudioContextState | 'uninitialized',
   modules: [] as ModuleInstance[],
   connections: [] as Connection[],
   id: '',
@@ -64,6 +63,9 @@ const rackState = $state({
 });
 
 // Export readonly accessors
+export const audioState = {
+  get value() { return rackState.audio; }
+};
 export const modules = {
   get value() { return rackState.modules; }
 };
@@ -267,6 +269,7 @@ export async function loadFromURL(hash: string): Promise<void> {
 }
 
 export function setRackTheme(themeId: string): void {
+  setTheme(themeId);
   rackState.themeId = themeId;
   if (rack) rack.theme = themeId;
 }

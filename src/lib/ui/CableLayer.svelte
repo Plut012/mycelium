@@ -145,13 +145,19 @@
     if (!visible) patching.select(null); // never unplug a cable nobody can see
   });
 
+  function oncontextmenu(e: MouseEvent) {
+    if (!patching.pending) return;
+    e.preventDefault();
+    patching.cancel();
+  }
+
   function onkeydown(e: KeyboardEvent) {
     const typing = !!(e.target as Element).closest?.('input, textarea, [contenteditable]');
     if (pressRackKey(e, typing)) e.preventDefault();
   }
 </script>
 
-<svelte:window {onpointermove} {onkeydown} />
+<svelte:window {onpointermove} {onkeydown} {oncontextmenu} />
 
 {#if visible}
   {#each cables as { id, connection, from, to } (id)}
