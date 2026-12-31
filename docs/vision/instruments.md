@@ -3,6 +3,8 @@
 A patch with a face. Read with [the vision](../vision.md).
 
 **Rules**
+- Start from the device, not from an existing instrument. Ask what fingers do
+  well on glass, keys or a trackpad, and build the instrument from that.
 - An instrument is a normal patch plus a visual component. The patch is always
   reachable and editable behind it.
 - The face only talks to the patch through module engines and parameters. It
@@ -18,6 +20,8 @@ precision, discrete gestures over dexterity, embodied theory.
 makes something beautiful in thirty seconds, and is still finding things later.
 
 **What would ruin it**
+- An instrument forced into a keyboard's body, as the piano and guitar mappings
+  are today.
 - A pretty background behind the same knobs.
 - Lag between finger and sound.
 - A face that only works on the device it was designed on.

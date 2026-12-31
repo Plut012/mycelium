@@ -35,6 +35,6 @@ sampler parameter 'instrument'                    // from 01
 ```
 
 **Done when.** From the production build, visited once: with the network off,
-reload, load Chamber and Sampler Keys with piano, and both play.
+reload, load Chamber, then Hex Qwerty with the piano sound, and both play.
 Service workers need HTTPS or localhost, so a phone can't test this over plain
 LAN HTTP. Sort out an HTTPS route first and write it in the README.

@@ -5,7 +5,7 @@ Playing anywhere, on what you have. Read with [the vision](../vision.md).
 **Rules**
 - After one visit online, the app and the sounds you use work with no network.
 - Every instrument is playable with a laptop's keys and trackpad, and by touch
-  on a phone.
+  on a phone. The two may play quite differently; neither imitates the other.
 - A plugged-in guitar arrives clean, without the browser's voice processing.
 
 **How it should feel.** Instant and dependable. You never wonder whether it

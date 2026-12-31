@@ -27,7 +27,7 @@ if you never want to open the rack.
 
 ## 4. Circuit experiment
 - [ ] [08 Clean guitar input](08-guitar-input.md): no voice processing, chosen device. Needs 01.
-- [ ] [09 One real circuit](09-circuit-experiment.md): a clipping stage from part values. Needs 08.
+- [ ] [09 Real circuits](09-circuit-experiment.md): a drive stage, then a boost stage, from part values. Needs 08.
 
 **Play gate D.** Play guitar through it beside the real circuit. Decide here
 whether circuits continue. If not, stop; nothing else depends on them.

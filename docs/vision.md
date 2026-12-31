@@ -34,8 +34,15 @@ the next day it opens exactly as you left it.
    people open, play and share.
 3. **Circuit**: later, a module whose insides are a circuit you designed.
 
+## Native to the device
+
+An instrument starts from what your hands can do on a laptop or a phone, and is
+shaped around that. It doesn't squeeze an existing instrument onto keys. Duet
+and Hex Qwerty get this right; the piano and guitar mappings don't.
+
 ## What it isn't
 
+- A set of imitation pianos and guitars.
 - A DAW, a plugin host, or a music player.
 - A simulation of The Tin hardware. That project is over; its modules stay for
   their sound.
@@ -58,7 +65,7 @@ the next day it opens exactly as you left it.
 | [Patching](vision/patching.md) (first) | Trust: what you hear, see and save are the same thing |
 | [Instruments](vision/instruments.md) | A face you want to play, not a skin over knobs |
 | [Travel](vision/travel.md) | Working with no network, on the device you have |
-| [Circuits](vision/circuits.md) | Sounding close enough to the real pedal to guide a build |
+| [Circuits](vision/circuits.md) | Sounding close enough to a real boost, drive or fuzz to guide a build |
 
 Patching comes first because instruments are saved patches: if a patch can't be
 trusted, nothing built on it can be.
@@ -66,9 +73,8 @@ trusted, nothing built on it can be.
 ## Open questions
 
 - What feels most disorganised when building a path?
-- Is Chamber the right first instrument to get a face?
-- Which pedal are you building now? It should drive the circuit experiment.
+- Do the piano and guitar mappings go, or stay as plain utilities?
 - What would you sell: crafted instruments, a hosted version, something else?
 - Which licence? It affects what can be sold later.
-- Which instruments, apps or visuals set the bar? None are recorded yet; they
-  belong in `docs/inspiration/notes.md`.
+- Which outside instruments, apps or visuals set the bar? Only Mycelium's own
+  are in [the notes](inspiration/notes.md) so far.

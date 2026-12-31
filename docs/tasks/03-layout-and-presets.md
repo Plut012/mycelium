@@ -17,9 +17,14 @@ are data rather than page code.
    it. Long chains wrap to a new row. The grid may grow to fit; nothing overlaps.
 5. One shared `CELL` constant. It is currently defined twice.
 6. Trim the preset list **(proposed; confirm the list with the user first)**.
-   Keep The Tin, Chamber, Pedalboard, Pedalboard: Lead, Hex Haze, Hex Qwerty,
-   Fretboard, Sampler Keys and Euclid Groove. Drop Simple Tone, Warm Lead, Full
-   Patch and Hex Chords.
+   Keep The Tin, Chamber, Hex Qwerty, Hex Haze, Hex Chords, Pedalboard,
+   Pedalboard: Lead and Euclid Groove. Drop Simple Tone, Warm Lead, Full Patch,
+   Sampler Keys and Fretboard.
+7. Replace the piano and guitar mappings where they feed a kept preset
+   **(proposed)**: both Pedalboards use Fretboard and Euclid Groove uses
+   Keyboard; use Hex Qwerty instead. Then archive the two modules. Hex Qwerty
+   and others import `keyboard/music.ts` and the `NoteSpore` type from
+   `keyboard/engine.ts`, so move those to `src/lib/music/` first.
 
 **Out.** Animated transitions, cable routing around modules, user folders.
 
