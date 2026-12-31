@@ -38,7 +38,8 @@ the next day it opens exactly as you left it.
 
 An instrument starts from what your hands can do on a laptop or a phone, and is
 shaped around that. It doesn't squeeze an existing instrument onto keys. Duet
-and Hex Qwerty get this right; the piano and guitar mappings don't.
+and Hex Qwerty get this right. The piano and guitar mappings didn't, so they
+were archived.
 
 ## The instruments
 
@@ -57,8 +58,8 @@ Other modules stay as parts for building patches.
 
 - A set of imitation pianos and guitars.
 - A DAW, a plugin host, or a music player.
-- A simulation of The Tin hardware. That project is over; its modules stay for
-  their sound.
+- A simulation of The Tin hardware. That project is over. The modules that
+  shape sound stay; its keys are archived.
 - A backend service. It runs entirely in the browser, with no accounts.
 - A general circuit-design tool. Circuits earn their place by helping build
   real pedals, or they stay out.
@@ -89,7 +90,6 @@ trusted, nothing built on it can be.
 ## Open questions
 
 - What feels most disorganised when building a path?
-- Do the piano and guitar mappings go, or stay as plain utilities?
 - What would you sell: crafted instruments, a hosted version, something else?
 - Which licence? It affects what can be sold later.
 - Which outside instruments, apps or visuals set the bar? Only Mycelium's own

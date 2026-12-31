@@ -4,18 +4,27 @@
 starts from three instruments instead of a list of presets.
 
 **Read.** `docs/vision.md`, `docs/vision/patching.md`, the preset and grid
-sections of `src/routes/+page.svelte` (24 × 16 cells, 72px each).
+sections of `src/routes/+page.svelte` (24 × 16 cells, 72px each), and
+`src/lib/rack/`, which task 02 began.
 
 **Scope**
-1. **Archive every preset.** Tag the commit `archive/presets`, then delete them
-   and the preset menus. Don't repair or port them.
-2. Add three starters in `src/lib/starters/`: Duet, Hex Keys and Hex Qwerty,
+1. **Archive what the vision has left behind** (agreed). Tag the commit you
+   start from `archive/pre-instruments`, then delete:
+   - every preset and the preset menus. Don't repair or port them.
+   - the modules `keyboard`, `fretboard`, `tin-keys` and `compass`. Compass only
+     accepts notes from Tin Keys.
+   - anything left unused once those are gone.
+
+   Other modules import `keyboard/music.ts` and the `NoteSpore` type from
+   `keyboard/engine.ts`, so move those to `src/lib/music/` first. Everything
+   else stays, including the Sampler's sounds and the other Tin modules.
+2. A save or share link that uses an archived module still opens, and says in
+   the app which modules are missing.
+3. Add three starters in `src/lib/starters/`: Duet, Hex Keys and Hex Qwerty,
    each a short patch that sounds good straight away. Duet takes Chamber's
-   sound: Duet → X-Factor → Freeze → Halo → Output. The user judges the sound.
-3. Archive the piano and guitar mappings (`keyboard`, `fretboard`)
-   **(proposed; confirm first)**. Other modules import `keyboard/music.ts` and
-   the `NoteSpore` type from `keyboard/engine.ts`, so move those to
-   `src/lib/music/` first. The Sampler's piano sound stays.
+   sound: Duet → X-Factor → Freeze → Halo → Output. The hex pair can use Tin
+   Voice or the Sampler. An empty rack offers the three, with the ones for the
+   device in hand first. The user judges the sound.
 4. Add a "Tidy" button that runs `arrange` on the current rack. It runs only
    when asked, never by itself.
 5. `arrange` places sources left and outputs right, by distance along the
@@ -26,7 +35,8 @@ sections of `src/routes/+page.svelte` (24 × 16 cells, 72px each).
    and zoom move to `src/lib/rack/` with tests; the module browser, header and
    rack canvas become components. `+page.svelte` only puts them together. After
    this, a visual overhaul touches components and themes and nothing else.
-8. Loading a save or a starter asks first when the current rack has unsaved
+8. On a phone the module list starts closed; today it covers most of the rack.
+9. Loading a save or a starter asks first when the current rack has unsaved
    changes, as New already does.
 
 **Out.** Animated transitions, cable routing around modules, user folders.

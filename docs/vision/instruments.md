@@ -22,8 +22,8 @@ precision, discrete gestures over dexterity, embodied theory.
 makes something beautiful in thirty seconds, and is still finding things later.
 
 **What would ruin it**
-- An instrument forced into a keyboard's body, as the piano and guitar mappings
-  are today.
+- An instrument forced into a keyboard's body, as the archived piano and
+  guitar mappings were.
 - A pretty background behind the same knobs.
 - Lag between finger and sound.
 - Stretching one face across both devices until it suits neither.
