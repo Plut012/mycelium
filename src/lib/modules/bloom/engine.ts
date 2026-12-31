@@ -1,7 +1,7 @@
 import { ModuleEngine } from '$lib/engine/Module.js';
 import type { SporePayload } from '$lib/engine/Port.js';
-import type { NoteSpore } from '$lib/modules/keyboard/engine.js';
-import { midiToFreq, midiToName, computeIntervals, identifyChord } from '$lib/modules/keyboard/music.js';
+import type { NoteSpore } from '$lib/music/notes.js';
+import { midiToFreq, midiToName, computeIntervals, identifyChord } from '$lib/music/theory.js';
 
 export type BloomZone = 'drone' | 'arp' | 'wash';
 

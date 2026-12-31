@@ -6,9 +6,7 @@
     addModule,
     removeModule,
     updateModulePosition,
-    connectPorts,
     getConnectedPorts,
-    newRack,
     rackName,
     toggleAudio,
     getAudioState,
@@ -65,7 +63,6 @@
   let zoom = $state(1);     // 1 = 100%, range 0.3 to 2
   let panX = $state(0);     // px offset
   let panY = $state(0);     // px offset
-  let rackLocked = $state(false); // reserved for future use
 
   let rackViewport: HTMLElement | undefined = $state();
   let rackTransformEl: HTMLElement | undefined = $state();
@@ -111,7 +108,7 @@
   }
 
   function onViewportTouchStart(e: TouchEvent) {
-    if (rackLocked || isTurning(e)) return;
+    if (isTurning(e)) return;
     const target = e.target as HTMLElement;
     // Panels and the unplug button handle their own touches
     const onModule = !!target.closest('.module-wrapper, button');
@@ -148,7 +145,6 @@
   }
 
   function onViewportTouchMove(e: TouchEvent) {
-    if (rackLocked) return;
     e.preventDefault();
     if (isTurning(e)) return;
     if (e.touches.length === 2 && activePinch) {
@@ -187,7 +183,6 @@
   }
 
   function onViewportWheel(e: WheelEvent) {
-    if (rackLocked) return;
     e.preventDefault();
     const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
     const newZoom = clampZoom(zoom * factor);
@@ -344,351 +339,6 @@
     setRackTheme(sel.value);
   }
 
-  // ── Presets ─────────────────────────────────────────────────────────────────
-
-  interface Preset {
-    name: string;
-    description: string;
-    // `key` aliases a module instance when a preset uses the same type more
-    // than once (e.g. The Tin's three Freezes); connections reference it via
-    // their `type` field. Defaults to `type`.
-    modules: { type: string; key?: string; position: { x: number; y: number }; params?: Record<string, number | string> }[];
-    connections: { from: { type: string; port: string }; to: { type: string; port: string } }[];
-  }
-
-  // ── Pedalboard performance states ──────────────────────────────────────────
-  // One canonical chain (docs/reference/pedalboard-signal-path.md §1–2), four
-  // engage-state recipes (§6). Same modules, same cables — only params differ.
-
-  function pedalboardPreset(
-    name: string,
-    description: string,
-    p: Record<string, Record<string, number | string>>,
-  ): Preset {
-    const layout: { type: string; position: { x: number; y: number } }[] = [
-      { type: 'fretboard', position: { x: 0, y: 0 } },
-      { type: 'sampler', position: { x: 0, y: 3 } },
-      { type: 'squeezer', position: { x: 4, y: 3 } },
-      { type: 'king-of-tone', position: { x: 7, y: 3 } },
-      { type: 'rust-bucket', position: { x: 11, y: 3 } },
-      { type: 'wah', position: { x: 15, y: 3 } },
-      { type: 'bluesbreaker', position: { x: 18, y: 3 } },
-      { type: 'arp87', position: { x: 0, y: 8 } },
-      { type: 'hammertone', position: { x: 4, y: 8 } },
-      { type: 'output', position: { x: 8, y: 8 } },
-    ];
-    const chain = [
-      'sampler', 'squeezer', 'king-of-tone', 'rust-bucket', 'wah',
-      'bluesbreaker', 'arp87', 'hammertone', 'output',
-    ];
-    return {
-      name,
-      description,
-      modules: layout.map((m) => ({ ...m, params: p[m.type] })),
-      connections: [
-        { from: { type: 'fretboard', port: 'note_data' }, to: { type: 'sampler', port: 'note_data' } },
-        ...chain.slice(0, -1).map((type, i) => ({
-          from: { type, port: 'audio_out' },
-          to: { type: chain[i + 1], port: 'audio_in' },
-        })),
-      ],
-    };
-  }
-
-  // Params shared by every state
-  const pbCommon = {
-    fretboard: { octave: 2 },
-    sampler: { tone: 'nylon', attack: 0.005, release: 0.8, brightness: 0.5, volume: 0.6 },
-    output: { volume: 0.4 },
-  };
-
-  const presets: Preset[] = [
-    {
-      // Layout echoes the hardware panel: setup rotaries left, performance
-      // knobs center, freeze layering station right column, keys lower half
-      name: 'The Tin',
-      description: 'The Tin pocket synth — Keys → Compass → Bloom → Tin Voice → X-Factor → Freeze ×3 → Halo → Output, drift cable patched',
-      modules: [
-        { type: 'compass', position: { x: 0, y: 0 }, params: { root: 'C', mode: 'Ionian', octave: 4 } },
-        { type: 'tin-voice', position: { x: 4, y: 0 }, params: { voice: 'sine-pad', sub: 0, level: 0.8 } },
-        { type: 'x-factor', position: { x: 8, y: 0 }, params: { x: 0.35 } },
-        { type: 'bloom', position: { x: 11, y: 0 }, params: { time: 0 } },
-        { type: 'tin-keys', position: { x: 4, y: 6 } },
-        { type: 'freeze', key: 'freeze1', position: { x: 15, y: 0 }, params: { freeze: 0, bed_level: 0.7 } },
-        { type: 'freeze', key: 'freeze2', position: { x: 15, y: 4 }, params: { freeze: 0, bed_level: 0.7 } },
-        { type: 'freeze', key: 'freeze3', position: { x: 15, y: 8 }, params: { freeze: 0, bed_level: 0.7 } },
-        { type: 'halo', position: { x: 18, y: 0 }, params: { decay: 6, mix: 0.5, damping: 0.4, shimmer: 0, shimmer_amount: 0.5 } },
-        { type: 'output', position: { x: 21, y: 0 }, params: { volume: 0.4 } },
-      ],
-      connections: [
-        { from: { type: 'tin-keys', port: 'degree_out' }, to: { type: 'compass', port: 'degree_in' } },
-        { from: { type: 'compass', port: 'note_out' }, to: { type: 'bloom', port: 'note_in' } },
-        { from: { type: 'bloom', port: 'note_out' }, to: { type: 'tin-voice', port: 'note_in' } },
-        { from: { type: 'x-factor', port: 'drift_out' }, to: { type: 'tin-voice', port: 'drift_in' } },
-        { from: { type: 'tin-voice', port: 'audio_out' }, to: { type: 'x-factor', port: 'audio_in' } },
-        { from: { type: 'x-factor', port: 'audio_out' }, to: { type: 'freeze1', port: 'audio_in' } },
-        { from: { type: 'freeze1', port: 'audio_out' }, to: { type: 'freeze2', port: 'audio_in' } },
-        { from: { type: 'freeze2', port: 'audio_out' }, to: { type: 'freeze3', port: 'audio_in' } },
-        { from: { type: 'freeze3', port: 'audio_out' }, to: { type: 'halo', port: 'audio_in' } },
-        { from: { type: 'halo', port: 'audio_out' }, to: { type: 'output', port: 'audio_in' } },
-      ],
-    },
-    {
-      // Two Duets (bass E2/B2, violin lead D4/A4) summing into the Tin's warm
-      // back half. The gesture: bow a bass drone → Freeze it → solo on top.
-      name: 'Chamber',
-      description: 'Duet ×2 (bass + violin lead) → X-Factor → Freeze ×2 → Halo → Output — bow a drone, freeze it, solo over your own bed',
-      modules: [
-        { type: 'duet', key: 'duet-bass', position: { x: 0, y: 0 }, params: { root: 4, octave: 2, intonation: 0.6, vibrato: 0, level: 0.85 } },
-        { type: 'duet', key: 'duet-lead', position: { x: 4, y: 0 }, params: { root: 2, octave: 4, intonation: 0.5, vibrato: 0, level: 0.75 } },
-        { type: 'x-factor', position: { x: 8, y: 0 }, params: { x: 0.45 } },
-        { type: 'freeze', key: 'freeze1', position: { x: 11, y: 0 }, params: { freeze: 0, bed_level: 0.7 } },
-        { type: 'freeze', key: 'freeze2', position: { x: 13, y: 0 }, params: { freeze: 0, bed_level: 0.7 } },
-        { type: 'halo', position: { x: 15, y: 0 }, params: { decay: 8, mix: 0.45, damping: 0.55, shimmer: 0, shimmer_amount: 0.4 } },
-        { type: 'output', position: { x: 18, y: 0 }, params: { volume: 0.4 } },
-      ],
-      connections: [
-        { from: { type: 'duet-bass', port: 'audio_out' }, to: { type: 'x-factor', port: 'audio_in' } },
-        { from: { type: 'duet-lead', port: 'audio_out' }, to: { type: 'x-factor', port: 'audio_in' } },
-        { from: { type: 'x-factor', port: 'audio_out' }, to: { type: 'freeze1', port: 'audio_in' } },
-        { from: { type: 'freeze1', port: 'audio_out' }, to: { type: 'freeze2', port: 'audio_in' } },
-        { from: { type: 'freeze2', port: 'audio_out' }, to: { type: 'halo', port: 'audio_in' } },
-        { from: { type: 'halo', port: 'audio_out' }, to: { type: 'output', port: 'audio_in' } },
-      ],
-    },
-    {
-      name: 'Simple Tone',
-      description: 'Oscillator → Output',
-      modules: [
-        { type: 'oscillator', position: { x: 2, y: 2 }, params: { waveform: 'sine', frequency: 440 } },
-        { type: 'output', position: { x: 6, y: 2 } },
-      ],
-      connections: [
-        { from: { type: 'oscillator', port: 'audio_out' }, to: { type: 'output', port: 'audio_in' } },
-      ],
-    },
-    {
-      name: 'Warm Lead',
-      description: 'Keyboard → Oscillator → Filter → Output + LFO on filter',
-      modules: [
-        { type: 'keyboard', position: { x: 0, y: 0 }, params: { octave: 3 } },
-        { type: 'oscillator', position: { x: 5, y: 0 }, params: { waveform: 'sawtooth' } },
-        { type: 'filter', position: { x: 8, y: 0 }, params: { frequency: 1200, Q: 3, type: 'lowpass' } },
-        { type: 'lfo', position: { x: 5, y: 5 }, params: { rate: 0.4, depth: 0.5, waveform: 'sine' } },
-        { type: 'output', position: { x: 11, y: 0 }, params: { volume: 0.3 } },
-      ],
-      connections: [
-        { from: { type: 'keyboard', port: 'cv_out' }, to: { type: 'oscillator', port: 'frequency' } },
-        { from: { type: 'oscillator', port: 'audio_out' }, to: { type: 'filter', port: 'audio_in' } },
-        { from: { type: 'lfo', port: 'cv_out' }, to: { type: 'filter', port: 'cutoff_cv' } },
-        { from: { type: 'filter', port: 'audio_out' }, to: { type: 'output', port: 'audio_in' } },
-      ],
-    },
-    {
-      name: 'Full Patch',
-      description: 'Keyboard + Envelope + Oscillator → Filter → Gain → Delay → Output',
-      modules: [
-        { type: 'keyboard', position: { x: 0, y: 0 }, params: { octave: 3 } },
-        { type: 'envelope', position: { x: 0, y: 5 }, params: { attack: 0.01, decay: 0.2, sustain: 0.6, release: 0.4 } },
-        { type: 'oscillator', position: { x: 5, y: 0 }, params: { waveform: 'sawtooth' } },
-        { type: 'filter', position: { x: 8, y: 0 }, params: { frequency: 1000, Q: 4, type: 'lowpass' } },
-        { type: 'lfo', position: { x: 8, y: 5 }, params: { rate: 0.3, depth: 0.4, waveform: 'triangle' } },
-        { type: 'gain', position: { x: 11, y: 0 }, params: { gain: 0 } },
-        { type: 'delay', position: { x: 13, y: 0 }, params: { delayTime: 0.35, feedback: 0.4, mix: 0.3 } },
-        { type: 'output', position: { x: 16, y: 0 }, params: { volume: 0.3 } },
-      ],
-      connections: [
-        { from: { type: 'keyboard', port: 'cv_out' }, to: { type: 'oscillator', port: 'frequency' } },
-        { from: { type: 'keyboard', port: 'gate_out' }, to: { type: 'envelope', port: 'gate_in' } },
-        { from: { type: 'envelope', port: 'cv_out' }, to: { type: 'gain', port: 'gain' } },
-        { from: { type: 'oscillator', port: 'audio_out' }, to: { type: 'filter', port: 'audio_in' } },
-        { from: { type: 'lfo', port: 'cv_out' }, to: { type: 'filter', port: 'cutoff_cv' } },
-        { from: { type: 'filter', port: 'audio_out' }, to: { type: 'gain', port: 'audio_in' } },
-        { from: { type: 'gain', port: 'audio_out' }, to: { type: 'delay', port: 'audio_in' } },
-        { from: { type: 'delay', port: 'audio_out' }, to: { type: 'output', port: 'audio_in' } },
-      ],
-    },
-    {
-      name: 'Sampler Keys',
-      description: 'Keyboard → Sampler → Reverb → Monitor → Output — pick a tone or instrument on the sampler',
-      modules: [
-        { type: 'keyboard', position: { x: 0, y: 1 }, params: { octave: 3 } },
-        { type: 'sampler', position: { x: 5, y: 0 }, params: { tone: 'nylon', attack: 0.01, release: 1.2, brightness: 0.35, volume: 0.7 } },
-        { type: 'reverb', position: { x: 9, y: 0 }, params: { size: 'medium', decay: 2.5, mix: 0.3, damping: 0.5 } },
-        { type: 'monitor', position: { x: 12, y: 0 } },
-        { type: 'output', position: { x: 17, y: 0 }, params: { volume: 0.4 } },
-      ],
-      connections: [
-        { from: { type: 'keyboard', port: 'note_data' }, to: { type: 'sampler', port: 'note_data' } },
-        { from: { type: 'sampler', port: 'audio_out' }, to: { type: 'reverb', port: 'audio_in' } },
-        { from: { type: 'reverb', port: 'audio_out' }, to: { type: 'monitor', port: 'audio_in' } },
-        { from: { type: 'monitor', port: 'audio_out' }, to: { type: 'output', port: 'audio_in' } },
-      ],
-    },
-    {
-      name: 'Hex Chords',
-      description: 'Hex Keys → Sampler (warm pad) → Reverb → Monitor → Output — touch isomorphic keyboard',
-      modules: [
-        { type: 'hex-keyboard', position: { x: 0, y: 0 }, params: { octave: 3 } },
-        { type: 'sampler', position: { x: 0, y: 5 }, params: { tone: 'warm-pad', attack: 0.02, release: 1.0, brightness: 0.35, volume: 0.7 } },
-        { type: 'reverb', position: { x: 4, y: 5 }, params: { size: 'large', decay: 2.5, mix: 0.3, damping: 0.4 } },
-        { type: 'monitor', position: { x: 7, y: 5 } },
-        { type: 'output', position: { x: 12, y: 5 }, params: { volume: 0.4 } },
-      ],
-      connections: [
-        { from: { type: 'hex-keyboard', port: 'note_data' }, to: { type: 'sampler', port: 'note_data' } },
-        { from: { type: 'sampler', port: 'audio_out' }, to: { type: 'reverb', port: 'audio_in' } },
-        { from: { type: 'reverb', port: 'audio_out' }, to: { type: 'monitor', port: 'audio_in' } },
-        { from: { type: 'monitor', port: 'audio_out' }, to: { type: 'output', port: 'audio_in' } },
-      ],
-    },
-    {
-      name: 'Hex Qwerty',
-      description: 'Hex Qwerty → Sampler (warm pad) → Reverb → Monitor → Output — isomorphic chords on your physical keys',
-      modules: [
-        { type: 'hex-qwerty', position: { x: 0, y: 0 }, params: { octave: 3 } },
-        { type: 'sampler', position: { x: 0, y: 4 }, params: { tone: 'warm-pad', attack: 0.02, release: 1.0, brightness: 0.35, volume: 0.7 } },
-        { type: 'reverb', position: { x: 4, y: 4 }, params: { size: 'large', decay: 2.5, mix: 0.3, damping: 0.4 } },
-        { type: 'monitor', position: { x: 7, y: 4 } },
-        { type: 'output', position: { x: 12, y: 4 }, params: { volume: 0.4 } },
-      ],
-      connections: [
-        { from: { type: 'hex-qwerty', port: 'note_data' }, to: { type: 'sampler', port: 'note_data' } },
-        { from: { type: 'sampler', port: 'audio_out' }, to: { type: 'reverb', port: 'audio_in' } },
-        { from: { type: 'reverb', port: 'audio_out' }, to: { type: 'monitor', port: 'audio_in' } },
-        { from: { type: 'monitor', port: 'audio_out' }, to: { type: 'output', port: 'audio_in' } },
-      ],
-    },
-    {
-      name: 'Fretboard',
-      description: 'Fretboard → Sampler (nylon) → Reverb → Monitor → Output — four strings in fourths, play the QWERTY rows',
-      modules: [
-        { type: 'fretboard', position: { x: 0, y: 0 }, params: { octave: 2 } },
-        { type: 'sampler', position: { x: 0, y: 3 }, params: { tone: 'nylon', attack: 0.005, release: 0.9, brightness: 0.45, volume: 0.7 } },
-        { type: 'reverb', position: { x: 4, y: 3 }, params: { size: 'medium', decay: 2, mix: 0.25, damping: 0.5 } },
-        { type: 'monitor', position: { x: 7, y: 3 } },
-        { type: 'output', position: { x: 12, y: 3 }, params: { volume: 0.4 } },
-      ],
-      connections: [
-        { from: { type: 'fretboard', port: 'note_data' }, to: { type: 'sampler', port: 'note_data' } },
-        { from: { type: 'sampler', port: 'audio_out' }, to: { type: 'reverb', port: 'audio_in' } },
-        { from: { type: 'reverb', port: 'audio_out' }, to: { type: 'monitor', port: 'audio_in' } },
-        { from: { type: 'monitor', port: 'audio_out' }, to: { type: 'output', port: 'audio_in' } },
-      ],
-    },
-    {
-      name: 'Euclid Groove',
-      description: 'Euclid gates a filtered saw — hold keyboard keys for pitch, watch the pulse on the Monitor',
-      modules: [
-        { type: 'euclid', position: { x: 0, y: 0 }, params: { tempo: 116, steps: 16, fills: 5, rotate: 0 } },
-        { type: 'keyboard', position: { x: 4, y: 0 }, params: { octave: 2 } },
-        { type: 'oscillator', position: { x: 9, y: 0 }, params: { waveform: 'sawtooth' } },
-        { type: 'filter', position: { x: 12, y: 0 }, params: { frequency: 1100, Q: 4, type: 'lowpass' } },
-        { type: 'gain', position: { x: 15, y: 0 }, params: { gain: 0 } },
-        { type: 'delay', position: { x: 17, y: 0 }, params: { delayTime: 0.32, feedback: 0.35, mix: 0.25 } },
-        { type: 'envelope', position: { x: 0, y: 5 }, params: { attack: 0.005, decay: 0.12, sustain: 0.25, release: 0.2 } },
-        { type: 'monitor', position: { x: 4, y: 5 } },
-        { type: 'output', position: { x: 10, y: 5 }, params: { volume: 0.4 } },
-      ],
-      connections: [
-        { from: { type: 'keyboard', port: 'cv_out' }, to: { type: 'oscillator', port: 'frequency' } },
-        { from: { type: 'euclid', port: 'gate_out' }, to: { type: 'envelope', port: 'gate_in' } },
-        { from: { type: 'envelope', port: 'cv_out' }, to: { type: 'gain', port: 'gain' } },
-        { from: { type: 'oscillator', port: 'audio_out' }, to: { type: 'filter', port: 'audio_in' } },
-        { from: { type: 'filter', port: 'audio_out' }, to: { type: 'gain', port: 'audio_in' } },
-        { from: { type: 'gain', port: 'audio_out' }, to: { type: 'delay', port: 'audio_in' } },
-        { from: { type: 'delay', port: 'audio_out' }, to: { type: 'monitor', port: 'audio_in' } },
-        { from: { type: 'monitor', port: 'audio_out' }, to: { type: 'output', port: 'audio_in' } },
-      ],
-    },
-    pedalboardPreset(
-      'Pedalboard',
-      'Foundation / bed — comp breathes, King feeds, wah parked, Blues resting. Build the wet backing here.',
-      {
-        ...pbCommon,
-        squeezer: { sustain: 0.45, level: 0.7, engaged: 1 },
-        'king-of-tone': { volume: 0.6, gain: 0.3, tone: 0.5, presence: 0.3, mode: 'od', engaged: 1 },
-        'rust-bucket': { volume: 0.7, boost: 0, fuzz: 0, octave: 0 },
-        wah: { position: 0.45, engaged: 1 },
-        bluesbreaker: { volume: 0.65, gain: 0.4, tone: 0.45, presence: 0.15, mode: 'od', engaged: 0 },
-        arp87: { level: 0.4, dampen: 0.45, repeats: 0.3, ratio: 2, x: 0.25, program: 'analog', engaged: 1 },
-        hammertone: { time: 0.35, damp: 0.5, level: 0.3, type: 'room', engaged: 1 },
-      },
-    ),
-    {
-      name: 'Hex Haze',
-      description: 'Chill hex chords — breathing comp, LFO-swept wah, dark analog repeats, long hall. Stomp the Bluesbreaker for grit.',
-      modules: [
-        { type: 'hex-qwerty', position: { x: 0, y: 0 }, params: { octave: 3 } },
-        { type: 'monitor', position: { x: 11, y: 0 } },
-        { type: 'lfo', position: { x: 16, y: 0 }, params: { rate: 0.13, depth: 0.35, waveform: 'sine' } },
-        { type: 'sampler', position: { x: 0, y: 4 }, params: { tone: 'warm-pad', attack: 0.08, release: 1.6, brightness: 0.3, volume: 0.65 } },
-        { type: 'squeezer', position: { x: 4, y: 4 }, params: { sustain: 0.55, level: 0.7, engaged: 1 } },
-        { type: 'bluesbreaker', position: { x: 7, y: 4 }, params: { volume: 0.6, gain: 0.5, tone: 0.4, presence: 0.1, mode: 'od', engaged: 0 } },
-        { type: 'wah', position: { x: 16, y: 4 }, params: { position: 0.35, engaged: 1 } },
-        { type: 'arp87', position: { x: 19, y: 4 }, params: { level: 0.5, dampen: 0.35, repeats: 0.45, ratio: 1, x: 0.4, program: 'analog', trails: 1, engaged: 1 } },
-        { type: 'hammertone', position: { x: 0, y: 9 }, params: { time: 0.6, damp: 0.4, level: 0.4, type: 'hall', tone: 1, engaged: 1 } },
-        { type: 'output', position: { x: 4, y: 9 }, params: { volume: 0.45 } },
-      ],
-      connections: [
-        { from: { type: 'hex-qwerty', port: 'note_data' }, to: { type: 'sampler', port: 'note_data' } },
-        { from: { type: 'sampler', port: 'audio_out' }, to: { type: 'squeezer', port: 'audio_in' } },
-        { from: { type: 'squeezer', port: 'audio_out' }, to: { type: 'bluesbreaker', port: 'audio_in' } },
-        { from: { type: 'bluesbreaker', port: 'audio_out' }, to: { type: 'wah', port: 'audio_in' } },
-        { from: { type: 'lfo', port: 'cv_out' }, to: { type: 'wah', port: 'position_cv' } },
-        { from: { type: 'wah', port: 'audio_out' }, to: { type: 'arp87', port: 'audio_in' } },
-        { from: { type: 'arp87', port: 'audio_out' }, to: { type: 'hammertone', port: 'audio_in' } },
-        { from: { type: 'hammertone', port: 'audio_out' }, to: { type: 'monitor', port: 'audio_in' } },
-        { from: { type: 'monitor', port: 'audio_out' }, to: { type: 'output', port: 'audio_in' } },
-      ],
-    },
-    pedalboardPreset(
-      'Pedalboard: Lead',
-      'Lead — octave singing on single notes, Blues volume bump finishing, reverb pulled back.',
-      {
-        ...pbCommon,
-        squeezer: { sustain: 0.5, level: 0.7, engaged: 1 },
-        'king-of-tone': { volume: 0.6, gain: 0.35, tone: 0.5, presence: 0.3, mode: 'od', engaged: 1 },
-        'rust-bucket': { volume: 0.7, boost: 1, fuzz: 0, octave: 1 },
-        wah: { position: 0.45, engaged: 1 },
-        bluesbreaker: { volume: 0.75, gain: 0.45, tone: 0.45, presence: 0.15, mode: 'od', engaged: 1 },
-        arp87: { level: 0.45, dampen: 0.45, repeats: 0.35, ratio: 2, x: 0.25, program: 'analog', engaged: 1 },
-        hammertone: { time: 0.35, damp: 0.5, level: 0.15, type: 'room', engaged: 1 },
-      },
-    ),
-  ];
-
-  function loadPreset(preset: Preset) {
-    newRack(preset.name);
-
-    // Add modules and track instance ids by key (alias) or type
-    const instanceByType = new Map<string, string>();
-
-    for (const mod of preset.modules) {
-      const instance = addModule(mod.type, mod.position);
-      if (instance) {
-        instanceByType.set(mod.key ?? mod.type, instance.id);
-        if (mod.params) {
-          for (const [k, v] of Object.entries(mod.params)) {
-            instance.engine.setParameter(k, v);
-          }
-        }
-      }
-    }
-
-    // Connect — resolve type references to instance ids
-    for (const conn of preset.connections) {
-      const fromId = instanceByType.get(conn.from.type);
-      const toId = instanceByType.get(conn.to.type);
-      if (fromId && toId) {
-        connectPorts(
-          { moduleId: fromId, portId: conn.from.port },
-          { moduleId: toId, portId: conn.to.port },
-        );
-      }
-    }
-  }
-
   // ── URL sharing ─────────────────────────────────────────────────────────────
 
   function handleShare() {
@@ -713,17 +363,10 @@
     }
     Promise.resolve().then(attachNonPassive);
 
-    // Listen for lock events from hex keyboard module
-    function onLockEvent(e: Event) {
-      rackLocked = (e as CustomEvent).detail.locked;
-    }
-    window.addEventListener('mycelium-lock', onLockEvent);
-
     return () => {
       if (!rackViewport) return;
       rackViewport.removeEventListener('wheel', onViewportWheel);
       rackViewport.removeEventListener('touchmove', onViewportTouchMove);
-      window.removeEventListener('mycelium-lock', onLockEvent);
     };
   });
 
@@ -815,24 +458,6 @@
       <button class="header-btn" onclick={() => saves.open('load')} title="Load rack">Load</button>
       <button class="header-btn" onclick={handleShare} title="Share rack as URL">Share</button>
 
-      <select
-        class="theme-select"
-        onchange={(e) => {
-          const sel = e.currentTarget as HTMLSelectElement;
-          const idx = parseInt(sel.value);
-          if (!isNaN(idx)) {
-            loadPreset(presets[idx]);
-            sel.value = '';
-          }
-        }}
-        title="Load a preset patch"
-      >
-        <option value="" disabled selected>Presets</option>
-        {#each presets as preset, i}
-          <option value={i}>{preset.name}</option>
-        {/each}
-      </select>
-
       <select class="theme-select" onchange={handleThemeChange} title="Select theme">
         {#each themes as theme (theme.id)}
           <option value={theme.id} selected={$activeTheme.id === theme.id}>
@@ -861,24 +486,6 @@
         <button class="header-btn mobile-menu-btn" onclick={() => { saves.open('save'); menuOpen = false; }}>Save</button>
         <button class="header-btn mobile-menu-btn" onclick={() => { saves.open('load'); menuOpen = false; }}>Load</button>
         <button class="header-btn mobile-menu-btn" onclick={() => { handleShare(); menuOpen = false; }}>Share</button>
-        <select
-          class="theme-select mobile-menu-select"
-          onchange={(e) => {
-            const sel = e.currentTarget as HTMLSelectElement;
-            const idx = parseInt(sel.value);
-            if (!isNaN(idx)) {
-              loadPreset(presets[idx]);
-              sel.value = '';
-              menuOpen = false;
-            }
-          }}
-          title="Load a preset patch"
-        >
-          <option value="" disabled selected>Presets</option>
-          {#each presets as preset, i}
-            <option value={i}>{preset.name}</option>
-          {/each}
-        </select>
         <select class="theme-select mobile-menu-select" onchange={(e) => { handleThemeChange(e); menuOpen = false; }} title="Select theme">
           {#each themes as theme (theme.id)}
             <option value={theme.id} selected={$activeTheme.id === theme.id}>

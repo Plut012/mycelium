@@ -15,15 +15,3 @@ export interface ParameterDefinition {
   /** Not saved or shared: a gesture of the moment, such as holding a freeze. */
   momentary?: boolean;
 }
-
-/** Clamp a numeric value to the parameter's min/max bounds */
-export function clampParameter(def: ParameterDefinition, value: number): number {
-  const lo = def.min ?? -Infinity;
-  const hi = def.max ?? Infinity;
-  return Math.min(hi, Math.max(lo, value));
-}
-
-/** Return the numeric default, or 0 for string defaults (select options handled by caller) */
-export function numericDefault(def: ParameterDefinition): number {
-  return typeof def.default === "number" ? def.default : 0;
-}

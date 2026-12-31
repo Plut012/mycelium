@@ -1,4 +1,4 @@
-import type { ModuleManifest, ModuleCategory } from '$lib/engine/Module.js';
+import type { ModuleManifest } from '$lib/engine/Module.js';
 import type { ModuleEngine } from '$lib/engine/Module.js';
 import type { Component } from 'svelte';
 
@@ -32,11 +32,6 @@ import { outputManifest } from './output/manifest.js';
 import { OutputEngine } from './output/engine.js';
 import OutputModule from './output/Module.svelte';
 
-// ── Keyboard ──────────────────────────────────────────────────────────────────
-import { keyboardManifest } from './keyboard/manifest.js';
-import { KeyboardEngine } from './keyboard/engine.js';
-import KeyboardModule from './keyboard/Module.svelte';
-
 // ── Sampler ───────────────────────────────────────────────────────────────────
 import { samplerManifest } from './sampler/manifest.js';
 import { SamplerEngine } from './sampler/engine.js';
@@ -56,11 +51,6 @@ import HexKeyboardModule from './hex-keyboard/Module.svelte';
 import { qwertyHexManifest } from './hex-qwerty/manifest.js';
 import { QwertyHexEngine } from './hex-qwerty/engine.js';
 import QwertyHexModule from './hex-qwerty/Module.svelte';
-
-// ── Fretboard ─────────────────────────────────────────────────────────────────
-import { fretboardManifest } from './fretboard/manifest.js';
-import { FretboardEngine } from './fretboard/engine.js';
-import FretboardModule from './fretboard/Module.svelte';
 
 // ── Euclid ────────────────────────────────────────────────────────────────────
 import { euclidManifest } from './euclid/manifest.js';
@@ -116,16 +106,6 @@ import LFOModule from './lfo/Module.svelte';
 import { envelopeManifest } from './envelope/manifest.js';
 import { EnvelopeEngine } from './envelope/engine.js';
 import EnvelopeModule from './envelope/Module.svelte';
-
-// ── Tin: Tin Keys ─────────────────────────────────────────────────────────────
-import { tinKeysManifest } from './tin-keys/manifest.js';
-import { TinKeysEngine } from './tin-keys/engine.js';
-import TinKeysModule from './tin-keys/Module.svelte';
-
-// ── Tin: Compass ──────────────────────────────────────────────────────────────
-import { compassManifest } from './compass/manifest.js';
-import { CompassEngine } from './compass/engine.js';
-import CompassModule from './compass/Module.svelte';
 
 // ── Tin: Tin Voice ────────────────────────────────────────────────────────────
 import { tinVoiceManifest } from './tin-voice/manifest.js';
@@ -220,14 +200,6 @@ export const moduleRegistry = new Map<string, RegistryEntry>([
     },
   ],
   [
-    'keyboard',
-    {
-      manifest: keyboardManifest,
-      createEngine: () => new KeyboardEngine(),
-      component: KeyboardModule,
-    },
-  ],
-  [
     'hex-keyboard',
     {
       manifest: hexKeyboardManifest,
@@ -241,14 +213,6 @@ export const moduleRegistry = new Map<string, RegistryEntry>([
       manifest: qwertyHexManifest,
       createEngine: () => new QwertyHexEngine(),
       component: QwertyHexModule,
-    },
-  ],
-  [
-    'fretboard',
-    {
-      manifest: fretboardManifest,
-      createEngine: () => new FretboardEngine(),
-      component: FretboardModule,
     },
   ],
   [
@@ -356,22 +320,6 @@ export const moduleRegistry = new Map<string, RegistryEntry>([
     },
   ],
   [
-    'tin-keys',
-    {
-      manifest: tinKeysManifest,
-      createEngine: () => new TinKeysEngine(),
-      component: TinKeysModule,
-    },
-  ],
-  [
-    'compass',
-    {
-      manifest: compassManifest,
-      createEngine: () => new CompassEngine(),
-      component: CompassModule,
-    },
-  ],
-  [
     'tin-voice',
     {
       manifest: tinVoiceManifest,
@@ -420,22 +368,3 @@ export const moduleRegistry = new Map<string, RegistryEntry>([
     },
   ],
 ]);
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-/** Get a single registry entry by module id. Returns undefined if not found. */
-export function getModuleEntry(id: string): RegistryEntry | undefined {
-  return moduleRegistry.get(id);
-}
-
-/** Get all registry entries for a given category. */
-export function getModulesByCategory(category: ModuleCategory): RegistryEntry[] {
-  return [...moduleRegistry.values()].filter(
-    (entry) => entry.manifest.category === category
-  );
-}
-
-/** All registered module ids. */
-export function getAllModuleIds(): string[] {
-  return [...moduleRegistry.keys()];
-}

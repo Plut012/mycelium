@@ -145,11 +145,6 @@ export abstract class ModuleEngine {
    */
   releaseInput(_portId: string): void {}
 
-  /** Remove a specific spore listener. */
-  offSpore(portId: string, listener: SporeListener): void {
-    this.sporeListeners.get(portId)?.delete(listener);
-  }
-
   // ── Wiring (delegated to the Rack, but convenient to have here too) ──────
 
   /**

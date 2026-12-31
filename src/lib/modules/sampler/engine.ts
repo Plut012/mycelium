@@ -1,6 +1,6 @@
 import { ModuleEngine } from '$lib/engine/Module.js';
 import type { SporePayload } from '$lib/engine/Port.js';
-import type { NoteSpore } from '$lib/modules/keyboard/engine.js';
+import type { NoteSpore } from '$lib/music/notes.js';
 import type { InstrumentPack } from '$lib/instruments/types.js';
 import { loadSample, findBestSample, selectVelocityLayer, preloadInstrument, getCachedBuffer } from '$lib/instruments/loader.js';
 import { instrumentPacks, instrumentPrepare } from '$lib/instruments/index.js';

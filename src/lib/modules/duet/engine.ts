@@ -1,5 +1,5 @@
 import { ModuleEngine } from '$lib/engine/Module.js';
-import { midiToFreq, NOTE_NAMES } from '$lib/modules/keyboard/music.js';
+import { midiToFreq, NOTE_NAMES } from '$lib/music/theory.js';
 
 /**
  * DuetEngine — two violin-inspired touch strings with a built-in vocal voice.

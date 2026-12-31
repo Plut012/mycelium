@@ -1,7 +1,7 @@
 import { ModuleEngine } from '$lib/engine/Module.js';
 import type { SporePayload } from '$lib/engine/Port.js';
-import type { NoteSpore } from '$lib/modules/keyboard/engine.js';
-import { midiToFreq } from '$lib/modules/keyboard/music.js';
+import type { NoteSpore } from '$lib/music/notes.js';
+import { midiToFreq } from '$lib/music/theory.js';
 
 export type TinVoiceName = 'sine-pad' | 'kalimba' | 'flute' | 'saw' | 'bell';
 
@@ -27,7 +27,7 @@ const DRIFT_DEPTH_CENTS = 25;
 /**
  * Tin Voice engine — 5 timbres from stock AudioNodes, polyphonic.
  *
- * Consumes NoteSpore (from Compass, Keyboard, Bloom, ...). The drift_in
+ * Consumes NoteSpore (from Hex Keys, Bloom, ...). The drift_in
  * control port fans out to every sounding oscillator's detune — unpatched
  * the voice is pristine; warmth arrives by cable from X-Factor.
  */

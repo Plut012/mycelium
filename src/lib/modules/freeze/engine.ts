@@ -9,7 +9,7 @@ import { ModuleEngine } from '$lib/engine/Module.js';
  * always passes; the bed is added on top, so chained Freezes stack beds
  * naturally. Disengaging fades the bed out over ~0.5 s.
  *
- * Audio-domain by design: freeze a chord, turn the Compass, freeze another —
+ * Audio-domain by design: freeze a chord, change key, freeze another —
  * beds layer across keys.
  *
  * Fallback: if the worklet fails to load, audio passes clean and the toggle

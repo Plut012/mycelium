@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Knob, ModulePanel, PortJack } from '$lib/ui';
-  import { NOTE_NAMES } from '$lib/modules/keyboard/music.js';
+  import { NOTE_NAMES } from '$lib/music/theory.js';
   import type { DuetEngine } from './engine.js';
   import { SCALE_NAMES } from './engine.js';
 

@@ -77,9 +77,6 @@ export const rackId = {
 export const rackName = {
   get value() { return rackState.name; }
 };
-export const activeThemeId = {
-  get value() { return rackState.themeId; }
-};
 
 function syncFromRack(): void {
   if (!rack) return;
@@ -122,13 +119,6 @@ export function updateModulePosition(id: string, position: { x: number; y: numbe
   if (!instance) return;
   instance.position = { ...position };
   rackState.modules = [...rack.modules.values()];
-}
-
-export function updateParameter(moduleId: string, paramId: string, value: number | string): void {
-  if (!rack) return;
-  const instance = rack.modules.get(moduleId);
-  if (!instance) return;
-  instance.engine.setParameter(paramId, value);
 }
 
 // ── Connection management ─────────────────────────────────────────────────────

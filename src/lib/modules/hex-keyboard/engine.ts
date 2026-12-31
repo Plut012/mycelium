@@ -1,12 +1,12 @@
 import { ModuleEngine } from '$lib/engine/Module.js';
-import { midiToFreq, midiToName, computeIntervals, identifyChord } from '../keyboard/music.js';
-import type { NoteSpore } from '../keyboard/engine.js';
+import { midiToFreq, midiToName, computeIntervals, identifyChord } from '$lib/music/theory.js';
+import type { NoteSpore } from '$lib/music/notes.js';
 
 /**
  * HexKeyboardEngine — touch-driven isomorphic keyboard engine.
  *
  * No physical keyboard listeners. The UI component calls noteOn/noteOff
- * directly. Everything else mirrors KeyboardEngine: CV output tracks the
+ * directly. CV output tracks the
  * highest active note, gate output signals velocity while any note is held,
  * and a NoteSpore is emitted on every state change.
  */
@@ -16,7 +16,7 @@ export class HexKeyboardEngine extends ModuleEngine {
   private analyser: AnalyserNode | null = null;
 
   private activeNotes = new Set<number>();
-  protected baseOctave = 3;
+  private baseOctave = 3;
   private velocity = 0.8;
 
   create(ctx: AudioContext): void {
