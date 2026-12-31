@@ -93,6 +93,10 @@ export class TinVoiceEngine extends ModuleEngine {
     }
   }
 
+  releaseInput(): void {
+    for (const midi of [...this.activeVoices.keys()]) this.releaseVoice(midi);
+  }
+
   private startVoice(midi: number): void {
     if (!this.ctx || !this.masterGain) return;
 

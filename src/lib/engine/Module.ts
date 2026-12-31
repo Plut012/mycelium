@@ -139,6 +139,12 @@ export abstract class ModuleEngine {
     };
   }
 
+  /**
+   * A note cable was pulled out of this port. Modules that hold notes let go of
+   * them here, or they would sound forever.
+   */
+  releaseInput(_portId: string): void {}
+
   /** Remove a specific spore listener. */
   offSpore(portId: string, listener: SporeListener): void {
     this.sporeListeners.get(portId)?.delete(listener);

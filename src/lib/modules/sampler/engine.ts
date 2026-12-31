@@ -149,6 +149,10 @@ export class SamplerEngine extends ModuleEngine {
     }
   }
 
+  releaseInput(): void {
+    for (const midi of [...this.activeVoices.keys()]) this.releaseVoice(midi);
+  }
+
   private isSynthPreset(tone: ToneSource): tone is TonePreset {
     return ['warm-pad', 'nylon', 'bell', 'soft-keys'].includes(tone);
   }

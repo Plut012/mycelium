@@ -314,7 +314,7 @@
 <!-- Fullscreen overlay -->
 {#if fullscreen}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="fs-overlay" bind:this={fullscreenEl}>
+  <div class="fs-overlay" data-control bind:this={fullscreenEl}>
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <svg
       class="fs-hex-grid"

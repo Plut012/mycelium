@@ -3,11 +3,13 @@
  *
  * Wraps the Rack class from the engine layer and exposes reactive state
  * via Svelte 5 runes. The Rack handles audio graph management; this store
- * handles UI reactivity and serialization triggers.
+ * handles UI reactivity, and what saving, opening and starting anew mean.
  */
 
+import { newId } from '$lib/engine/id.js';
 import { Rack } from '$lib/engine/Rack.js';
 import { moduleRegistry } from '$lib/modules/registry.js';
+import { getAllSaves, getSave, putSave, removeSave } from '$lib/rack/storage.js';
 import { setTheme } from '$lib/store/theme.js';
 import { themes } from '$lib/themes/index.js';
 import type { ModuleInstance, Connection, PortRef, RackState } from '$lib/engine/Rack.js';
@@ -27,6 +29,8 @@ export function initAudio(): void {
   audioContext = new AudioContext();
   rack = new Rack(audioContext);
   rack.theme = rackState.themeId; // a theme picked before audio started
+  rack.name = rackState.name;
+  rackState.id = rack.id;
 }
 
 export function getAudioState(): 'uninitialized' | 'suspended' | 'running' | 'closed' {
@@ -48,11 +52,14 @@ export async function toggleAudio(): Promise<void> {
 
 // ── Reactive state ────────────────────────────────────────────────────────────
 
+const UNTITLED = 'Untitled Rack';
+
 // Svelte 5 doesn't allow exporting reassigned $state. Use an object wrapper.
 const rackState = $state({
   modules: [] as ModuleInstance[],
   connections: [] as Connection[],
-  name: 'Untitled Rack',
+  id: '',
+  name: UNTITLED,
   themeId: 'ancient-forest',
 });
 
@@ -62,6 +69,10 @@ export const modules = {
 };
 export const connections = {
   get value() { return rackState.connections; }
+};
+/** Identifies the open rack. A save with this id is the one Save overwrites. */
+export const rackId = {
+  get value() { return rackState.id; }
 };
 export const rackName = {
   get value() { return rackState.name; }
@@ -74,6 +85,7 @@ function syncFromRack(): void {
   if (!rack) return;
   rackState.modules = [...rack.modules.values()];
   rackState.connections = [...rack.connections];
+  rackState.id = rack.id;
   rackState.name = rack.name;
   rackState.themeId = rack.theme;
 }
@@ -152,13 +164,58 @@ export function getConnectedPorts(moduleId: string): Set<string> {
 
 // ── Persistence ───────────────────────────────────────────────────────────────
 
-export async function saveRack(): Promise<void> {
-  if (!rack) return;
-  await rack.save();
+/** What a save would hold, apart from its name, id and theme. */
+function contents({ modules, connections }: RackState): string {
+  return JSON.stringify([modules, connections]);
 }
 
-export async function listSaves(): Promise<{ id: string; name: string }[]> {
-  return Rack.listSaved();
+/** Contents when the rack was last saved or opened. */
+let kept: string | null = null;
+
+/** Whether the rack holds anything that opening another would lose. */
+export function hasUnsavedChanges(): boolean {
+  if (!rack || rack.modules.size === 0) return false;
+  return contents(rack.serialize()) !== kept;
+}
+
+/** Save under a name, over this rack's earlier save if there is one. */
+export async function saveRack(name: string, asNew = false): Promise<void> {
+  if (!rack) initAudio();
+  if (!rack) return;
+  const state: RackState = { ...rack.serialize(), name, savedAt: Date.now() };
+  if (asNew) state.id = newId();
+  await putSave(state);
+  rack.id = state.id;
+  rack.name = name;
+  kept = contents(state);
+  syncFromRack();
+}
+
+export async function deleteSave(id: string): Promise<void> {
+  await removeSave(id);
+}
+
+/** Every save, newest first. Older ones have no date, so theirs is 0. */
+export async function listSaves(): Promise<{ id: string; name: string; savedAt: number }[]> {
+  const all = await getAllSaves();
+  return all
+    .map(({ id, name, savedAt = 0 }) => ({ id, name, savedAt }))
+    .sort((a, b) => b.savedAt - a.savedAt);
+}
+
+/** Start an empty rack. Its new id keeps it from overwriting an earlier save. */
+export function newRack(name = UNTITLED): void {
+  kept = null;
+  rackState.name = name;
+  if (!rack) return;
+  clear(rack);
+  rack.id = newId();
+  rack.name = name;
+  syncFromRack();
+}
+
+function clear(target: Rack): void {
+  for (const id of [...target.modules.keys()]) target.removeModule(id);
 }
 
 /** Replace the current rack with a saved or shared one. */
@@ -166,10 +223,7 @@ function restore(state: RackState): void {
   if (!audioContext) initAudio();
   if (!rack) return;
 
-  for (const existing of [...rack.modules.keys()]) {
-    rack.removeModule(existing);
-  }
-
+  clear(rack);
   rack.id = state.id;
   rack.name = state.name;
   if (themes.some((t) => t.id === state.theme)) {
@@ -198,15 +252,13 @@ function restore(state: RackState): void {
     }
   }
 
+  kept = contents(rack.serialize());
   syncFromRack();
 }
 
 export async function loadRack(id: string): Promise<void> {
-  const state = await Rack.loadState(id);
-  if (!state) {
-    console.warn(`No saved rack with id "${id}"`);
-    return;
-  }
+  const state = await getSave(id);
+  if (!state) throw new Error(`No saved rack with id "${id}"`);
   restore(state);
 }
 
@@ -217,16 +269,11 @@ export async function getRackURL(): Promise<string> {
 
 export async function loadFromURL(hash: string): Promise<void> {
   try {
-    restore(await Rack.fromURLHash(hash));
+    // A link is a copy. With its own id it can't overwrite the save it came from.
+    restore({ ...(await Rack.fromURLHash(hash)), id: newId() });
   } catch (e) {
     console.warn('Failed to load rack from URL:', e);
   }
-}
-
-export function setRackName(name: string): void {
-  if (!rack) return;
-  rack.name = name;
-  rackState.name = name;
 }
 
 export function setRackTheme(themeId: string): void {

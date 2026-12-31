@@ -29,6 +29,11 @@ export class CompassEngine extends ModuleEngine {
     });
   }
 
+  releaseInput(): void {
+    this.heldDegrees = [];
+    this.emit();
+  }
+
   private emit(): void {
     const notes = [
       ...new Set(

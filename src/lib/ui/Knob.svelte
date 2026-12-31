@@ -149,13 +149,14 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     class="slider-backdrop"
+    data-control
     ontouchstart={dismissSlider}
     onclick={dismissSlider}
     style="touch-action: none;"
   ></div>
 
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="slider-panel" style="touch-action: none;">
+  <div class="slider-panel" data-control style="touch-action: none;">
     <div class="slider-info">
       <div class="slider-info-label">{label}</div>
       <div class="slider-info-value">{displayValue}{unit}</div>

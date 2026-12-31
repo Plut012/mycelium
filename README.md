@@ -31,7 +31,12 @@ With Docker: `docker build -t mycelium . && docker run -p 8080:80 mycelium`
 Load a preset from the header to start playing. Presets are being replaced by
 three instruments: Duet and Hex Keys for the phone, Hex Qwerty for the laptop.
 
-**Known problems:** cables can't be unplugged, and cables stay hidden after loading until you turn Cables off and on. Both are next in the plan.
+To patch, click one port and then another. To unplug, click a cable, then its ×
+or press Delete. Save, Load, New and Share are in the header; saves stay in this
+browser.
+
+**Known problem:** by touch, a knob turns once, then an off-screen slider opens
+and swallows the next touch.
 
 ## Adding a module
 

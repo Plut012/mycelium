@@ -3,25 +3,27 @@
   import { activeTheme, applyThemeToElement, setTheme } from '$lib/store/theme.js';
   import {
     modules,
-    connections,
     addModule,
     removeModule,
     updateModulePosition,
     connectPorts,
     getConnectedPorts,
-    saveRack,
-    listSaves,
-    loadRack,
+    newRack,
+    rackName,
     toggleAudio,
     getAudioState,
-    getRackURL,
     loadFromURL,
     setRackTheme,
   } from '$lib/store/rack.svelte.js';
   import { moduleRegistry } from '$lib/modules/registry.js';
   import { themes } from '$lib/themes/index.js';
-  import PatchCable from '$lib/ui/PatchCable.svelte';
-  import type { ModuleInstance, PortRef, Connection } from '$lib/engine/Rack.js';
+  import { patching } from '$lib/rack/patching.svelte.js';
+  import { saves } from '$lib/rack/saves.svelte.js';
+  import { sharing } from '$lib/rack/sharing.svelte.js';
+  import CableLayer from '$lib/ui/CableLayer.svelte';
+  import SavesDialog from '$lib/ui/SavesDialog.svelte';
+  import ShareNotice from '$lib/ui/ShareNotice.svelte';
+  import type { ModuleInstance } from '$lib/engine/Rack.js';
   import type { RegistryEntry } from '$lib/modules/registry.js';
 
   // ── Grid constants ──────────────────────────────────────────────────────────
@@ -47,6 +49,12 @@
     audioRunning = s === 'running';
     audioStateLabel = s === 'running' ? 'Audio On' : s === 'uninitialized' ? 'Audio Off' : 'Paused';
   }
+
+  // Adding or opening something can start the audio engine
+  $effect(() => {
+    void modules.value;
+    refreshAudioState();
+  });
 
   async function handleAudioToggle() {
     await toggleAudio();
@@ -100,7 +108,8 @@
   function onViewportTouchStart(e: TouchEvent) {
     if (rackLocked) return;
     const target = e.target as HTMLElement;
-    const onModule = !!target.closest('.module-wrapper');
+    // Panels and the unplug button handle their own touches
+    const onModule = !!target.closest('.module-wrapper, button');
 
     if (e.touches.length === 2) {
       // Pinch start
@@ -122,7 +131,7 @@
 
       // Double-tap detection
       const now = Date.now();
-      if (now - touchState.lastTapTime < 300) {
+      if (now - touchState.lastTapTime < 300 && !patching.selected) {
         zoom = 1;
         panX = 0;
         panY = 0;
@@ -155,6 +164,7 @@
     } else if (e.touches.length === 1 && !activePinch) {
       const t = Array.from(e.touches).find(touch => touch.identifier === touchState.panTouchId);
       if (t) {
+        touchState.lastTapTime = 0; // a slide isn't half of a double tap
         panX = touchState.panStartPanX + (t.clientX - touchState.panStartX);
         panY = touchState.panStartPanY + (t.clientY - touchState.panStartY);
       }
@@ -254,7 +264,6 @@
     const h = entry.manifest.gridHeight ?? 4;
     const pos = findFreePosition(w, h);
     addModule(typeId, pos);
-    refreshAudioState();
   }
 
   // ── Drag to move modules (grid-snapped) ─────────────────────────────────────
@@ -317,149 +326,6 @@
       });
     }
     dragging = null;
-  }
-
-  // ── Port patching ───────────────────────────────────────────────────────────
-
-  let pendingPort: { moduleId: string; portId: string; direction: 'input' | 'output' } | null = $state(null);
-  let mousePos = $state({ x: 0, y: 0 });
-  const portPositions = new Map<string, { x: number; y: number }>();
-
-  function portKey(moduleId: string, portId: string): string {
-    return `${moduleId}::${portId}`;
-  }
-
-  function getPortPosition(moduleId: string, portId: string): { x: number; y: number } | null {
-    return portPositions.get(portKey(moduleId, portId)) ?? null;
-  }
-
-  function handlePortConnect(moduleId: string, portId: string) {
-    const instance = modules.value.find((m) => m.id === moduleId);
-    if (!instance) return;
-
-    const allPorts = [
-      ...instance.manifest.inputs.map((p) => ({ ...p, direction: 'input' as const })),
-      ...instance.manifest.outputs.map((p) => ({ ...p, direction: 'output' as const })),
-    ];
-    const portDef = allPorts.find((p) => p.id === portId);
-    if (!portDef) return;
-
-    if (!pendingPort) {
-      pendingPort = { moduleId, portId, direction: portDef.direction };
-      return;
-    }
-
-    if (pendingPort.moduleId === moduleId && pendingPort.portId === portId) {
-      pendingPort = null;
-      return;
-    }
-
-    if (pendingPort.direction === portDef.direction) {
-      pendingPort = { moduleId, portId, direction: portDef.direction };
-      return;
-    }
-
-    if (pendingPort.moduleId === moduleId) {
-      pendingPort = null;
-      return;
-    }
-
-    const from: PortRef = pendingPort.direction === 'output'
-      ? { moduleId: pendingPort.moduleId, portId: pendingPort.portId }
-      : { moduleId, portId };
-    const to: PortRef = pendingPort.direction === 'input'
-      ? { moduleId: pendingPort.moduleId, portId: pendingPort.portId }
-      : { moduleId, portId };
-
-    connectPorts(from, to);
-    pendingPort = null;
-  }
-
-  function cancelPatch(e: MouseEvent) {
-    if (e.button === 2 && pendingPort) {
-      e.preventDefault();
-      pendingPort = null;
-    }
-  }
-
-  function onRackMouseMove(e: MouseEvent) {
-    if (!rackTransformEl) return;
-    const rect = rackTransformEl.getBoundingClientRect();
-    mousePos = {
-      x: (e.clientX - rect.left) / zoom,
-      y: (e.clientY - rect.top) / zoom,
-    };
-  }
-
-  // ── Port position tracking ──────────────────────────────────────────────────
-
-  function updatePortPositions() {
-    if (!rackTransformEl) return;
-    const wrapperRect = rackTransformEl.getBoundingClientRect();
-    const jackEls = rackTransformEl.querySelectorAll<HTMLElement>('[data-port-jack]');
-    for (const el of jackEls) {
-      const mid = el.dataset.moduleId;
-      const pid = el.dataset.portId;
-      if (!mid || !pid) continue;
-      const rect = el.getBoundingClientRect();
-      const screenX = rect.left + rect.width / 2;
-      const screenY = rect.top + rect.height / 2;
-      portPositions.set(portKey(mid, pid), {
-        x: (screenX - wrapperRect.left) / zoom,
-        y: (screenY - wrapperRect.top) / zoom,
-      });
-    }
-  }
-
-  $effect(() => {
-    void modules.value.length;
-    void connections.value.length;
-    void zoom; void panX; void panY;
-    Promise.resolve().then(updatePortPositions);
-  });
-
-  // ── Cable endpoints ─────────────────────────────────────────────────────────
-
-  function cableEndpoints(conn: Connection): { x1: number; y1: number; x2: number; y2: number } | null {
-    const from = getPortPosition(conn.from.moduleId, conn.from.portId);
-    const to = getPortPosition(conn.to.moduleId, conn.to.portId);
-    if (!from || !to) return null;
-    return { x1: from.x, y1: from.y, x2: to.x, y2: to.y };
-  }
-
-  function pendingCableEndpoints(): { x1: number; y1: number; x2: number; y2: number } | null {
-    if (!pendingPort) return null;
-    const portPos = getPortPosition(pendingPort.moduleId, pendingPort.portId);
-    if (!portPos) return null;
-    return { x1: portPos.x, y1: portPos.y, x2: mousePos.x, y2: mousePos.y };
-  }
-
-  // ── Save / Load dialog ──────────────────────────────────────────────────────
-
-  let saveLoadOpen = $state(false);
-  let savedRacks = $state<{ id: string; name: string }[]>([]);
-  let saveLoadMode = $state<'save' | 'load'>('save');
-
-  async function openSave() {
-    saveLoadMode = 'save';
-    saveLoadOpen = true;
-  }
-
-  async function openLoad() {
-    saveLoadMode = 'load';
-    savedRacks = await listSaves();
-    saveLoadOpen = true;
-  }
-
-  async function handleSave() {
-    await saveRack();
-    saveLoadOpen = false;
-  }
-
-  async function handleLoad(id: string) {
-    await loadRack(id);
-    saveLoadOpen = false;
-    refreshAudioState();
   }
 
   // ── Theme selection ─────────────────────────────────────────────────────────
@@ -785,10 +651,7 @@
   ];
 
   function loadPreset(preset: Preset) {
-    // Clear existing modules
-    for (const m of [...modules.value]) {
-      removeModule(m.id);
-    }
+    newRack(preset.name);
 
     // Add modules and track instance ids by key (alias) or type
     const instanceByType = new Map<string, string>();
@@ -816,19 +679,14 @@
         );
       }
     }
-
-    refreshAudioState();
   }
 
   // ── URL sharing ─────────────────────────────────────────────────────────────
 
-  async function handleShare() {
-    const url = await getRackURL();
-    if (url) {
-      const full = window.location.origin + window.location.pathname + url;
-      await navigator.clipboard.writeText(full).catch(() => {});
-      alert(`Patch URL copied to clipboard:\n${full}`);
-    }
+  function handleShare() {
+    const base = window.location.origin + window.location.pathname;
+    // Browsers only offer a clipboard on https and localhost; without one this throws
+    sharing.share(base, async (text) => navigator.clipboard.writeText(text));
   }
 
   // ── On mount ────────────────────────────────────────────────────────────────
@@ -882,7 +740,11 @@
 <div
   class="workspace"
   bind:this={rackContainer}
-  oncontextmenu={cancelPatch}
+  oncontextmenu={(e) => {
+    if (!patching.pending) return;
+    e.preventDefault();
+    patching.cancel();
+  }}
   onclick={handleOutsideClick}
 >
 
@@ -890,7 +752,7 @@
   <header class="header">
     <div class="header-brand">
       <span class="brand-name">Mycelium</span>
-      <span class="brand-sub">modular</span>
+      <span class="rack-name" title={rackName.value}>{rackName.value}</span>
     </div>
 
     <!-- Mobile: audio + hamburger -->
@@ -940,8 +802,9 @@
         Modules
       </button>
 
-      <button class="header-btn" onclick={openSave} title="Save rack">Save</button>
-      <button class="header-btn" onclick={openLoad} title="Load rack">Load</button>
+      <button class="header-btn" onclick={() => saves.startNew()} title="Start an empty rack">New</button>
+      <button class="header-btn" onclick={() => saves.open('save')} title="Save rack">Save</button>
+      <button class="header-btn" onclick={() => saves.open('load')} title="Load rack">Load</button>
       <button class="header-btn" onclick={handleShare} title="Share rack as URL">Share</button>
 
       <select
@@ -986,8 +849,9 @@
           class:active={browserOpen}
           onclick={() => { browserOpen = !browserOpen; menuOpen = false; }}
         >Modules</button>
-        <button class="header-btn mobile-menu-btn" onclick={() => { openSave(); menuOpen = false; }}>Save</button>
-        <button class="header-btn mobile-menu-btn" onclick={() => { openLoad(); menuOpen = false; }}>Load</button>
+        <button class="header-btn mobile-menu-btn" onclick={() => { saves.startNew(); menuOpen = false; }}>New</button>
+        <button class="header-btn mobile-menu-btn" onclick={() => { saves.open('save'); menuOpen = false; }}>Save</button>
+        <button class="header-btn mobile-menu-btn" onclick={() => { saves.open('load'); menuOpen = false; }}>Load</button>
         <button class="header-btn mobile-menu-btn" onclick={() => { handleShare(); menuOpen = false; }}>Share</button>
         <select
           class="theme-select mobile-menu-select"
@@ -1052,7 +916,6 @@
       bind:this={rackViewport}
       onpointermove={onCanvasPointerMove}
       onpointerup={onCanvasPointerUp}
-      onmousemove={onRackMouseMove}
       ontouchstart={onViewportTouchStart}
       ontouchend={onViewportTouchEnd}
     >
@@ -1062,6 +925,7 @@
         class="rack-canvas rack-transform"
         bind:this={rackTransformEl}
         style:transform="translate({panX}px, {panY}px) scale({zoom})"
+        style:--rack-zoom={zoom}
         style:width="{GRID_COLS * CELL}px"
         style:height="{GRID_ROWS * CELL}px"
       >
@@ -1118,7 +982,7 @@
                 engine={instance.engine}
                 moduleId={instance.id}
                 connectedPorts={getConnectedPorts(instance.id)}
-                onPortConnect={(portId: string) => handlePortConnect(instance.id, portId)}
+                onPortConnect={(portId: string) => patching.pressPort({ moduleId: instance.id, portId })}
               />
 
               <button
@@ -1130,22 +994,7 @@
           {/if}
         {/each}
 
-        <!-- Cable SVG overlays -->
-        {#if showCables}
-          {#each connections.value as conn (conn.id)}
-            {@const ep = cableEndpoints(conn)}
-            {#if ep}
-              <PatchCable x1={ep.x1} y1={ep.y1} x2={ep.x2} y2={ep.y2} signalActive={true} />
-            {/if}
-          {/each}
-
-          {#if pendingPort}
-            {@const pep = pendingCableEndpoints()}
-            {#if pep}
-              <PatchCable x1={pep.x1} y1={pep.y1} x2={pep.x2} y2={pep.y2} signalActive={false} />
-            {/if}
-          {/if}
-        {/if}
+        <CableLayer canvas={rackTransformEl} visible={showCables} />
 
         <!-- Empty state hint -->
         {#if modules.value.length === 0}
@@ -1160,50 +1009,15 @@
   </div>
 
   <!-- ── Pending patch indicator ───────────────────────────────────────────── -->
-  {#if pendingPort}
+  {#if patching.pending}
     <div class="patch-hint">
-      Patching from <strong>{pendingPort.portId}</strong> — click a compatible port to connect.
-      Right-click to cancel.
+      Patching from <strong>{patching.pending.portId}</strong> — choose a port to connect.
+      <button class="patch-cancel" onclick={() => patching.cancel()}>Cancel</button>
     </div>
   {/if}
 
-  <!-- ── Save/Load dialog ──────────────────────────────────────────────────── -->
-  {#if saveLoadOpen}
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <!-- svelte-ignore a11y_click_events_have_key_events -->
-    <div class="dialog-overlay" onclick={() => { saveLoadOpen = false; }}>
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <!-- svelte-ignore a11y_click_events_have_key_events -->
-      <div class="dialog" onclick={(e) => e.stopPropagation()}>
-        <div class="dialog-title">
-          {saveLoadMode === 'save' ? 'Save Rack' : 'Load Rack'}
-        </div>
-
-        {#if saveLoadMode === 'save'}
-          <p class="dialog-text">Save current rack to browser storage.</p>
-          <div class="dialog-actions">
-            <button class="dialog-btn primary" onclick={handleSave}>Save</button>
-            <button class="dialog-btn" onclick={() => { saveLoadOpen = false; }}>Cancel</button>
-          </div>
-        {:else}
-          {#if savedRacks.length === 0}
-            <p class="dialog-text">No saved racks found.</p>
-          {:else}
-            <div class="saved-list">
-              {#each savedRacks as saved}
-                <button class="saved-item" onclick={() => handleLoad(saved.id)}>
-                  {saved.name}
-                </button>
-              {/each}
-            </div>
-          {/if}
-          <div class="dialog-actions">
-            <button class="dialog-btn" onclick={() => { saveLoadOpen = false; }}>Cancel</button>
-          </div>
-        {/if}
-      </div>
-    </div>
-  {/if}
+  <SavesDialog />
+  <ShareNotice />
 
 </div>
 
@@ -1238,15 +1052,15 @@
     position: relative;
   }
 
-  .header-brand { display: flex; align-items: baseline; gap: 8px; }
+  .header-brand { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
   .brand-name {
     font-size: 18px; font-weight: 600;
     color: var(--module-title-color, #c8b89a);
     letter-spacing: 0.12em; text-transform: uppercase;
   }
-  .brand-sub {
-    font-size: 11px; color: var(--label-color, #a89880);
-    letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.6;
+  .rack-name {
+    font-size: 12px; color: var(--label-color, #a89880);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
 
   .header-controls { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
@@ -1281,9 +1095,13 @@
   .mobile-menu-btn { width: 100%; justify-content: flex-start; }
   .mobile-menu-select { width: 100%; }
 
-  @media (max-width: 640px) {
+  /* The full row of controls needs this much to leave room for the rack's name */
+  @media (max-width: 1100px) {
     .header-controls-desktop { display: none !important; }
     .header-controls-mobile { display: flex; }
+  }
+
+  @media (max-width: 640px) {
     .module-browser {
       position: fixed;
       bottom: 0;
@@ -1297,7 +1115,7 @@
     }
   }
 
-  @media (min-width: 641px) {
+  @media (min-width: 1101px) {
     .header-controls-mobile { display: none !important; }
     .header-controls-desktop { display: flex; }
   }
@@ -1441,6 +1259,9 @@
     opacity: 0.8;
   }
 
+  /* Full-screen play views cover the cables too, where the browser has no real full screen */
+  .module-wrapper:has(:global(.fs-overlay)) { z-index: 120; }
+
   .module-remove {
     position: absolute; top: 0; right: 0;
     width: 18px; height: 18px; border-radius: 50%;
@@ -1479,55 +1300,11 @@
     box-shadow: 0 0 12px rgba(127, 255, 127, 0.15);
     pointer-events: none; z-index: 100;
   }
+  .patch-cancel {
+    margin-left: 8px; padding: 6px 12px; pointer-events: auto; cursor: pointer;
+    font: inherit; color: inherit; background: transparent;
+    border: 1px solid var(--port-stroke, #5a4a3a); border-radius: 3px;
+  }
   .patch-hint strong { color: var(--port-glow, #7fba5c); }
 
-  /* ── Dialog ───────────────────────────────────────────────────────────────── */
-  .dialog-overlay {
-    position: fixed; inset: 0;
-    background: rgba(0, 0, 0, 0.7);
-    display: flex; align-items: center; justify-content: center; z-index: 200;
-  }
-  .dialog {
-    background: linear-gradient(135deg, #2a1f1a, #1e1510);
-    border: 1px solid var(--port-stroke, #5a4a3a);
-    border-radius: 6px; padding: 24px;
-    min-width: 300px; max-width: 480px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
-  }
-  .dialog-title {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 13px; color: var(--module-title-color, #c8b89a);
-    text-transform: uppercase; letter-spacing: 0.12em;
-    margin-bottom: 16px; padding-bottom: 10px;
-    border-bottom: 1px solid rgba(90, 74, 58, 0.4);
-  }
-  .dialog-text {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 11px; color: var(--label-color, #a89880); margin: 0 0 16px;
-  }
-  .dialog-actions { display: flex; gap: 8px; justify-content: flex-end; }
-
-  .dialog-btn {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 11px; color: var(--label-color, #a89880);
-    background: rgba(26, 18, 16, 0.8);
-    border: 1px solid var(--port-stroke, #5a4a3a);
-    border-radius: 3px; padding: 5px 14px; cursor: pointer;
-    text-transform: uppercase; letter-spacing: 0.08em;
-    transition: border-color 0.12s, color 0.12s;
-  }
-  .dialog-btn:hover { border-color: var(--port-glow, #7fba5c); color: var(--module-title-color, #c8b89a); }
-  .dialog-btn.primary { border-color: var(--knob-indicator, #7fba5c); color: var(--knob-indicator, #7fba5c); }
-  .dialog-btn.primary:hover { background: rgba(127, 186, 92, 0.12); }
-
-  .saved-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; max-height: 240px; overflow-y: auto; }
-  .saved-item {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 11px; color: var(--label-color, #a89880);
-    background: rgba(42, 31, 26, 0.5);
-    border: 1px solid var(--port-stroke, #5a4a3a);
-    border-radius: 3px; padding: 6px 12px; cursor: pointer; text-align: left;
-    transition: border-color 0.12s, color 0.12s;
-  }
-  .saved-item:hover { border-color: var(--port-glow, #7fba5c); color: var(--module-title-color, #c8b89a); }
 </style>

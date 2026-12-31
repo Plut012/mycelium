@@ -1,133 +1,148 @@
 <script lang="ts">
+  import { cableMiddle, cablePoints, DEFAULT_DROOP } from '$lib/rack/cable.js';
+
   type Props = {
     x1: number;
     y1: number;
     x2: number;
     y2: number;
     signalActive?: boolean;
+    /** How far the cable hangs, as a share of its length. */
+    droop?: number;
+    /** What the cable joins, for screen readers. */
+    label?: string;
+    selected?: boolean;
+    onSelect?: () => void;
+    onRemove?: () => void;
   };
 
-  let { x1, y1, x2, y2, signalActive = false }: Props = $props();
+  let {
+    x1, y1, x2, y2,
+    signalActive = false,
+    droop = DEFAULT_DROOP,
+    label = 'Patch cable',
+    selected = false,
+    onSelect,
+    onRemove,
+  }: Props = $props();
 
-  const NUM_POINTS = 32;
-  const DEFAULT_DROOP = 0.4;
-
-  /**
-   * Build an SVG polyline points string approximating a catenary (hanging cable).
-   *
-   * Uses a parabolic approximation: y_sag = sag * 4 * t * (1 - t)
-   * where sag = droopFactor * euclidean_distance.
-   *
-   * A parabola closely matches a catenary for visual purposes and is
-   * trivially cheap to compute. Longer cables droop more, matching physics.
-   */
-  function buildPoints(
-    px1: number, py1: number,
-    px2: number, py2: number,
-    droopFactor: number
-  ): string {
-    const dist = Math.hypot(px2 - px1, py2 - py1);
-    // Sag in the downward Y direction — gravity is always down
-    const sag = droopFactor * dist;
-
-    const pts: string[] = [];
-    for (let i = 0; i <= NUM_POINTS; i++) {
-      const t = i / NUM_POINTS;
-      const lx = px1 + t * (px2 - px1);
-      const ly = py1 + t * (py2 - py1);
-      // Parabolic sag: max at t=0.5, zero at endpoints
-      const droop = sag * 4 * t * (1 - t);
-      pts.push(`${lx.toFixed(1)},${(ly + droop).toFixed(1)}`);
-    }
-    return pts.join(' ');
-  }
-
-  let svgEl: SVGSVGElement | undefined = $state();
-  let droopFactor = $state(DEFAULT_DROOP);
-
-  // Read --cable-droop from computed style after the element mounts.
-  // Re-runs if svgEl changes (mount/unmount).
-  $effect(() => {
-    if (!svgEl) return;
-    const raw = getComputedStyle(svgEl).getPropertyValue('--cable-droop').trim();
-    const parsed = parseFloat(raw);
-    droopFactor = isNaN(parsed) ? DEFAULT_DROOP : parsed;
-  });
-
-  const points = $derived(buildPoints(x1, y1, x2, y2, droopFactor));
-
-  // Unique SVG filter ID per instance — use a stable derivation to avoid
-  // filter ID collisions when multiple cables are on screen simultaneously.
-  // Using a counter would require module-level state; hashing coords is fine.
-  const filterId = $derived(
-    `cg-${(Math.abs(x1) | 0)}-${(Math.abs(y1) | 0)}-${(Math.abs(x2) | 0)}-${(Math.abs(y2) | 0)}`
+  const span = $derived({ from: { x: x1, y: y1 }, to: { x: x2, y: y2 } });
+  const points = $derived(
+    cablePoints(span, droop).map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
   );
+  const middle = $derived(cableMiddle(span, droop));
+
+  function onkeydown(e: KeyboardEvent) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    onSelect?.();
+  }
 </script>
 
 <!--
-  PatchCable is an SVG overlay fragment. The parent should place this inside a
-  full-rack <svg> with position:absolute covering the rack workspace.
-  (x1,y1) and (x2,y2) are absolute rack coordinates.
+  One cable, drawn over the rack. The parent must be positioned; coordinates are
+  rack coordinates. Cables ignore the pointer so that whatever is beneath still
+  works; CableLayer works out which cable was clicked. The wide unseen line makes
+  a cable reachable by keyboard and screen reader.
 -->
-<svg
-  bind:this={svgEl}
-  class="patch-cable"
-  aria-hidden="true"
-  style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;overflow:visible;"
->
-  <defs>
-    {#if signalActive}
-      <!--
-        Layered glow: blur copy composited behind the crisp line.
-        feComposite in2="SourceGraphic" operator="over" keeps the sharp cable
-        on top of the blurred halo.
-      -->
-      <filter id={filterId} x="-30%" y="-30%" width="160%" height="160%">
-        <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur" />
-        <feMerge>
-          <feMergeNode in="blur" />
-          <feMergeNode in="SourceGraphic" />
-        </feMerge>
-      </filter>
-    {/if}
-  </defs>
-
-  <!-- Drop shadow for depth -->
-  <polyline
-    class="cable-shadow"
-    points={points}
-  />
-
-  <!-- Main cable body -->
-  <polyline
-    class="cable-body"
-    class:active={signalActive}
-    points={points}
-    filter={signalActive ? `url(#${filterId})` : undefined}
-  />
+<svg class="patch-cable" aria-hidden={onSelect ? undefined : 'true'}>
+  {#if onSelect}
+    <polyline
+      class="cable-focus"
+      {points}
+      role="button"
+      tabindex="0"
+      aria-label={label}
+      aria-pressed={selected}
+      onclick={onSelect}
+      {onkeydown}
+    />
+  {/if}
+  <polyline class="cable-shadow" {points} />
+  {#if signalActive}
+    <polyline class="cable-glow" {points} />
+  {/if}
+  <polyline class="cable-body" class:active={signalActive} class:selected {points} />
 </svg>
 
+{#if selected && onRemove}
+  <button
+    class="cable-remove"
+    title="Unplug cable"
+    aria-label="Unplug: {label}"
+    style:left="{middle.x}px"
+    style:top="{middle.y}px"
+    onclick={onRemove}
+  >&times;</button>
+{/if}
+
 <style>
-  .cable-shadow {
+  .patch-cable {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 101;
+  }
+
+  polyline {
     fill: none;
-    stroke: rgba(0, 0, 0, 0.35);
-    stroke-width: calc(var(--cable-width, 3px) + 2px);
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+
+  .cable-shadow {
+    stroke: rgba(0, 0, 0, 0.35);
+    stroke-width: calc(var(--cable-width, 3px) + 2px);
     transform: translate(1px, 2px);
   }
 
+  .cable-glow {
+    stroke: var(--cable-glow, #7fff7f);
+    stroke-width: calc(var(--cable-width, 3px) + 6px);
+    opacity: 0.2;
+  }
+
   .cable-body {
-    fill: none;
     stroke: var(--cable-stroke, #4a7a3a);
     stroke-width: var(--cable-width, 3px);
-    stroke-linecap: round;
-    stroke-linejoin: round;
     opacity: var(--cable-opacity, 0.85);
   }
 
   .cable-body.active {
     stroke: var(--cable-glow, #7fff7f);
     opacity: 1;
+  }
+
+  .cable-body.selected {
+    stroke: #fff;
+    stroke-width: calc(var(--cable-width, 3px) + 2px);
+  }
+
+  .cable-focus {
+    stroke: transparent;
+    stroke-width: 20px;
+    outline: none;
+  }
+  .cable-focus:focus-visible { stroke: rgba(255, 255, 255, 0.25); }
+
+  /* Stays the same size on screen at any zoom */
+  .cable-remove {
+    position: absolute;
+    z-index: 102;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    transform: translate(-50%, -50%) scale(calc(1 / var(--rack-zoom, 1)));
+    border-radius: 50%;
+    border: 2px solid #fff;
+    background: #a03030;
+    color: #fff;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
   }
 </style>

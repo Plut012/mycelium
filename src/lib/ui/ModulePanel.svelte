@@ -19,7 +19,7 @@
 </script>
 
 <div class="module-panel" style:width="{panelWidth}px" style:height="{panelHeight}px">
-  <div class="module-title">{title}</div>
+  <div class="module-title" data-control>{title}</div>
   <div class="module-body">
     {@render children()}
   </div>

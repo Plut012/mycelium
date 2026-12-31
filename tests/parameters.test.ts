@@ -99,3 +99,21 @@ describe('Rack', () => {
     expect(engine.getParameter('level')).toBe(0.9);
   });
 });
+
+describe('note cables', () => {
+  it.each([
+    ['bloom', 'note_in', { activeNotes: [60, 64] }, 'note_out'],
+    ['compass', 'degree_in', { kind: 'degree', active: [{ degree: 1, octave: 0 }] }, 'note_out'],
+  ])('%s passes silence on when its input is unplugged', (id, input, held, output) => {
+    const entry = moduleRegistry.get(id)!;
+    const rack = new Rack({} as AudioContext);
+    const engine = rack.addModule(entry.createEngine(), entry.manifest, { x: 0, y: 0 }).engine;
+    const heard: unknown[] = [];
+    engine.onSpore(output, (data) => heard.push(data.activeNotes));
+    // What the Rack does to deliver notes along a cable
+    (engine as any).sporeListeners.get(input).forEach((listen: (data: unknown) => void) => listen(held));
+    expect(heard.at(-1)).not.toEqual([]);
+    engine.releaseInput(input);
+    expect(heard.at(-1)).toEqual([]);
+  });
+});

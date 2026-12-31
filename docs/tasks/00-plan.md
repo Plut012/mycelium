@@ -5,7 +5,7 @@ Details marked (proposed) in a task haven't been agreed.
 
 ## 1. A rack you can trust
 - [x] [01 Parameters](01-parameters.md): save, share and knobs all agree. Needs nothing.
-- [ ] [02 Cables and saves](02-cables-and-saves.md): unplug cables; name, overwrite and delete saves; behaviour leaves the page. Needs 01.
+- [x] [02 Cables and saves](02-cables-and-saves.md): unplug cables; name, overwrite and delete saves; behaviour leaves the page. Needs 01.
 
 **Play gate A.** Build a small patch, change ten knobs, pull a cable, save it by name,
 reload the page. It works if it comes back sounding and looking the same.

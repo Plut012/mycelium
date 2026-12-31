@@ -353,7 +353,7 @@
 </ModulePanel>
 
 {#if fullscreen}
-  <div class="fs-overlay" bind:this={fullscreenEl}>
+  <div class="fs-overlay" data-control bind:this={fullscreenEl}>
     <div class="fs-left">
       <canvas class="fs-wave" bind:this={fsWaveCanvas} width="1400" height="260"></canvas>
       <div class="fs-spec-wrap">

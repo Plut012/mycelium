@@ -1,3 +1,4 @@
+import { newId } from "./id.js";
 import type { ModuleEngine, ModuleManifest } from "./Module.js";
 import type { ParamValue } from "./Parameter.js";
 import type { SporeListener } from "./Port.js";
@@ -31,6 +32,8 @@ export interface RackState {
   version?: 2;
   id: string;
   name: string;
+  /** When it was saved, in ms since 1970. Absent on older saves and in links. */
+  savedAt?: number;
   modules: {
     id: string;
     type: string;
@@ -44,23 +47,6 @@ export interface RackState {
     to: PortRef;
   }[];
   theme: string;
-}
-
-// ── IndexedDB helpers ─────────────────────────────────────────────────────
-
-const DB_NAME = "mycelium";
-const DB_VERSION = 1;
-const STORE_NAME = "racks";
-
-function openDB(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
-    req.onupgradeneeded = () => {
-      req.result.createObjectStore(STORE_NAME, { keyPath: "id" });
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
 }
 
 // ── Compression helpers ───────────────────────────────────────────────────
@@ -107,14 +93,14 @@ export class Rack {
   modules = new Map<string, ModuleInstance>();
   connections: Connection[] = [];
 
-  /** Stable rack identity — used as the IndexedDB key */
+  /** Stable rack identity: saving with the same id overwrites */
   id: string;
   name: string;
   theme: string;
 
   constructor(audioContext?: AudioContext) {
     this.audioContext = audioContext ?? new AudioContext();
-    this.id = crypto.randomUUID();
+    this.id = newId();
     this.name = "Untitled Rack";
     this.theme = "ancient-forest";
   }
@@ -131,7 +117,7 @@ export class Rack {
     position: { x: number; y: number },
     id?: string
   ): ModuleInstance {
-    const instanceId = id ?? crypto.randomUUID();
+    const instanceId = id ?? newId();
     engine.initParameters(manifest.parameters);
     engine.create(this.audioContext);
 
@@ -191,7 +177,7 @@ export class Rack {
     const isSpore = srcPort?.type === "spore";
 
     const connection: Connection = {
-      id: crypto.randomUUID(),
+      id: newId(),
       from,
       to,
     };
@@ -229,6 +215,8 @@ export class Rack {
     if (cleanup) {
       cleanup();
       this.sporeCleanup.delete(connectionId);
+      // The note-off can't arrive any more
+      this.modules.get(conn.to.moduleId)?.engine.releaseInput(conn.to.portId);
     } else {
       // Audio/control: disconnect Web Audio nodes
       const srcModule = this.modules.get(conn.from.moduleId);
@@ -273,55 +261,6 @@ export class Rack {
       })),
       theme: this.theme,
     };
-  }
-
-  // ── Persistence ─────────────────────────────────────────────────────────
-
-  async save(): Promise<void> {
-    const state = this.serialize();
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, "readwrite");
-      tx.objectStore(STORE_NAME).put(state);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-  }
-
-  static async loadState(id: string): Promise<RackState | null> {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, "readonly");
-      const req = tx.objectStore(STORE_NAME).get(id);
-      req.onsuccess = () => resolve((req.result as RackState) ?? null);
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  static async listSaved(): Promise<{ id: string; name: string }[]> {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, "readonly");
-      const req = tx.objectStore(STORE_NAME).getAll();
-      req.onsuccess = () => {
-        const results = (req.result as RackState[]).map((r) => ({
-          id: r.id,
-          name: r.name,
-        }));
-        resolve(results);
-      };
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  static async deleteSaved(id: string): Promise<void> {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, "readwrite");
-      tx.objectStore(STORE_NAME).delete(id);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
   }
 
   // ── URL sharing ─────────────────────────────────────────────────────────

@@ -57,6 +57,11 @@ export class BloomEngine extends ModuleEngine {
     });
   }
 
+  releaseInput(): void {
+    this.held = [];
+    this.onHeldChanged();
+  }
+
   private onHeldChanged(): void {
     if (bloomZone(this.time) === 'drone') {
       this.emitNotes(this.held);
