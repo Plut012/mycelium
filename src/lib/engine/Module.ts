@@ -1,5 +1,5 @@
 import type { PortDefinition, SporePayload, SporeListener } from "./Port.js";
-import type { ParameterDefinition } from "./Parameter.js";
+import type { ParameterDefinition, ParamValue } from "./Parameter.js";
 
 export type ModuleCategory =
   | "source"
@@ -54,8 +54,38 @@ export abstract class ModuleEngine {
 
   // ── Parameters ───────────────────────────────────────────────────────────
 
-  /** Set a named parameter value (knob turn, slider move, etc.). */
-  abstract setParameter(name: string, value: number | string): void;
+  /**
+   * Current value of every parameter. Panels read their starting values from
+   * here and the Rack saves from here, so sound, knobs and saves can't disagree.
+   */
+  private values: Record<string, ParamValue> = {};
+
+  /**
+   * Record manifest defaults. Called once by the Rack before create(). They are
+   * not applied, so an engine's own starting values must match its manifest.
+   */
+  initParameters(defs: ParameterDefinition[]): void {
+    for (const def of defs) this.values[def.id] = def.default;
+  }
+
+  /** Set a named parameter value (knob turn, toggle, load, etc.). */
+  setParameter(name: string, value: ParamValue): void {
+    this.values[name] = value;
+    this.applyParameter(name, value);
+  }
+
+  /** Current value of a parameter. Toggles are 0 or 1. */
+  getParameter<T extends ParamValue>(name: string): T {
+    return this.values[name] as T;
+  }
+
+  /** A copy of every current value, keyed by parameter id. */
+  getParameters(): Record<string, ParamValue> {
+    return { ...this.values };
+  }
+
+  /** Make a value take effect in the audio graph. Implemented by each engine. */
+  protected abstract applyParameter(name: string, value: ParamValue): void;
 
   // ── Visualisation ────────────────────────────────────────────────────────
 
@@ -91,10 +121,10 @@ export abstract class ModuleEngine {
   // ── Spore (data) ports ───────────────────────────────────────────────────
 
   /** Emit data from a spore output port. All connected listeners receive it. */
-  protected emitSpore(portId: string, data: SporePayload): void {
+  protected emitSpore(portId: string, data: object): void {
     const listeners = this.sporeListeners.get(portId);
     if (listeners) {
-      for (const fn of listeners) fn(data);
+      for (const fn of listeners) fn(data as SporePayload);
     }
   }
 

@@ -355,7 +355,7 @@ export class DuetEngine extends ModuleEngine {
     return this.scaleName;
   }
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     const num = value as number;
     switch (name) {
       case 'scale':

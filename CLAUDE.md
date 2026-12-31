@@ -23,10 +23,11 @@ A travelling music studio in a browser: build a signal path, give it a face, pla
 
 ## Module Creation Checklist
 1. `manifest.ts` — id, name, category, ports, parameters, `gridWidth`, `gridHeight`
-2. `engine.ts` — extends `ModuleEngine`, creates AudioNodes in `create()`, cleans up in `destroy()`
-3. `Module.svelte` — uses shared UI primitives (Knob, Toggle, Footswitch), passes `gridWidth`/`gridHeight` to `ModulePanel`
+2. `engine.ts` — extends `ModuleEngine`, creates AudioNodes in `create()`, handles values in `applyParameter()`, cleans up in `destroy()`
+3. `Module.svelte` — starts from `engine.getParameter()`, uses shared UI primitives (Knob, Toggle, Footswitch), passes `gridWidth`/`gridHeight` to `ModulePanel`
 4. Add to `src/lib/modules/registry.ts`
-5. Test: module appears in browser, snaps to grid, connects, produces/processes signal
+5. Run `npm test` and `npm run check`
+6. Try it: module appears in browser, snaps to grid, connects, produces/processes signal
 
 ## What NOT to Build
 - No DAW features, music player or plugin formats (VST, AU, etc.)

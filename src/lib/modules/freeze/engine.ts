@@ -147,7 +147,7 @@ export class FreezeEngine extends ModuleEngine {
     this.registerOutputNode('audio_out', this.output);
   }
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     switch (name) {
       case 'freeze':
         this.frozen = Boolean(typeof value === 'number' ? value : value === 'true');

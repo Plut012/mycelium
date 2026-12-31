@@ -11,9 +11,9 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let frequency = $state(1000);
-  let Q = $state(1);
-  let filterType = $state('lowpass');
+  let frequency = $state(engine.getParameter<number>('frequency'));
+  let Q = $state(engine.getParameter<number>('Q'));
+  let filterType = $state(engine.getParameter<string>('type'));
 
   const filterTypes = ['lowpass', 'highpass', 'bandpass', 'notch'];
 

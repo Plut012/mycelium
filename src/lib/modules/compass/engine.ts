@@ -48,7 +48,7 @@ export class CompassEngine extends ModuleEngine {
     this.emitSpore('note_out', spore as unknown as Record<string, unknown>);
   }
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     switch (name) {
       case 'root':
         this.root = value as RootName;

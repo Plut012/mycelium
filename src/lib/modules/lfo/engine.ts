@@ -34,7 +34,7 @@ export class LFOEngine extends ModuleEngine {
     this.registerOutputNode('cv_out', this.analyser);
   }
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     switch (name) {
       case 'rate':
         this.currentRate = value as number;

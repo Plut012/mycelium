@@ -108,7 +108,7 @@ export class HammertoneEngine extends ModuleEngine {
     this.convolver.buffer = generateHammertoneIR(this.ctx, this.revType, this.time, this.damp);
   }
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     switch (name) {
       case 'time':
         this.time = value as number;

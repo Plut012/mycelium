@@ -11,7 +11,7 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let gain = $state(0.5);
+  let gain = $state(engine.getParameter<number>('gain'));
 
   function setGain(v: number) {
     gain = v;

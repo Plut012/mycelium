@@ -135,7 +135,7 @@ export class BloomEngine extends ModuleEngine {
 
   // ── Parameters ───────────────────────────────────────────────────────────
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     if (name !== 'time') return;
     const prevZone = bloomZone(this.time);
     this.time = value as number;

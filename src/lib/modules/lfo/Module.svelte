@@ -11,9 +11,9 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let rate = $state(1);
-  let depth = $state(0.5);
-  let waveform = $state('sine');
+  let rate = $state(engine.getParameter<number>('rate'));
+  let depth = $state(engine.getParameter<number>('depth'));
+  let waveform = $state(engine.getParameter<string>('waveform'));
 
   const waveforms = ['sine', 'square', 'sawtooth', 'triangle'];
   const waveformLabels: Record<string, string> = {

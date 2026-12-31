@@ -20,10 +20,10 @@
     { value: 'hall',   label: 'HALL' },
   ];
 
-  let size    = $state<RoomSize>('medium');
-  let decay   = $state(2);
-  let mix     = $state(0.35);
-  let damping = $state(0.5);
+  let size    = $state(engine.getParameter<RoomSize>('size'));
+  let decay   = $state(engine.getParameter<number>('decay'));
+  let mix     = $state(engine.getParameter<number>('mix'));
+  let damping = $state(engine.getParameter<number>('damping'));
 
   function setSize(v: RoomSize) {
     size = v;

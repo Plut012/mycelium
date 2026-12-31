@@ -21,13 +21,13 @@
     footswitchLabel = 'KING',
   }: Props = $props();
 
-  let volume = $state(0.6);
-  let gain = $state(0.4);
-  let tone = $state(0.5);
-  let presence = $state(0.3);
-  let mode = $state<DriveMode>('od');
-  let gainLevel = $state<GainLevel>('low');
-  let engaged = $state(true);
+  let volume = $state(engine.getParameter<number>('volume'));
+  let gain = $state(engine.getParameter<number>('gain'));
+  let tone = $state(engine.getParameter<number>('tone'));
+  let presence = $state(engine.getParameter<number>('presence'));
+  let mode = $state(engine.getParameter<DriveMode>('mode'));
+  let gainLevel = $state(engine.getParameter<GainLevel>('gainLevel'));
+  let engaged = $state(engine.getParameter<number>('engaged') > 0.5);
 
   function setVolume(v: number) { volume = v; engine.setParameter('volume', v); }
   function setGain(v: number) { gain = v; engine.setParameter('gain', v); }

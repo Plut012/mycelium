@@ -11,10 +11,10 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let volume = $state(0.7);
-  let boostOn = $state(true);
-  let fuzzOn = $state(false);
-  let octaveOn = $state(false);
+  let volume = $state(engine.getParameter<number>('volume'));
+  let boostOn = $state(engine.getParameter<number>('boost') > 0.5);
+  let fuzzOn = $state(engine.getParameter<number>('fuzz') > 0.5);
+  let octaveOn = $state(engine.getParameter<number>('octave') > 0.5);
 
   function setVolume(v: number) { volume = v; engine.setParameter('volume', v); }
 

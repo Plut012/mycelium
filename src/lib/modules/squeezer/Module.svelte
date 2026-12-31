@@ -11,9 +11,9 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let sustain = $state(0.5);
-  let level = $state(0.7);
-  let engaged = $state(true);
+  let sustain = $state(engine.getParameter<number>('sustain'));
+  let level = $state(engine.getParameter<number>('level'));
+  let engaged = $state(engine.getParameter<number>('engaged') > 0.5);
 
   function setSustain(v: number) { sustain = v; engine.setParameter('sustain', v); }
   function setLevel(v: number) { level = v; engine.setParameter('level', v); }

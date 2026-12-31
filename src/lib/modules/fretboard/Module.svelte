@@ -11,9 +11,9 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let octave = $state(2);
-  let velocity = $state(0.8);
-  let mirrored = $state(false);
+  let octave = $state(engine.getParameter<number>('octave'));
+  let velocity = $state(engine.getParameter<number>('velocity'));
+  let mirrored = $state(engine.getParameter<number>('mirror') > 0.5);
 
   function toggleMirror() {
     mirrored = !mirrored;

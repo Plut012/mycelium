@@ -11,8 +11,8 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let frozen = $state(false);
-  let bedLevel = $state(0.7);
+  let frozen = $state(engine.getParameter<number>('freeze') > 0.5);
+  let bedLevel = $state(engine.getParameter<number>('bed_level'));
 
   function setFrozen(v: boolean) {
     frozen = v;

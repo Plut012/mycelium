@@ -18,7 +18,7 @@
 
   let canvas: HTMLCanvasElement | undefined = $state();
   let animFrame: number | null = null;
-  let buffer: Uint8Array | undefined;
+  let buffer: Uint8Array<ArrayBuffer> | undefined;
 
   function drawFrame() {
     if (!canvas || !analyserNode) {

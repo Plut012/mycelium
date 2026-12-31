@@ -29,7 +29,12 @@
   let strongestPc = $state<number | null>(null);
   let level = $state(0);        // 0..1 smoothed RMS
   let peak = $state(0);
-  let fifths = $state(false);   // chroma ring arrangement
+  let fifths = $state(engine.getParameter<number>('fifths') > 0.5);   // chroma ring arrangement
+
+  function toggleFifths() {
+    fifths = !fifths;
+    engine.setParameter('fifths', fifths ? 1 : 0);
+  }
   let fullscreen = $state(false);
 
   // Circle position for a pitch class: chromatic circle or circle of fifths
@@ -331,7 +336,7 @@
       {@render chromaRing()}
       <div class="side-col">
         {@render meter()}
-        <button class="mode-btn" class:on={fifths} onclick={() => (fifths = !fifths)} title="Arrange the chroma circle chromatically or by fifths">
+        <button class="mode-btn" class:on={fifths} onclick={toggleFifths} title="Arrange the chroma circle chromatically or by fifths">
           5THS
         </button>
         <button class="full-btn" onclick={openFullscreen} title="Open fullscreen visuals">FULL</button>
@@ -360,7 +365,7 @@
       {@render chromaRing()}
       <div class="fs-meter-row">
         {@render meter()}
-        <button class="mode-btn" class:on={fifths} onclick={() => (fifths = !fifths)}>5THS</button>
+        <button class="mode-btn" class:on={fifths} onclick={toggleFifths}>5THS</button>
       </div>
       <button class="fs-close" onclick={closeFullscreen}>EXIT</button>
     </div>

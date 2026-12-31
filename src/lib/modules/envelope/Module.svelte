@@ -11,10 +11,10 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let attack  = $state(0.01);
-  let decay   = $state(0.2);
-  let sustain = $state(0.7);
-  let release = $state(0.3);
+  let attack  = $state(engine.getParameter<number>('attack'));
+  let decay   = $state(engine.getParameter<number>('decay'));
+  let sustain = $state(engine.getParameter<number>('sustain'));
+  let release = $state(engine.getParameter<number>('release'));
 
   function setAttack(v: number)  { attack  = v; engine.setParameter('attack',  v); }
   function setDecay(v: number)   { decay   = v; engine.setParameter('decay',   v); }

@@ -11,7 +11,7 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let x = $state(0.3);
+  let x = $state(engine.getParameter<number>('x'));
   let driftValue = $state(0);
 
   function setX(v: number) {

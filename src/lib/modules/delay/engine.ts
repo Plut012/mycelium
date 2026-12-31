@@ -52,7 +52,7 @@ export class DelayEngine extends ModuleEngine {
     this.registerOutputNode('audio_out', this.outputGain);
   }
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     switch (name) {
       case 'delayTime':
         this.currentDelay = value as number;

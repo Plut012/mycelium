@@ -357,7 +357,7 @@ export class TinVoiceEngine extends ModuleEngine {
 
   // ── Parameters ───────────────────────────────────────────────────────────
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     switch (name) {
       case 'voice':
         this.voiceName = value as TinVoiceName;

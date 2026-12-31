@@ -12,7 +12,7 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let time = $state(0);
+  let time = $state(engine.getParameter<number>('time'));
   let emittedNames = $state('');
 
   function setTime(v: number) {

@@ -13,5 +13,7 @@ export const monitorManifest: ModuleManifest = {
   outputs: [
     { id: 'audio_out', name: 'Thru', type: 'audio', direction: 'output' },
   ],
-  parameters: [],
+  parameters: [
+    { id: 'fifths', name: 'Fifths', type: 'toggle', default: 0 },
+  ],
 };

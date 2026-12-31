@@ -190,7 +190,7 @@ export class HaloEngine extends ModuleEngine {
     this.registerOutputNode('audio_out', this.analyser);
   }
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     if (!(name in this.params)) return;
     const num = typeof value === 'number' ? value : value === 'true' ? 1 : 0;
     this.params[name] = num;

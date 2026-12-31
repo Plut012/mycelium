@@ -23,8 +23,6 @@
   import PatchCable from '$lib/ui/PatchCable.svelte';
   import type { ModuleInstance, PortRef, Connection } from '$lib/engine/Rack.js';
   import type { RegistryEntry } from '$lib/modules/registry.js';
-  import { instrumentPacks } from '$lib/instruments/index.js';
-  import type { SamplerEngine } from '$lib/modules/sampler/engine.js';
 
   // ── Grid constants ──────────────────────────────────────────────────────────
   const CELL = 72;       // px per grid unit — must match ModulePanel.svelte
@@ -480,7 +478,7 @@
     // `key` aliases a module instance when a preset uses the same type more
     // than once (e.g. The Tin's three Freezes); connections reference it via
     // their `type` field. Defaults to `type`.
-    modules: { type: string; key?: string; position: { x: number; y: number }; params?: Record<string, number | string>; instrument?: string }[];
+    modules: { type: string; key?: string; position: { x: number; y: number }; params?: Record<string, number | string> }[];
     connections: { from: { type: string; port: string }; to: { type: string; port: string } }[];
   }
 
@@ -786,9 +784,7 @@
     ),
   ];
 
-  // instrumentPacks imported from '$lib/instruments/index.js'
-
-  async function loadPreset(preset: Preset) {
+  function loadPreset(preset: Preset) {
     // Clear existing modules
     for (const m of [...modules.value]) {
       removeModule(m.id);
@@ -796,7 +792,6 @@
 
     // Add modules and track instance ids by key (alias) or type
     const instanceByType = new Map<string, string>();
-    const instrumentLoads: Promise<void>[] = [];
 
     for (const mod of preset.modules) {
       const instance = addModule(mod.type, mod.position);
@@ -806,11 +801,6 @@
           for (const [k, v] of Object.entries(mod.params)) {
             instance.engine.setParameter(k, v);
           }
-        }
-        // Queue instrument loading if specified
-        if (mod.instrument && instrumentPacks[mod.instrument]) {
-          const samplerEngine = instance.engine as SamplerEngine;
-          instrumentLoads.push(samplerEngine.loadInstrument(instrumentPacks[mod.instrument]));
         }
       }
     }
@@ -828,11 +818,6 @@
     }
 
     refreshAudioState();
-
-    // Load instruments in background (samples stream in, playable once loaded)
-    if (instrumentLoads.length > 0) {
-      await Promise.all(instrumentLoads).catch(console.warn);
-    }
   }
 
   // ── URL sharing ─────────────────────────────────────────────────────────────

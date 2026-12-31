@@ -116,7 +116,7 @@ export class TinKeysEngine extends ModuleEngine {
 
   // ── Lifecycle ────────────────────────────────────────────────────────────
 
-  setParameter(_name: string, _value: number | string): void {
+  protected applyParameter(_name: string, _value: number | string): void {
     // No parameters — all musical configuration lives in Compass
   }
 

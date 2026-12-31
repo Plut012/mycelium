@@ -22,7 +22,7 @@ export class OutputEngine extends ModuleEngine {
     this.registerInputNode('audio_in', this.masterGain);
   }
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     if (name === 'volume') {
       this.currentVolume = value as number;
       if (this.masterGain) this.masterGain.gain.value = value as number;

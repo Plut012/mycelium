@@ -161,7 +161,7 @@ export class XFactorEngine extends ModuleEngine {
     this.driftTimer = setTimeout(() => this.scheduleDrift(), interval * 1000);
   }
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     if (name !== 'x') return;
     this.x = value as number;
     if (this.worklet && this.ctx) {

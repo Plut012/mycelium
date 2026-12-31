@@ -8,7 +8,9 @@
 
 import { Rack } from '$lib/engine/Rack.js';
 import { moduleRegistry } from '$lib/modules/registry.js';
-import type { ModuleInstance, Connection, PortRef } from '$lib/engine/Rack.js';
+import { setTheme } from '$lib/store/theme.js';
+import { themes } from '$lib/themes/index.js';
+import type { ModuleInstance, Connection, PortRef, RackState } from '$lib/engine/Rack.js';
 
 // ── Audio context ─────────────────────────────────────────────────────────────
 
@@ -24,6 +26,7 @@ export function initAudio(): void {
   }
   audioContext = new AudioContext();
   rack = new Rack(audioContext);
+  rack.theme = rackState.themeId; // a theme picked before audio started
 }
 
 export function getAudioState(): 'uninitialized' | 'suspended' | 'running' | 'closed' {
@@ -158,15 +161,10 @@ export async function listSaves(): Promise<{ id: string; name: string }[]> {
   return Rack.listSaved();
 }
 
-export async function loadRack(id: string): Promise<void> {
-  const state = await Rack.loadState(id);
-  if (!state) {
-    console.warn(`No saved rack with id "${id}"`);
-    return;
-  }
-
+/** Replace the current rack with a saved or shared one. */
+function restore(state: RackState): void {
   if (!audioContext) initAudio();
-  if (!rack || !audioContext) return;
+  if (!rack) return;
 
   for (const existing of [...rack.modules.keys()]) {
     rack.removeModule(existing);
@@ -174,12 +172,15 @@ export async function loadRack(id: string): Promise<void> {
 
   rack.id = state.id;
   rack.name = state.name;
-  rack.theme = state.theme;
+  if (themes.some((t) => t.id === state.theme)) {
+    rack.theme = state.theme;
+    setTheme(state.theme);
+  }
 
   for (const saved of state.modules) {
     const entry = moduleRegistry.get(saved.type);
     if (!entry) {
-      console.warn(`Unknown module type in saved rack: "${saved.type}" — skipping`);
+      console.warn(`Unknown module type in rack: "${saved.type}" — skipping`);
       continue;
     }
     const engine = entry.createEngine();
@@ -200,6 +201,15 @@ export async function loadRack(id: string): Promise<void> {
   syncFromRack();
 }
 
+export async function loadRack(id: string): Promise<void> {
+  const state = await Rack.loadState(id);
+  if (!state) {
+    console.warn(`No saved rack with id "${id}"`);
+    return;
+  }
+  restore(state);
+}
+
 export async function getRackURL(): Promise<string> {
   if (!rack) return '';
   return rack.toURL();
@@ -207,37 +217,7 @@ export async function getRackURL(): Promise<string> {
 
 export async function loadFromURL(hash: string): Promise<void> {
   try {
-    const state = await Rack.fromURLHash(hash);
-    if (!audioContext) initAudio();
-    if (!rack || !audioContext) return;
-
-    for (const existing of [...rack.modules.keys()]) {
-      rack.removeModule(existing);
-    }
-
-    rack.id = state.id;
-    rack.name = state.name;
-    rack.theme = state.theme;
-
-    for (const saved of state.modules) {
-      const entry = moduleRegistry.get(saved.type);
-      if (!entry) continue;
-      const engine = entry.createEngine();
-      rack.addModule(engine, entry.manifest, saved.position, saved.id);
-      for (const [paramId, value] of Object.entries(saved.parameters)) {
-        engine.setParameter(paramId, value);
-      }
-    }
-
-    for (const saved of state.connections) {
-      try {
-        rack.connect(saved.from, saved.to);
-      } catch (e) {
-        console.warn('Could not restore connection from URL:', saved, e);
-      }
-    }
-
-    syncFromRack();
+    restore(await Rack.fromURLHash(hash));
   } catch (e) {
     console.warn('Failed to load rack from URL:', e);
   }
@@ -250,7 +230,6 @@ export function setRackName(name: string): void {
 }
 
 export function setRackTheme(themeId: string): void {
-  if (!rack) return;
-  rack.theme = themeId;
   rackState.themeId = themeId;
+  if (rack) rack.theme = themeId;
 }

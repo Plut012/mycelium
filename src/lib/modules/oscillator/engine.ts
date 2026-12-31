@@ -36,7 +36,7 @@ export class OscillatorEngine extends ModuleEngine {
     this.registerInputNode('frequency', this.oscillator.frequency);
   }
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     switch (name) {
       case 'frequency':
         this.currentFrequency = value as number;

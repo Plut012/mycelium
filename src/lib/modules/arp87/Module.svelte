@@ -11,14 +11,14 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let level = $state(0.5);
-  let dampen = $state(0.5);
-  let repeats = $state(0.4);
-  let ratioIdx = $state(2);
-  let x = $state(0.2);
-  let program = $state<DelayProgram>('digital');
-  let trails = $state(true);
-  let engaged = $state(true);
+  let level = $state(engine.getParameter<number>('level'));
+  let dampen = $state(engine.getParameter<number>('dampen'));
+  let repeats = $state(engine.getParameter<number>('repeats'));
+  let ratioIdx = $state(engine.getParameter<number>('ratio'));
+  let x = $state(engine.getParameter<number>('x'));
+  let program = $state(engine.getParameter<DelayProgram>('program'));
+  let trails = $state(engine.getParameter<number>('trails') > 0.5);
+  let engaged = $state(engine.getParameter<number>('engaged') > 0.5);
 
   function setLevel(v: number) { level = v; engine.setParameter('level', v); }
   function setDampen(v: number) { dampen = v; engine.setParameter('dampen', v); }

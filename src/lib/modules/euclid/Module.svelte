@@ -11,11 +11,11 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let tempo = $state(120);
-  let steps = $state(8);
-  let fills = $state(3);
-  let rotate = $state(0);
-  let running = $state(true);
+  let tempo = $state(engine.getParameter<number>('tempo'));
+  let steps = $state(engine.getParameter<number>('steps'));
+  let fills = $state(engine.getParameter<number>('fills'));
+  let rotate = $state(engine.getParameter<number>('rotate'));
+  let running = $state(engine.getParameter<number>('running') > 0.5);
 
   function setTempo(v: number) { tempo = Math.round(v); engine.setParameter('tempo', tempo); }
   function setSteps(v: number) { steps = Math.round(v); engine.setParameter('steps', steps); }

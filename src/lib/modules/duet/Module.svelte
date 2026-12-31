@@ -13,12 +13,12 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let scale = $state('Chromatic');
-  let root = $state(2);
-  let octave = $state(3);
-  let intonation = $state(0.5);
-  let vibrato = $state(0);
-  let level = $state(0.8);
+  let scale = $state(engine.getParameter<string>('scale'));
+  let root = $state(engine.getParameter<number>('root'));
+  let octave = $state(engine.getParameter<number>('octave'));
+  let intonation = $state(engine.getParameter<number>('intonation'));
+  let vibrato = $state(engine.getParameter<number>('vibrato'));
+  let level = $state(engine.getParameter<number>('level'));
 
   function setParam(id: string, v: number) {
     engine.setParameter(id, v);

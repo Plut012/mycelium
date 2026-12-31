@@ -216,7 +216,7 @@ export class RustBucketEngine extends ModuleEngine {
     stage.dry.gain.setTargetAtTime(on ? 0 : 1, t, 0.005);
   }
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     switch (name) {
       case 'volume':
         this.volume = value as number;

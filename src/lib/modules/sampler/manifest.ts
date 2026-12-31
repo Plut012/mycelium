@@ -22,6 +22,13 @@ export const samplerManifest: ModuleManifest = {
       steps: ['warm-pad', 'nylon', 'bell', 'soft-keys'],
     },
     {
+      // Sample pack id; '' plays the built-in tone
+      id: 'instrument',
+      name: 'Instrument',
+      type: 'select',
+      default: '',
+    },
+    {
       id: 'attack',
       name: 'Attack',
       type: 'continuous',

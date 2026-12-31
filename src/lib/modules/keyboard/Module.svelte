@@ -12,8 +12,8 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let octave = $state(3);
-  let velocity = $state(0.8);
+  let octave = $state(engine.getParameter<number>('octave'));
+  let velocity = $state(engine.getParameter<number>('velocity'));
   let activeKeys = $state<Set<string>>(new Set());
 
   // Poll active notes for visual feedback (lightweight — just reading a Set)

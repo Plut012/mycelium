@@ -20,6 +20,7 @@ export const freezeManifest: ModuleManifest = {
       name: 'Freeze',
       type: 'toggle',
       default: 0,
+      momentary: true, // the held sound can't be saved
     },
     {
       id: 'bed_level',

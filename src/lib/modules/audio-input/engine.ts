@@ -31,7 +31,7 @@ export class AudioInputEngine extends ModuleEngine {
       });
   }
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     if (name === 'gain') {
       this.currentGain = value as number;
       if (this.gainNode) this.gainNode.gain.value = value as number;

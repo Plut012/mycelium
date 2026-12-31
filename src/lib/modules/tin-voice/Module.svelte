@@ -11,9 +11,9 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let voice = $state<TinVoiceName>('sine-pad');
-  let sub = $state(false);
-  let level = $state(0.8);
+  let voice = $state(engine.getParameter<TinVoiceName>('voice'));
+  let sub = $state(engine.getParameter<number>('sub') > 0.5);
+  let level = $state(engine.getParameter<number>('level'));
 
   const voices: TinVoiceName[] = ['sine-pad', 'kalimba', 'flute', 'saw', 'bell'];
   const voiceLabels: Record<TinVoiceName, string> = {

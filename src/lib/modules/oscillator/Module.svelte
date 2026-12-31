@@ -11,9 +11,9 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let frequency = $state(440);
-  let detune = $state(0);
-  let waveform = $state('sine');
+  let frequency = $state(engine.getParameter<number>('frequency'));
+  let detune = $state(engine.getParameter<number>('detune'));
+  let waveform = $state(engine.getParameter<string>('waveform'));
 
   const waveforms = ['sine', 'square', 'sawtooth', 'triangle'];
   const waveformLabels: Record<string, string> = {

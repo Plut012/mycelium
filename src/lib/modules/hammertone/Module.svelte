@@ -11,12 +11,12 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let time = $state(0.4);
-  let damp = $state(0.5);
-  let level = $state(0.35);
-  let revType = $state<'hall' | 'room' | 'plate'>('hall');
-  let toneCut = $state(false);
-  let engaged = $state(true);
+  let time = $state(engine.getParameter<number>('time'));
+  let damp = $state(engine.getParameter<number>('damp'));
+  let level = $state(engine.getParameter<number>('level'));
+  let revType = $state(engine.getParameter<'hall' | 'room' | 'plate'>('type'));
+  let toneCut = $state(engine.getParameter<number>('tone') > 0.5);
+  let engaged = $state(engine.getParameter<number>('engaged') > 0.5);
 
   function setTime(v: number) { time = v; engine.setParameter('time', v); }
   function setDamp(v: number) { damp = v; engine.setParameter('damp', v); }

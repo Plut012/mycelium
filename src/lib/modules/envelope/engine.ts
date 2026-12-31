@@ -18,7 +18,7 @@ export class EnvelopeEngine extends ModuleEngine {
   // Gate path
   private gateInput: GainNode | null = null;
   private gateAnalyser: AnalyserNode | null = null;
-  private gateSampleBuf: Float32Array = new Float32Array(1);
+  private gateSampleBuf: Float32Array<ArrayBuffer> = new Float32Array(1);
 
   // Envelope output
   private envelopeOutput: ConstantSourceNode | null = null;
@@ -99,7 +99,7 @@ export class EnvelopeEngine extends ModuleEngine {
 
   // ── Parameters ─────────────────────────────────────────────────────────────
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     switch (name) {
       case 'attack':  this.attack  = value as number; break;
       case 'decay':   this.decay   = value as number; break;

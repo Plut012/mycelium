@@ -11,9 +11,9 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let delayTime = $state(0.5);
-  let feedback = $state(0.3);
-  let mix = $state(0.5);
+  let delayTime = $state(engine.getParameter<number>('delayTime'));
+  let feedback = $state(engine.getParameter<number>('feedback'));
+  let mix = $state(engine.getParameter<number>('mix'));
 
   function setDelayTime(v: number) {
     delayTime = v;

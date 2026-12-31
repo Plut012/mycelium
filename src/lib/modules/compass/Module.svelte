@@ -12,9 +12,9 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let root = $state<RootName>('C');
-  let mode = $state<ModeName>('Ionian');
-  let octave = $state(4);
+  let root = $state(engine.getParameter<RootName>('root'));
+  let mode = $state(engine.getParameter<ModeName>('mode'));
+  let octave = $state(engine.getParameter<number>('octave'));
 
   function setRoot(r: RootName) {
     root = r;

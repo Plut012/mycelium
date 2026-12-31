@@ -20,6 +20,8 @@ export const bluesbreakerManifest: ModuleManifest = {
     { id: 'gain',      name: 'Gain',       type: 'continuous', min: 0, max: 1, default: 0.4 },
     { id: 'tone',      name: 'Tone',       type: 'continuous', min: 0, max: 1, default: 0.5 },
     { id: 'presence',  name: 'Presence',   type: 'continuous', min: 0, max: 1, default: 0.3 },
+    { id: 'mode',      name: 'Mode',       type: 'select', steps: ['boost', 'od', 'dist'], default: 'od' },
+    { id: 'gainLevel', name: 'Gain level', type: 'select', steps: ['low', 'high'], default: 'low' },
     { id: 'engaged',   name: 'Engaged',    type: 'stepped',    min: 0, max: 1, default: 1 },
   ],
 };

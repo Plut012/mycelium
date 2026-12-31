@@ -17,7 +17,7 @@ export class FilterEngine extends ModuleEngine {
     this.registerOutputNode('audio_out', this.filter);
   }
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     switch (name) {
       case 'frequency':
         this.currentFrequency = value as number;

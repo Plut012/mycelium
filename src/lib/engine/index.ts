@@ -1,4 +1,4 @@
-export type { ParameterType, ParameterDefinition } from "./Parameter.js";
+export type { ParameterType, ParameterDefinition, ParamValue } from "./Parameter.js";
 export { clampParameter, numericDefault } from "./Parameter.js";
 
 export type { PortType, PortDirection, PortDefinition } from "./Port.js";

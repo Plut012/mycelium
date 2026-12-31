@@ -11,8 +11,8 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let position = $state(0.45);
-  let engaged = $state(true);
+  let position = $state(engine.getParameter<number>('position'));
+  let engaged = $state(engine.getParameter<number>('engaged') > 0.5);
 
   function handlePortConnect(portId: string) {
     onPortConnect?.(portId);

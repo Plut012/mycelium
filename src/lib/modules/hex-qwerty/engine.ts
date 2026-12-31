@@ -109,10 +109,10 @@ export class QwertyHexEngine extends HexKeyboardEngine {
     this.noteOff(midi);
   }
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     // Octave change releases all notes in the base engine — drop stale key holds too
     if (name === 'octave') this.pressedKeys.clear();
-    super.setParameter(name, value);
+    super.applyParameter(name, value);
   }
 
   destroy(): void {

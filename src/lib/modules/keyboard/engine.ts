@@ -126,7 +126,7 @@ export class KeyboardEngine extends ModuleEngine {
     this.emitSpore('note_data', sporeData);
   }
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     switch (name) {
       case 'octave':
         this.baseOctave = value as number;

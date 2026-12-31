@@ -11,11 +11,11 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let decay = $state(6);
-  let mix = $state(0.5);
-  let damping = $state(0.4);
-  let shimmer = $state(false);
-  let shimmerAmount = $state(0.5);
+  let decay = $state(engine.getParameter<number>('decay'));
+  let mix = $state(engine.getParameter<number>('mix'));
+  let damping = $state(engine.getParameter<number>('damping'));
+  let shimmer = $state(engine.getParameter<number>('shimmer') > 0.5);
+  let shimmerAmount = $state(engine.getParameter<number>('shimmer_amount'));
 
   function setParam(id: string, v: number) {
     engine.setParameter(id, v);

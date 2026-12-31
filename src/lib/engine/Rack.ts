@@ -1,4 +1,5 @@
 import type { ModuleEngine, ModuleManifest } from "./Module.js";
+import type { ParamValue } from "./Parameter.js";
 import type { SporeListener } from "./Port.js";
 
 // ── Types ─────────────────────────────────────────────────────────────────
@@ -26,6 +27,8 @@ export interface Connection {
 }
 
 export interface RackState {
+  /** Absent on older saves, which only ever stored default parameters. */
+  version?: 2;
   id: string;
   name: string;
   modules: {
@@ -33,7 +36,7 @@ export interface RackState {
     type: string;
     position: { x: number; y: number };
     size: { w: number; h: number };
-    parameters: Record<string, number | string>;
+    parameters: Record<string, ParamValue>;
   }[];
   connections: {
     id: string;
@@ -129,6 +132,7 @@ export class Rack {
     id?: string
   ): ModuleInstance {
     const instanceId = id ?? crypto.randomUUID();
+    engine.initParameters(manifest.parameters);
     engine.create(this.audioContext);
 
     const instance: ModuleInstance = {
@@ -243,13 +247,9 @@ export class Rack {
     const modules: RackState["modules"] = [];
 
     for (const instance of this.modules.values()) {
-      // Collect current parameter values by reading back from the engine.
-      // We store them as the manifest's default if not tracked separately —
-      // concrete module engines should expose their own getParameters() if
-      // they need per-instance persistence. For now we snapshot defaults.
-      const parameters: Record<string, number | string> = {};
+      const parameters = instance.engine.getParameters();
       for (const param of instance.manifest.parameters) {
-        parameters[param.id] = param.default;
+        if (param.momentary) delete parameters[param.id];
       }
 
       modules.push({
@@ -262,6 +262,7 @@ export class Rack {
     }
 
     return {
+      version: 2,
       id: this.id,
       name: this.name,
       modules,

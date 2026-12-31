@@ -3,7 +3,7 @@ import type { SporePayload } from '$lib/engine/Port.js';
 import type { NoteSpore } from '$lib/modules/keyboard/engine.js';
 import type { InstrumentPack } from '$lib/instruments/types.js';
 import { loadSample, findBestSample, selectVelocityLayer, preloadInstrument, getCachedBuffer } from '$lib/instruments/loader.js';
-import { instrumentPrepare } from '$lib/instruments/index.js';
+import { instrumentPacks, instrumentPrepare } from '$lib/instruments/index.js';
 
 export type TonePreset = 'warm-pad' | 'nylon' | 'bell' | 'soft-keys';
 
@@ -38,8 +38,11 @@ export class SamplerEngine extends ModuleEngine {
   private activeVoices = new Map<number, Voice>();
   private voiceOrder: number[] = [];
 
-  // Parameters
+  // What sounds now: a built-in tone, or a sample pack once it has loaded
   private tone: ToneSource = 'warm-pad';
+
+  // Parameters
+  private builtInTone: ToneSource = 'warm-pad';
   private attack = 0.02;
   private release = 0.8;
   private brightness = 0.3;
@@ -47,8 +50,8 @@ export class SamplerEngine extends ModuleEngine {
 
   // Instrument packs — keyed by pack id so we can switch between them
   private loadedInstruments = new Map<string, InstrumentPack>();
-  private activeInstrumentId: string | null = null;
-  private instrumentLoading = false;
+  private loadingId: string | null = null;
+  private loadError: string | null = null;
   private instrumentLoadProgress = 0;
 
   // Cleanup
@@ -75,38 +78,52 @@ export class SamplerEngine extends ModuleEngine {
 
   // ── Instrument pack loading ─────────────────────────────────────────────
 
-  async loadInstrument(pack: InstrumentPack): Promise<void> {
-    if (!this.ctx) return;
-    this.instrumentLoading = true;
-    this.instrumentLoadProgress = 0;
+  /**
+   * Load the pack named by the `instrument` parameter and switch to it. The
+   * built-in tone keeps sounding until it is ready, or if it can't be loaded.
+   */
+  private async useInstrument(id: string): Promise<void> {
+    const pack = instrumentPacks[id];
+    if (!pack || !this.ctx) return;
 
-    try {
-      // Some instruments (soundfont-based) need async preparation
-      // to fetch and parse their sample data before preloading
-      const prepare = instrumentPrepare[pack.id];
-      if (prepare) await prepare();
+    if (!this.loadedInstruments.has(id)) {
+      this.loadingId = id;
+      this.instrumentLoadProgress = 0;
+      try {
+        // Some instruments (soundfont-based) need async preparation
+        // to fetch and parse their sample data before preloading
+        await instrumentPrepare[id]?.();
+        await preloadInstrument(this.ctx, pack, (loaded, total) => {
+          if (this.loadingId === id) this.instrumentLoadProgress = loaded / total;
+        });
+        this.loadedInstruments.set(id, pack);
+      } catch (e) {
+        console.warn(`Failed to load ${id}:`, e);
+        if (this.loadingId === id) this.loadError = `Failed to load ${pack.name.split(' ').pop()}`;
+      } finally {
+        if (this.loadingId === id) this.loadingId = null;
+      }
+    }
 
-      await preloadInstrument(this.ctx, pack, (loaded, total) => {
-        this.instrumentLoadProgress = loaded / total;
-      });
-      this.loadedInstruments.set(pack.id, pack);
-      this.activeInstrumentId = pack.id;
-      this.tone = pack.id;
-    } finally {
-      this.instrumentLoading = false;
+    // Something else may have been chosen while this was loading
+    if (this.getParameter('instrument') === id && this.loadedInstruments.has(id)) {
+      this.tone = id;
     }
   }
 
+  /** The latest load failure, once. */
+  takeLoadError(): string | null {
+    const error = this.loadError;
+    this.loadError = null;
+    return error;
+  }
+
   isInstrumentLoading(): boolean {
-    return this.instrumentLoading;
+    return this.loadingId !== null;
   }
 
   getLoadProgress(): number {
     return this.instrumentLoadProgress;
-  }
-
-  getLoadedInstrumentId(): string | null {
-    return this.activeInstrumentId;
   }
 
   getLoadedInstrumentIds(): string[] {
@@ -391,13 +408,16 @@ export class SamplerEngine extends ModuleEngine {
 
   // ── Parameters ──────────────────────────────────────────────────────────
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     switch (name) {
       case 'tone':
-        this.tone = value as ToneSource;
-        if (!this.isSynthPreset(this.tone)) {
-          this.activeInstrumentId = this.tone;
-        }
+        this.builtInTone = value as ToneSource;
+        if (!this.getParameter('instrument')) this.tone = this.builtInTone;
+        break;
+      case 'instrument':
+        if (!this.loadedInstruments.has(value as string)) this.tone = this.builtInTone;
+        this.loadingId = null;
+        if (value) void this.useInstrument(value as string);
         break;
       case 'attack':
         this.attack = value as number;

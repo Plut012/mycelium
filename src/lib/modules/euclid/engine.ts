@@ -86,7 +86,7 @@ export class EuclidEngine extends ModuleEngine {
 
   // ── Parameters ────────────────────────────────────────────────────────────
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     switch (name) {
       case 'tempo':
         this.tempo = value as number;

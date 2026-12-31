@@ -98,7 +98,7 @@ export class ReverbEngine extends ModuleEngine {
 
   // ── Parameters ─────────────────────────────────────────────────────────────
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     switch (name) {
       case 'size':
         this.currentSize = value as RoomSize;

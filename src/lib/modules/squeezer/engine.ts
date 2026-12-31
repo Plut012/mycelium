@@ -95,7 +95,7 @@ export class SqueezerEngine extends ModuleEngine {
     this.levelGain.gain.setTargetAtTime(this.level, this.ctx.currentTime, 0.02);
   }
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     switch (name) {
       case 'sustain':
         this.sustain = value as number;

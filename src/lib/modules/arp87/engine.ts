@@ -198,8 +198,7 @@ export class Arp87Engine extends ModuleEngine {
     const delta = now - this.lastTapAt;
     this.lastTapAt = now;
     if (delta >= 100 && delta <= 2000) {
-      this.baseIntervalMs = delta;
-      this.applyTime();
+      this.setParameter('interval', delta);
     }
   }
 
@@ -288,7 +287,7 @@ export class Arp87Engine extends ModuleEngine {
     }
   }
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     switch (name) {
       case 'level':   this.level = value as number;   this.applyLevel();   break;
       case 'dampen':  this.dampen = value as number;  this.applyDampen();  break;
@@ -298,6 +297,10 @@ export class Arp87Engine extends ModuleEngine {
         this.applyTime();
         break;
       case 'x':       this.x = value as number;       this.applyX();       break;
+      case 'interval':
+        this.baseIntervalMs = value as number;
+        this.applyTime();
+        break;
       case 'program':
         this.program = value as DelayProgram;
         this.applyProgram();

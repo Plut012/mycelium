@@ -22,6 +22,8 @@ export const arp87Manifest: ModuleManifest = {
     { id: 'repeats', name: 'Repeats', type: 'continuous', min: 0, max: 1, default: 0.4 },
     { id: 'ratio',   name: 'Ratio',   type: 'stepped',    min: 0, max: 4, default: 2 },
     { id: 'x',       name: 'X',       type: 'continuous', min: 0, max: 1, default: 0.2 },
+    { id: 'program', name: 'Program', type: 'select', steps: ['digital', 'analog', 'lofi', 'slap'], default: 'digital' },
+    { id: 'interval', name: 'Tap interval', type: 'continuous', min: 100, max: 2000, default: 500, unit: 'ms' },
     { id: 'trails',  name: 'Trails',  type: 'stepped',    min: 0, max: 1, default: 1 },
     { id: 'engaged', name: 'Engaged', type: 'stepped',    min: 0, max: 1, default: 1 },
   ],

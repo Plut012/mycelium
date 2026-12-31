@@ -76,6 +76,7 @@ export class FretboardEngine extends HexKeyboardEngine {
   /** The note each string is currently sounding, if any */
   private sounding: (SoundingNote | null)[] = Array(STRING_COUNT).fill(null);
 
+  protected override baseOctave = 2;
   private mirrored = false;
   private codeMap = new Map(buildFretboardLayout(false).map((p) => [p.code, p]));
 
@@ -176,7 +177,7 @@ export class FretboardEngine extends HexKeyboardEngine {
 
   // ── Parameters ────────────────────────────────────────────────────────────
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     if (name === 'mirror') {
       const next = (value as number) > 0.5;
       if (next !== this.mirrored) {
@@ -191,7 +192,7 @@ export class FretboardEngine extends HexKeyboardEngine {
       for (const held of this.heldFrets) held.clear();
       this.sounding.fill(null);
     }
-    super.setParameter(name, value);
+    super.applyParameter(name, value);
   }
 
   isMirrored(): boolean {

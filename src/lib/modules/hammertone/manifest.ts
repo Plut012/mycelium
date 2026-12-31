@@ -18,6 +18,7 @@ export const hammertoneManifest: ModuleManifest = {
     { id: 'time',    name: 'Time',    type: 'continuous', min: 0, max: 1, default: 0.4 },
     { id: 'damp',    name: 'Damp',    type: 'continuous', min: 0, max: 1, default: 0.5 },
     { id: 'level',   name: 'Level',   type: 'continuous', min: 0, max: 1, default: 0.35 },
+    { id: 'type',    name: 'Type',    type: 'select', steps: ['hall', 'room', 'plate'], default: 'hall' },
     { id: 'tone',    name: 'Tone',    type: 'stepped',    min: 0, max: 1, default: 0 },
     { id: 'engaged', name: 'Engaged', type: 'stepped',    min: 0, max: 1, default: 1 },
   ],

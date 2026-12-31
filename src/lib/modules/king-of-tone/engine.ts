@@ -211,7 +211,7 @@ export class ToTDriveEngine extends ModuleEngine {
     this.volGain.gain.setTargetAtTime(this.volume * 0.9, this.ctx.currentTime, 0.02);
   }
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     switch (name) {
       case 'volume':
         this.volume = value as number;

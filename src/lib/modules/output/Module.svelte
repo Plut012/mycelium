@@ -11,7 +11,7 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let volume = $state(0.3);
+  let volume = $state(engine.getParameter<number>('volume'));
 
   function setVolume(v: number) {
     volume = v;

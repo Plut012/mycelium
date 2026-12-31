@@ -34,8 +34,8 @@ export class MonitorEngine extends ModuleEngine {
     return this.analyser?.context.sampleRate ?? 44100;
   }
 
-  setParameter(): void {
-    // No parameters — the monitor only listens
+  protected applyParameter(): void {
+    // Only affects how the panel draws — the monitor just listens
   }
 
   destroy(): void {

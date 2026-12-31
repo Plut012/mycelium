@@ -12,11 +12,11 @@
 
   let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
 
-  let tone = $state<ToneSource>('warm-pad');
-  let attack = $state(0.02);
-  let release = $state(0.8);
-  let brightness = $state(0.3);
-  let volume = $state(0.6);
+  let tone = $state<ToneSource>(engine.getCurrentTone());
+  let attack = $state(engine.getParameter<number>('attack'));
+  let release = $state(engine.getParameter<number>('release'));
+  let brightness = $state(engine.getParameter<number>('brightness'));
+  let volume = $state(engine.getParameter<number>('volume'));
   let loading = $state(false);
   let loadProgress = $state(0);
   let loadError = $state<string | null>(null);
@@ -31,6 +31,7 @@
 
   function setTone(t: ToneSource) {
     tone = t;
+    engine.setParameter('instrument', '');
     engine.setParameter('tone', t);
   }
 
@@ -53,6 +54,11 @@
     tone = engine.getCurrentTone();
     loading = engine.isInstrumentLoading();
     loadProgress = engine.getLoadProgress();
+    const failed = engine.takeLoadError();
+    if (failed) {
+      loadError = failed;
+      setTimeout(() => { loadError = null; }, 3000);
+    }
     const ids = engine.getLoadedInstrumentIds();
     if (ids.length > 0) {
       loadedInstruments = new Set(ids);
@@ -65,31 +71,9 @@
     return () => cancelAnimationFrame(pollFrame);
   });
 
-  async function loadInstrument(id: string) {
-    if (loading) return;
-    const pack = instrumentPacks[id];
-    if (!pack) return;
-
+  function chooseInstrument(id: string) {
     loadError = null;
-
-    if (loadedInstruments.has(id)) {
-      // Already loaded — just switch to it
-      tone = id;
-      engine.setParameter('tone', id);
-      return;
-    }
-
-    loading = true;
-    try {
-      await engine.loadInstrument(pack);
-      loadedInstruments = new Set([...loadedInstruments, id]);
-      tone = id;
-    } catch (e) {
-      console.warn(`Failed to load ${id}:`, e);
-      loadError = `Failed to load ${pack.name.split(' ').pop()}`;
-      setTimeout(() => { loadError = null; }, 3000);
-    }
-    loading = false;
+    engine.setParameter('instrument', id);
   }
 </script>
 
@@ -127,7 +111,7 @@
           class="tone-btn instrument"
           class:active={tone === inst.id}
           class:loaded={loadedInstruments.has(inst.id)}
-          onclick={() => loadInstrument(inst.id)}
+          onclick={() => chooseInstrument(inst.id)}
           title={loadedInstruments.has(inst.id) ? `${inst.name} (loaded)` : `Load ${inst.name}`}
         >
           {inst.label}

@@ -16,7 +16,7 @@ export class HexKeyboardEngine extends ModuleEngine {
   private analyser: AnalyserNode | null = null;
 
   private activeNotes = new Set<number>();
-  private baseOctave = 3;
+  protected baseOctave = 3;
   private velocity = 0.8;
 
   create(ctx: AudioContext): void {
@@ -85,7 +85,7 @@ export class HexKeyboardEngine extends ModuleEngine {
 
   // ── Parameters ───────────────────────────────────────────────────────────
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     switch (name) {
       case 'octave':
         this.baseOctave = value as number;

@@ -83,7 +83,7 @@ export class WahEngine extends ModuleEngine {
     this.skirt.frequency.setTargetAtTime(Math.min(f * 2.5, 11000), t, 0.025);
   }
 
-  setParameter(name: string, value: number | string): void {
+  protected applyParameter(name: string, value: number | string): void {
     switch (name) {
       case 'position':
         this.position = value as number;

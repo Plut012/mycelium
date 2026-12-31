@@ -28,7 +28,7 @@ Each module has three files:
 
 - **`manifest.ts`**: id, name, category, ports, parameters, size in grid cells.
 - **`engine.ts`**: extends `ModuleEngine`. Builds its audio nodes in `create()`,
-  registers them by port id, handles `setParameter()`, cleans up in `destroy()`.
+  registers them by port id, handles `applyParameter()`, cleans up in `destroy()`.
 - **`Module.svelte`**: the panel. Receives `engine`, `moduleId`,
   `connectedPorts` and `onPortConnect`.
 
@@ -58,9 +58,17 @@ The rack does not check that two connected ports have the same type.
 them. The store wraps it and exposes copies to Svelte. Positions are grid cells,
 not pixels: 24 × 16 cells of 72px, with overlap refused.
 
-**Known gaps:** `serialize()` saves manifest defaults rather than current
-values, and panels don't read values back from engines (task 01). Nothing in the
-UI disconnects a cable (task 02).
+**Known gap:** nothing in the UI disconnects a cable (task 02).
+
+## Parameters
+
+The engine holds the one true value of every parameter. `setParameter()` records
+it and calls the engine's `applyParameter()` to make it heard. Panels take their
+starting values from `getParameter()`, and saves and share links are written
+from `getParameters()`. So every control that should survive a save must be in
+the manifest and go through `setParameter()`. Mark gestures that shouldn't be
+saved, such as holding a freeze, `momentary`. An engine's own starting values
+must match its manifest; a test checks this.
 
 ## Themes
 

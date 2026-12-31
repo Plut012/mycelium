@@ -9,10 +9,11 @@ See [the vision](docs/vision.md) for where it's going and
 ## Run it
 
 ```bash
-./start          # installs, serves on port 8001, prints an address for your phone
+./run.sh         # installs, serves on port 8001, prints an address for your phone
 ```
 
-Or `npm install`, then `npm run dev`, `npm run build` or `npm run preview`.
+Needs Node 20 or newer. Also: `npm run build`, `npm run check` (types) and
+`npm test`.
 
 With Docker: `docker build -t mycelium . && docker run -p 8080:80 mycelium`
 
@@ -30,8 +31,7 @@ With Docker: `docker build -t mycelium . && docker run -p 8080:80 mycelium`
 Load a preset from the header to start playing. Presets are being replaced by
 three instruments: Duet and Hex Keys for the phone, Hex Qwerty for the laptop.
 
-**Known problems:** saving and sharing don't keep knob settings, cables can't
-be unplugged, and cables stay hidden after loading until you turn Cables off and on. Those are the first two tasks in the plan.
+**Known problems:** cables can't be unplugged, and cables stay hidden after loading until you turn Cables off and on. Both are next in the plan.
 
 ## Adding a module
 
