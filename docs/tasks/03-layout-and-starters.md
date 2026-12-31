@@ -26,6 +26,8 @@ sections of `src/routes/+page.svelte` (24 × 16 cells, 72px each).
    and zoom move to `src/lib/rack/` with tests; the module browser, header and
    rack canvas become components. `+page.svelte` only puts them together. After
    this, a visual overhaul touches components and themes and nothing else.
+8. Loading a save or a starter asks first when the current rack has unsaved
+   changes, as New already does.
 
 **Out.** Animated transitions, cable routing around modules, user folders.
 

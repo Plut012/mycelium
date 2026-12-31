@@ -11,6 +11,10 @@
    still open. Share links still open directly.
 3. A full-screen play view that mounts the face, with a small control to flip to
    the rack and back. Audio never stops or restarts when flipping.
+   The play view sits outside the rack's zoomed canvas and fills the screen even
+   without the browser's full-screen API, which some phones lack. Today's PLAY
+   overlays sit inside the canvas, so there they come out oversized with EXIT
+   off-screen.
 4. Editing the patch keeps the face. If a module the face needs is removed, say
    which one is missing rather than crash.
 5. Saves remember their instrument through `RackState.instrumentId`.
