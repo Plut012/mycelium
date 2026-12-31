@@ -68,6 +68,9 @@ Other modules stay as parts for building patches.
 - **SvelteKit + TypeScript, static build:** hosts anywhere, installs on a phone.
 - **Web Audio graph:** native nodes first; AudioWorklet where they can't do it.
 - **Module = manifest + engine + UI:** adding one never touches the core.
+- **Behaviour apart from looks:** the visuals will be overhauled soon, and more
+  than once. Anything that looks a certain way can be replaced without touching
+  how it works.
 - **IndexedDB and URL hashes:** saving and sharing with no server.
 - **Phone and laptop are equals.** Each has instruments made for it.
 

@@ -1,6 +1,7 @@
 # 02 Cables and saves
 
 **Goal.** Every cable can be unplugged, and saves behave like files you own.
+The behaviour lives outside the page, ready for the visual overhaul.
 
 **Read.** `docs/vision/patching.md`, `src/lib/ui/PatchCable.svelte`,
 `src/lib/store/rack.svelte.ts`, the cable and dialog parts of
@@ -31,10 +32,30 @@
 7. Use an in-app message for Share instead of `alert`, and say so if copying to
    the clipboard failed.
 
-**Out.** Undo, folders, cloud sync, export to file.
+8. Put patching and save behaviour in `src/lib/rack/`, with no DOM or styling,
+   and unit-test it. `+page.svelte` only draws the state and passes on events.
+   Move the cable layer and the save and load dialog into components of their
+   own. Keep the look plain; it will be replaced.
+
+**Out.** Moving the grid, zoom and module browser out of the page (03), visual
+polish, undo, folders, cloud sync, export to file.
 
 **Creates**
 ```ts
+// src/lib/rack/patching.svelte.ts: which port is waiting, which cable is chosen
+interface Point { x: number; y: number }           // rack coordinates
+interface Patching {
+  readonly pending: PortRef | null;
+  readonly selected: string | null;                // connection id
+  pressPort(port: PortRef): void;                  // start, finish or switch
+  cancel(): void;
+  select(connectionId: string | null): void;
+  removeSelected(): void;
+  setPortPosition(port: PortRef, at: Point): void; // reported by whatever draws it
+  ends(connection: Connection): { from: Point; to: Point } | null;
+}
+export const patching: Patching;
+
 // store
 newRack(name?: string): void;                     // clears, new id
 saveRack(name: string, asNew?: boolean): Promise<void>;

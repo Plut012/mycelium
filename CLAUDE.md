@@ -15,6 +15,7 @@ A travelling music studio in a browser: build a signal path, give it a face, pla
 - **No backend.** This is a pure frontend application.
 - **Web Audio API is the signal path.** Use native AudioNodes first. Where they can't do the job, use an AudioWorklet inside a module. Both look identical from the outside.
 - **Modules are self-contained.** Each module lives in `src/lib/modules/{name}/` with three files: `manifest.ts`, `engine.ts`, `Module.svelte`. No exceptions.
+- **Behaviour apart from looks.** A visual overhaul is coming. Rules and state live in plain modules under `src/lib/rack/` with no DOM or styling, and have tests. Svelte components only draw that state and pass on what the user did. Don't polish the current look; it will be replaced.
 - **Themes are CSS custom property maps.** A theme sets custom properties on the rack container; components inherit them through the CSS cascade. No prop drilling, no theme context. See `src/lib/themes/types.ts` for the contract.
 - **Grid-based layout.** Modules snap to a 72px grid. Positions are grid coordinates (col, row), not pixels. Modules declare `gridWidth`/`gridHeight` in their manifest. No overlapping — collision detection enforced.
 - **No core changes for extensions.** Adding a module or theme must never require modifying engine code or other modules, beyond its line in the registry.
@@ -45,6 +46,7 @@ A travelling music studio in a browser: build a signal path, give it a face, pla
 ## Directory Reference
 ```
 src/lib/engine/     — Core audio engine classes
+src/lib/rack/       — Rack behaviour with no visuals (from task 02)
 src/lib/modules/    — Module library (each module = own directory)
 src/lib/ui/         — Shared UI primitives (Knob, Toggle, PatchCable, etc.)
 src/lib/themes/     — Theme definitions

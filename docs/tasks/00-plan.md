@@ -5,13 +5,13 @@ Details marked (proposed) in a task haven't been agreed.
 
 ## 1. A rack you can trust
 - [x] [01 Parameters](01-parameters.md): save, share and knobs all agree. Needs nothing.
-- [ ] [02 Cables and saves](02-cables-and-saves.md): unplug cables; name, overwrite and delete saves. Needs 01.
+- [ ] [02 Cables and saves](02-cables-and-saves.md): unplug cables; name, overwrite and delete saves; behaviour leaves the page. Needs 01.
 
 **Play gate A.** Build a small patch, change ten knobs, pull a cable, save it by name,
 reload the page. It works if it comes back sounding and looking the same.
 
 ## 2. Building a path feels organised
-- [ ] [03 Layout and starters](03-layout-and-starters.md): signal reads left to right; three starters replace the presets. Needs 01.
+- [ ] [03 Layout and starters](03-layout-and-starters.md): signal reads left to right; three starters replace the presets; the visuals become replaceable. Needs 01.
 - [ ] [04 Fast patching](04-fast-patching.md): search modules, drop one onto a cable. Needs 02, 03.
 
 **Play gate B.** Build a five-module path from an empty rack. It works if it
