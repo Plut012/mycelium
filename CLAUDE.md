@@ -32,7 +32,7 @@ A travelling music studio in a browser: build a signal path, give it a face, pla
 - No DAW features, music player or plugin formats (VST, AU, etc.)
 - No user accounts, authentication or backend API
 - No MIDI support (yet)
-- No schematic editor until the circuit experiment (task 09) proves useful
+- No schematic editor until the circuit experiment (task 10) proves useful
 
 ## Code Style
 - TypeScript strict mode

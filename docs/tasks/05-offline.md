@@ -19,7 +19,7 @@ samples live only in memory.
    "keep offline" action and its size.
 5. When a sample can't load, say so and fall back to a built-in tone.
 
-**Out.** Bundling samples in the repo (10 decides that), syncing saves.
+**Out.** Bundling samples in the repo (11 decides that), syncing saves.
 
 **Creates**
 ```ts
@@ -35,6 +35,6 @@ sampler parameter 'instrument'                    // from 01
 ```
 
 **Done when.** From the production build, visited once: with the network off,
-reload, load Chamber, then Hex Qwerty with the piano sound, and both play.
+reload, load Duet, then Hex Qwerty with the piano sound, and both play.
 Service workers need HTTPS or localhost, so a phone can't test this over plain
 LAN HTTP. Sort out an HTTPS route first and write it in the README.

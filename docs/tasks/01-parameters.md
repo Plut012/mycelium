@@ -20,7 +20,7 @@ always the same values.
    `engine.create()`. It records defaults without applying them, so check that
    each engine's internal starting values match its manifest.
 3. Every `Module.svelte` starts its state from `engine.getParameter(...)`.
-   Presets and loads set parameters in the same tick as `addModule`, before the
+   Loads set parameters in the same tick as `addModule`, before the
    component mounts, so no subscription is needed.
 4. Add parameters the UI sets but the manifest omits: `arp87.program`,
    `hammertone.type`, `king-of-tone.mode`, `king-of-tone.gainLevel`.

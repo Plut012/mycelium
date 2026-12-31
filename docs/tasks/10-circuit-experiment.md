@@ -1,4 +1,4 @@
-# 09 Real circuits: drive, then boost
+# 10 Real circuits: drive, then boost
 
 **Goal.** Find out whether simulating a circuit from part values helps build a
 real pedal. This is an experiment with a decision at the end.

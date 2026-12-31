@@ -3,6 +3,8 @@
 A patch with a face. Read with [the vision](../vision.md).
 
 **Rules**
+- Three instruments: Duet and Hex Keys for the phone, Hex Qwerty for the laptop.
+  Depth in these comes before adding more.
 - Start from the device, not from an existing instrument. Ask what fingers do
   well on glass, keys or a trackpad, and build the instrument from that.
 - An instrument is a normal patch plus a visual component. The patch is always
@@ -24,10 +26,10 @@ makes something beautiful in thirty seconds, and is still finding things later.
   are today.
 - A pretty background behind the same knobs.
 - Lag between finger and sound.
-- A face that only works on the device it was designed on.
+- Stretching one face across both devices until it suits neither.
 
 **Connects to.** Uses patches from Patching. Travel sets the input and offline
 requirements. This is the likeliest thing to sell **(proposed)**.
 
-**Smallest first proof.** It works when you play Chamber through its own face
+**Smallest first proof.** It works when you play Duet through its own face
 for ten minutes without wanting to open the rack.

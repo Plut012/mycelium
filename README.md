@@ -27,10 +27,11 @@ With Docker: `docker build -t mycelium . && docker run -p 8080:80 mycelium`
 | Notes and modulation | Compass, Bloom, Euclid, LFO, Envelope |
 | Utility | Gain, Monitor, Output |
 
-Load a preset from the header to start playing.
+Load a preset from the header to start playing. Presets are being replaced by
+three instruments: Duet and Hex Keys for the phone, Hex Qwerty for the laptop.
 
 **Known problems:** saving and sharing don't keep knob settings, cables can't
-be unplugged, and a preset's cables stay hidden until you turn Cables off and on. Those are the first two tasks in the plan.
+be unplugged, and cables stay hidden after loading until you turn Cables off and on. Those are the first two tasks in the plan.
 
 ## Adding a module
 

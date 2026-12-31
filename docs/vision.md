@@ -16,7 +16,7 @@ choose an instrument, and are lost in playing it ten seconds later.
 
 ## One perfect run (proposed)
 
-You open the app offline and pick Chamber. Its own scene fills the screen, not
+You open the app offline and pick Duet. Its own scene fills the screen, not
 a rack of panels. You bow a low drone, freeze it, and solo over the top while
 the visuals move with the sound. You wish the tail were darker, so you flip to
 the patch behind it, drop a filter into the cable before the reverb, and turn
@@ -40,7 +40,20 @@ An instrument starts from what your hands can do on a laptop or a phone, and is
 shaped around that. It doesn't squeeze an existing instrument onto keys. Duet
 and Hex Qwerty get this right; the piano and guitar mappings don't.
 
+## The instruments
+
+| Instrument | Made for | Played by |
+|---|---|---|
+| **Duet** | Phone | Sliding fingers along strings |
+| **Hex Keys** | Phone | Touching chord shapes |
+| **Hex Qwerty** | Laptop | The same shapes, on the keys |
+
+These three get all the care. A fourth has to be as good as Duet to join them.
+Other modules stay as parts for building patches.
+
 ## What it isn't
+
+- A library of presets.
 
 - A set of imitation pianos and guitars.
 - A DAW, a plugin host, or a music player.
@@ -56,7 +69,7 @@ and Hex Qwerty get this right; the piano and guitar mappings don't.
 - **Web Audio graph:** native nodes first; AudioWorklet where they can't do it.
 - **Module = manifest + engine + UI:** adding one never touches the core.
 - **IndexedDB and URL hashes:** saving and sharing with no server.
-- **Laptop and phone are equals.** Each gets controls designed for it.
+- **Phone and laptop are equals.** Each has instruments made for it.
 
 ## Critical parts
 
