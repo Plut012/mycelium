@@ -22,7 +22,7 @@
 
   // It turns on its hinge, out towards you and then up. Nearer is wider.
   const HINGE = -38;
-  const swing = $derived(cover.at * 128 * (Math.PI / 180));
+  const swing = $derived(cover.at * 112 * (Math.PI / 180));
   const edge = $derived(HINGE + 84 * Math.cos(swing));
   const near = $derived(28 + 6 * Math.sin(swing));
   const inside = $derived(swing > Math.PI / 2);
@@ -61,7 +61,7 @@
   .guarded { position: relative; width: var(--guard, 84px); }
   svg { display: block; width: 100%; overflow: visible; pointer-events: none; }
   .over { position: absolute; inset: 0; }
-  .under { position: absolute; left: 50%; top: 49%; transform: translate(-50%, -50%); }
+  .under { position: absolute; left: 50%; top: 54.3%; transform: translate(-50%, -50%); }
   .ink { stroke: #17142b; stroke-width: 2.4; stroke-linejoin: round; }
   .shade { fill: rgb(18 14 52 / 0.4); }
   .fold { stroke: #8f1a22; stroke-width: 2.4; }
@@ -69,6 +69,6 @@
   .knuckle { stroke: #17142b; stroke-width: 1.6; }
   /* Over the switch when it's shut, and up out of the way when it isn't */
   .cover { position: absolute; left: 6%; right: 6%; top: 2%; bottom: 4%; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; touch-action: manipulation; outline: none; }
-  .cover.open { top: -42%; bottom: 82%; }
+  .cover.open { top: -24%; bottom: 80%; }
   .cover:focus-visible { outline: 3px solid var(--accent, #ffae2e); }
 </style>

@@ -3,7 +3,7 @@
 **Goal.** Find out whether simulating a circuit from part values helps build a
 real pedal. This is an experiment with a decision at the end.
 
-**Read.** `docs/vision/circuits.md`, `src/lib/modules/rust-bucket/engine.ts`
+**Read.** `docs/vision/circuits.md`, `src/lib/modules/fuzz/engine.ts`
 (an existing AudioWorklet module).
 
 **Which circuits.** The user is building boost, drive and fuzz pedals. Do two

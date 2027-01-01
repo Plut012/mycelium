@@ -7,13 +7,12 @@
 **Decide with the user first**
 - The licence, and what if anything stays separate to sell. Settle this before
   accepting outside contributions.
-- New names for modules that use real product names: King of Tone, Bluesbreaker,
-  Hammertone, and possibly ARP-87. Descriptions also mention Ross, Dyna, Walrus,
-  Fender and Throne of Tone.
+- Tin Voice's name, if The Tin should go unmentioned. The product names went in task 15;
+  code comments still say where a voicing comes from.
 
 **Scope**
 1. Add the licence file and a third-party notices file.
-2. Rename the modules. Map old ids to new so existing saves and links open.
+2. If a module is renamed, map it in `src/lib/modules/renamed.ts` so saves and links open.
 3. Check each sample pack's licence at its source; the in-code notes are
    unverified. Add credits. Decide whether to host the samples ourselves.
 4. Check the git history for anything private before the repo goes public,
@@ -24,11 +23,6 @@
 7. A public hosted build over HTTPS.
 
 **Out.** Payments, accounts, a plugin marketplace.
-
-**Creates**
-```ts
-MODULE_ALIASES: Record<string, string>;   // old id -> new id, applied on load
-```
 
 **Uses.** `RackState` (`src/lib/engine/Rack.ts`); offline support from 05.
 

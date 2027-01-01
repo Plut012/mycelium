@@ -21,19 +21,23 @@ With Docker: `docker build -t mycelium . && docker run -p 8080:80 mycelium`
 
 ## What's in it
 
-| For | Modules |
+| Drawer | Machines |
 |---|---|
-| Playing | Duet, Hex Keys, Hex Qwerty |
-| Sound | Oscillator, Sampler, Tin Voice, Audio Input |
-| Pedals | Squeezer, King of Tone, Bluesbreaker, Rust Bucket, Wah, ARP-87, Hammertone |
-| Shape and space | Filter, Delay, Reverb, X-Factor, Halo |
-| Notes and modulation | Bloom, Euclid, LFO, Envelope |
-| Utility | Gain, Monitor, Output |
+| Play | Duet, Hex Keys, Hex Qwerty |
+| Voices | Oscillator, Sampler, Tin Voice, Audio In |
+| Shape | Filter, Wah, Compressor, Gain |
+| Dirt | Overdrive, Fuzz, Tape Wear |
+| Space | Echo, Room, Shimmer |
+| Movement | LFO, Envelope, Rhythm, Arpeggiator |
+| Listen | Scope, Output |
 
 An empty rack offers three instruments to start from: Duet and Hex Keys for a
 phone, Hex Qwerty for a laptop. Play on the front of each machine, or fill the
-screen with Duet's or Hex Keys' PLAY button, or Monitor's FULL. Hex Qwerty also plays from your
+screen with Duet's or Hex Keys' PLAY button, or Scope's FULL. Hex Qwerty also plays from your
 keyboard.
+
+Round knobs turn smoothly. Ivory pointers clunk between printed settings: drag one,
+scroll it, or press the setting you want. Switches can be tapped or thrown.
 
 Machines hang on a peg wall, navy or cream, and wait in the drawers along the bottom.
 
@@ -65,4 +69,6 @@ Each is a folder in `src/lib/modules/` with a manifest, an engine and a front. S
 
 Removed parts are kept at git tags: the Scroll and Tape players and the original
 vision at `archive/pre-refocus`; the presets, Keyboard, Fretboard, Tin Keys and
-Compass at `archive/pre-instruments`; Freeze at `archive/freeze`. Finished build plans are in `docs/archive/`.
+Compass at `archive/pre-instruments`; Freeze at `archive/freeze`; the separate delays,
+reverbs and drives at `archive/pre-merge`. Walls that used those open with Echo, Room and
+Overdrive, and sound the same. Finished build plans are in `docs/archive/`.

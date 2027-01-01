@@ -22,10 +22,22 @@ export const turnBetween = (count: number): number => (count === 2 ? 60 : Math.m
 /** The angle a setting is printed at. 0 is straight up, and they lie evenly around it. */
 export const angleOfSetting = (index: number, count: number): number => (index - (count - 1) / 2) * turnBetween(count);
 
-/** The setting printed nearest to a direction from the knob's middle. */
-export function settingTowards(x: number, y: number, count: number): number {
-  const angle = (Math.atan2(x, -y) * 180) / Math.PI;
-  return Math.max(0, Math.min(count - 1, Math.round(angle / turnBetween(count) + (count - 1) / 2)));
+/** Where a setting's name is printed: one end or the middle of it, and how wide it is. */
+export interface Print {
+  x: number;
+  y: number;
+  /** Which way it runs from there: 1 to the right, -1 to the left, 0 both ways. */
+  side: number;
+  wide: number;
+}
+
+/** The setting whose name is nearest to a press. */
+export function settingPressed(x: number, y: number, prints: Print[]): number {
+  const away = prints.map((p) => {
+    const [from, to] = p.side ? [Math.min(p.x, p.x + p.side * p.wide), Math.max(p.x, p.x + p.side * p.wide)] : [p.x - p.wide / 2, p.x + p.wide / 2];
+    return Math.hypot(Math.max(from - x, 0, x - to), y - p.y);
+  });
+  return away.indexOf(Math.min(...away));
 }
 
 /** A wheel's small movements added up, so a trackpad clicks as steadily as a mouse. */

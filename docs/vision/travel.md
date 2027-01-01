@@ -20,7 +20,7 @@ seconds, and answers keys and touch without noticeable delay.
 - Audio that crackles on a phone.
 
 **Connects to.** Sets requirements for every face in Instruments. Clean guitar
-input is also what makes the pedals and Circuits worth using.
+input is also what makes the drives and Circuits worth using.
 
 **Smallest first proof.** It works when you turn on airplane mode, open the
 app, and play.

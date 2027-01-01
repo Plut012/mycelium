@@ -23,7 +23,7 @@
 **Uses**
 ```ts
 interface FaceProps { engines; signal; openPatch }        // from 06
-// Starter keys (03): 'hex-qwerty', 'sampler', 'halo'
+// Starter keys (03): 'hex-qwerty', 'sampler', 'shimmer'
 // src/lib/modules/hex-qwerty/engine.ts
 QWERTY_HEX_LAYOUT; cellToMidi; QwertyHexEngine.getActiveNotes(): number[];
 ```

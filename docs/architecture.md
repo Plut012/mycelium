@@ -39,17 +39,23 @@ Each module has three files:
   registers them by port id, handles `applyParameter()`, cleans up in `destroy()`.
 - **`Module.svelte`**: its front. Takes `MachineProps` and draws a `Plate`.
 
-Native audio nodes come first. Rust Bucket, X-Factor and Halo use an
+Native audio nodes come first. Fuzz, Tape Wear and Shimmer use an
 AudioWorklet because native nodes can't do what they need. From outside, both
 kinds look the same.
 
-Some modules build on others: Hex Qwerty extends the Hex Keys engine,
-Bluesbreaker shares King of Tone's, and several use the note helpers in
-`src/lib/music/`.
+Some modules build on others: Hex Qwerty extends the Hex Keys engine, and several
+use the note helpers in `src/lib/music/`.
 
 **To remove one:** delete the folder and its registry entry, and add its name to
 `modules/archived.ts` so old saves can say what's missing. If sound passed through
 it, name those ports there too: its neighbours are then joined as a save opens.
+
+**To rename one, or join two:** change them, and say in `modules/renamed.ts` what the old
+one becomes: its new type, what its settings were when a save leaves them out, the same
+sound in today's settings, and any jack whose id changed. `openRack()` passes every wall
+and link through `asToday()` there, which is the only place that knows old names. Render
+the old and the new before you trust it. The code from before the last merge is at the
+tag `archive/pre-merge`.
 
 **To add one:** create the folder and three files, then add it to `registry.ts`.
 
@@ -81,8 +87,7 @@ over pegs also remembers which. Moving the machine at either end takes it off th
 ## Machines
 
 A machine is a `Plate` with parts on it, from `src/lib/ui/machine/`. The plate
-fills its footprint and draws a jack for every port in the manifest. Give it a
-`tread` and it's a stomp box instead, with that under its name. Parts only draw;
+fills its footprint and draws a jack for every port in the manifest. Parts only draw;
 the engine holds the values. The wall passes each one:
 
 - `powered`: whether the mains are on. Lamps and meters are dark without it.
@@ -96,6 +101,11 @@ audio nodes, and must not start anything by itself.
 Needles, strings and screens share one clock, `machine/clock.ts`. It slows when
 nothing moves and stops when nothing is listening; `followInView` also rests what is
 off the screen. Don't start a frame loop of your own.
+
+`Dial` is for amounts. Whatever chooses is a `Selector`, or a `Thumbwheel` for a count;
+both take a list of `options`, so one can stand in for the other. `BatSwitch`,
+`KnifeSwitch` and `GuardedSwitch` take the same three things too. The mouse wheel turns a
+selector only when the scroll began on it (`scrolling.ts`), so zooming the wall can't.
 
 A `Needle` reads an analyser, or anything else through a `gauge`: its own scale and a
 function that says where to point.
@@ -116,7 +126,9 @@ restyled or replaced without changing how the rack works.
 | `history.svelte.ts` | Undo and redo, and offering to undo what was just removed | `WallMenu`, `NoticeBar` |
 | `hands.svelte.ts` | Which controls have a hand on them | `CableLayer` |
 | `shortcuts.ts` | What keys do to the whole wall | `gestures.ts` |
-| `turning.ts` | How far a drag or a key turns something, and which finger is turning it | `Dial`, `Treadle` |
+| `turning.ts` | How far a drag or a key turns something, and which finger is turning it | `Dial`, `Treadle`, `Settling` |
+| `selecting.ts` | When a knob gives and drops into its next setting, where settings are printed, which one a press or a scroll means | `Selector`, `Thumbwheel`, through `Settling` |
+| `throwing.ts` | A switch following the hand, and going over past its middle | `MainSwitch`, `KnifeSwitch`, through `Thrown` |
 | `scale.ts` | How a range is spread around a dial, what is printed, and where it catches | `Dial` |
 | `motion.ts` | How heavy each kind of part feels | `ui/machine/` |
 | `level.ts` | Where a needle points for a sound | `Needle` |
@@ -189,7 +201,8 @@ remembered per tab, and for the browser.
 - **Older saves** are walls too, and are only written once something changes. Racks from
   before version 4 are tidied as they open, as modules had other sizes. One that uses
   modules that no longer exist opens without them, names them in a notice, and puts
-  changes in a copy.
+  changes in a copy. One that uses renamed modules opens with today's. If a machine has
+  grown since it was saved and would touch a neighbour, it steps aside.
 
 ## Layout and starters
 
@@ -214,7 +227,8 @@ The engine holds the one true value of every parameter. `setParameter()` records
 it and calls the engine's `applyParameter()` to make it heard. Fronts read
 `getParameter()` in `$derived()`, so they follow undo as well as hands. Walls, links
 and undo all read `getParameters()`. So every control that should survive must be in
-the manifest and go through `setParameter()`. An engine's own starting values must
+the manifest and go through `setParameter()`. Echo's runaway isn't there on purpose: it's
+something you do, and a wall should never open howling. An engine's own starting values must
 match its manifest; a test checks this.
 
 ## Themes
@@ -229,4 +243,4 @@ brings its own. To add one, create a folder with `theme.ts` and list it in
 
 An engine can return an `AnalyserNode` from `getAnalyserNode()` for its front to
 draw, or `null` if it has nothing to show. One that shows more than its output,
-such as Duet's strings or X-Factor's drift, adds a tap for each.
+such as Duet's strings or Tape Wear's drift, adds a tap for each.

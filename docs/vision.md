@@ -19,7 +19,7 @@ choose an instrument, and are lost in playing it ten seconds later.
 You open the app offline and pick Duet. Its own scene fills the screen, not
 a rack of panels. You bow a slow melody, and the visuals move with the sound.
 You wish the tail were darker, so you flip to the patch behind it, drop a filter
-into the cable before the reverb, and turn one knob. You flip back and play on,
+into the cable before Shimmer, and turn one knob. You flip back and play on,
 and the darker tail changes what you play. You save it under a new name. At home
 the next day it opens exactly as you left it.
 

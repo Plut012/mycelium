@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { angleOfSetting, leaning, Notches, settingAt, settingTowards, sweepOf } from '$lib/rack/selecting.js';
+import { angleOfSetting, leaning, Notches, settingAt, settingPressed, sweepOf } from '$lib/rack/selecting.js';
 import { Throw } from '$lib/rack/throwing.js';
 
 describe('a knob that clunks', () => {
@@ -46,13 +46,15 @@ describe('a knob that clunks', () => {
     }
   });
 
-  it('goes to the setting that was pressed', () => {
-    for (const count of [2, 3, 4, 5, 7, 8, 12]) {
-      for (let i = 0; i < count; i++) {
-        const a = (angleOfSetting(i, count) * Math.PI) / 180;
-        expect(settingTowards(50 * Math.sin(a), -50 * Math.cos(a), count)).toBe(i);
-      }
-    }
+  it('goes to the setting whose name was pressed, at either end of it', () => {
+    const count = 7;
+    const prints = Array.from({ length: count }, (_, i) => {
+      const a = (angleOfSetting(i, count) * Math.PI) / 180;
+      return { x: 45 * Math.sin(a), y: -45 * Math.cos(a), side: Math.sign(Math.round(Math.sin(a) * 10)), wide: 80 };
+    });
+    prints.forEach(({ x, y, side }, i) => {
+      for (const along of side ? [0, 40, 80] : [-30, 0, 30]) expect(settingPressed(x + (side || 1) * along, y + 4, prints)).toBe(i);
+    });
   });
 
   it('prints them evenly around the top, and never one over another', () => {

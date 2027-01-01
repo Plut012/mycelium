@@ -24,7 +24,7 @@ one doesn't exist, settle the look with the user first (the `design` skill).
 **Uses**
 ```ts
 interface FaceProps { engines; signal; openPatch }        // from 06
-// Starter keys (03): 'duet', 'hex-keyboard', 'tin-voice', 'x-factor', 'halo'
+// Starter keys (03): 'duet', 'hex-keyboard', 'tin-voice', 'tape-wear', 'shimmer'
 // DuetEngine; pos and bend follow the ranges Duet's Module.svelte passes today
 stringOn(index: number, pos: number, bend: number): void;
 stringMove(index: number, pos: number, bend: number): void;

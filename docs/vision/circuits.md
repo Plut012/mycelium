@@ -15,7 +15,7 @@ small set of building blocks covers all three.
 
 **Rules**
 - A circuit is a module like any other: audio in, audio out, knobs.
-- It computes component behaviour from real part values. Today's pedals imitate
+- It computes component behaviour from real part values. Today's Overdrive and Fuzz imitate
   a sound; this predicts one.
 - It runs in an AudioWorklet, per sample, in real time.
 - No schematic editor until a hardcoded circuit has proved useful.

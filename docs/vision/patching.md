@@ -14,7 +14,7 @@ right, so you can follow a patch at a glance. Adding an idea takes one gesture
 and doesn't interrupt playing.
 
 **What great looks like.** From an empty rack to a playable sound in under a
-minute. Dropping a delay into a chain means dropping it on the cable.
+minute. Dropping an Echo into a chain means dropping it on the cable.
 
 **What would ruin it**
 - A saved sound that comes back different.

@@ -19,8 +19,8 @@ their quirks, and they're switched on. It's glamorous and a bit funny, and the s
 ## Three rules
 
 1. **Weight.** Parts move like objects. Knobs trail the hand slightly and catch
-   on their marks. Switches snap. A lever falls back unless you pull it past the
-   middle, then throws itself and knocks against its stop. The sound never
+   on their marks. Pointers drop into place. A switch falls back unless you pull it past
+   the middle, then throws itself and knocks against its stop. The sound never
    waits for the animation.
 2. **Truth.** Every dial, lamp and needle shows something real, measured from
    the sound or read from the engine. If it can't be true, leave it off.
@@ -63,17 +63,27 @@ says it in two or three words. Escape puts everything back.
 **Undo instead of asking.** Nothing asks "are you sure?". It happens, and a notice
 offers it back.
 
-**Shape says how it moves** (task 15).
+**Shape says how it moves.** You can tell before you touch it.
 
 | Control | Moves | For |
 |---|---|---|
-| Round knurled knob | Smoothly | Amounts |
-| Pointer knob | Clunks between settings | Choices |
-| Heavy switch | Snaps over | In and out of circuit |
-| Lever | Travels, and may spring back | One dramatic thing |
+| Round knurled knob, brass or steel | Smoothly, catching on its marks | Amounts |
+| Pointer knob, ivory bakelite | Resists, then drops into the next setting. Never rests between | Choices |
+| Steel paddle on a cast plate, under a big lamp | Thrown, and lands hard | In and out of circuit |
+| Little bat switch | Snaps across | Anything else that is on or off |
+| Ribbed thumbwheel with a number window **(proposed)** | Clicks from number to number | Counting: steps, hits |
+| Push button | Goes in and comes back | Doing something now |
 
-No footswitches. These are lab machines, not pedals on a floor. The stomp boxes built
-in task 13 go in task 15.
+- One dramatic control per machine at most. Fuzz has a knife switch on slate; Echo's
+  runaway is under a red safety cover, and shutting the cover stops it. Both are
+  **(proposed)**, and take the same settings as a bat switch, so one can go in their place.
+- What puts a machine in circuit is the heaviest thing on it. It says In and Out. No
+  footswitches, and nothing shaped like a guitar pedal.
+- Every setting of a pointer knob is printed. Press the print to go straight there, or
+  drag, scroll, or use the arrow keys.
+
+**Same word, same job.** Level is how loud it leaves. Dry and Wet are the sound and what
+was made of it. Tone is brighter to the right; Damp is darker. Voice is the character.
 
 ## Look
 
@@ -81,9 +91,9 @@ in task 13 go in task 15.
   Shadows fall long to the lower right.
 - **Line:** ink `#17142b` around everything, about 2px.
 - **Paint:** each machine has its own enamel in three or four flat shapes cut at
-  bold angles, and its own pattern. X-Factor is a blue slash; Halo is sun rays.
-  Where it can, the pattern says what the machine does: Delay's stripes fade,
-  Squeezer closes in from both sides.
+  bold angles, and its own pattern. Tape Wear is a blue slash; Shimmer is sun rays.
+  Where it can, the pattern says what the machine does: each of Echo's stripes is
+  fainter than the last, and Compressor closes in from both sides.
 - **Lettering** is ink on pale enamel and cream on dark, and reads at 4.5:1 or
   better on every shape it crosses.
 - **Type:** Jost for lettering, like engraved Futura. Yellowtail for the chrome
@@ -106,8 +116,8 @@ in task 13 go in task 15.
 Movement comes from `src/lib/rack/motion.ts`, so weight is tuned in one place.
 A cable's slack swings after its ends, a plug clicks home into a jack, a cable that
 comes out falls off the wall, and a drawer knocks at the end of its runners.
-Meters warm up with the mains. On phones, detents and switches tap the
-fingertip. Parts make no sound of their own: that space belongs to the music.
+Meters warm up with the mains. On phones, every setting and switch taps the
+fingertip, harder the heavier it is. Parts make no sound of their own: that space belongs to the music.
 Reduced-motion settings are respected.
 
 ## Not this
@@ -121,6 +131,6 @@ Reduced-motion settings are respected.
 
 ## What this changes
 
-Machines are much bigger than the old panels: Halo went from 3 × 5 cells to 6 × 7.
+Machines are much bigger than the old panels: Shimmer went from 3 × 5 cells to 6 × 7.
 A phone shows one or two at a time, with a button in the header for the whole wall.
 From that far back its controls don't answer, so a double tap always comes closer.

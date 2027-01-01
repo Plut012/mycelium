@@ -20,6 +20,7 @@ A travelling music studio in a browser: build a signal path, give it a face, pla
 - **Every change goes through the store.** Undo and autosave listen there. Use `together()` for changes that are one step to the user.
 - **Keys.** Letters, digits and signs play notes, so they are never shortcuts on their own.
 - **Machines are real.** Build fronts from the parts in `src/lib/ui/machine/`, and follow `docs/design.md`: weight, truth, metal is for touching. Every dial, lamp and needle shows something true.
+- **Lab machines, not pedals.** One job each, and a plain name that says it. No real product names outside code comments. Renaming or joining modules goes through `src/lib/modules/renamed.ts`, so old walls keep their sound.
 - **Themes are CSS custom property maps.** A theme is a board, navy or cream. It sets custom properties on the rack container; components inherit them through the CSS cascade. No prop drilling, no theme context. See `src/lib/themes/types.ts` for the contract.
 - **Grid-based layout.** Modules snap to a 72px grid. Positions are grid coordinates (col, row), not pixels. Modules declare `gridWidth`/`gridHeight` in their manifest. No overlapping — collision detection enforced. The wall has no edges.
 - **No core changes for extensions.** Adding a module or theme must never require modifying engine code or other modules, beyond its line in the registry.
@@ -29,7 +30,7 @@ A travelling music studio in a browser: build a signal path, give it a face, pla
 ## Module Creation Checklist
 1. `manifest.ts` — id, name, category, `drawer`, ports, parameters, `gridWidth`, `gridHeight`
 2. `engine.ts` — extends `ModuleEngine`, creates AudioNodes in `create()`, handles values in `applyParameter()`, cleans up in `destroy()`
-3. `Module.svelte` — takes `MachineProps`, reads `engine.getParameter()` in `$derived()`, calls `engine.setParameter()`, and draws a `Plate` with its own enamel. The plate adds the jacks. A pedal gives its plate a `tread`, with a `Stomp` in it
+3. `Module.svelte` — takes `MachineProps`, reads `engine.getParameter()` in `$derived()`, calls `engine.setParameter()`, and draws a `Plate` with its own enamel. The plate adds the jacks. Choose each control by what it sets, from the table in `docs/design.md`
    It must also draw on an engine that was never started, as that's what lies in the drawers
 4. Add to `src/lib/modules/registry.ts`, where it should lie in its drawer
 5. Run `npm test` and `npm run check`
@@ -64,5 +65,5 @@ docs/vision.md      — Vision, with one doc per critical part in docs/vision/
 docs/tasks/         — The plan (00-plan.md) and one doc per task
 docs/architecture.md — How the code fits together
 docs/reference/     — Layout theory, pedalboard signal path, Duet notes
-docs/archive/       — Finished build plans (removed code: tags archive/pre-refocus, archive/pre-instruments, archive/freeze)
+docs/archive/       — Finished build plans (removed code: tags archive/pre-refocus, archive/pre-instruments, archive/freeze, archive/pre-merge)
 ```
