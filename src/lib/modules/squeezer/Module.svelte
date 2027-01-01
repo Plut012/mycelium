@@ -10,9 +10,9 @@
   let engaged = $state(engine.getParameter<number>('engaged') > 0.5);
 
   /** How many dB it's holding the sound down by. Stepped off, it holds nothing. */
-  const MOST = 24;
+  const MOST = 30;
   const squeeze: Gauge = {
-    ticks: [0, 3, 6, 9, 12, 15, 18, 21, 24].map((db) => ({ at: db / MOST, text: db % 6 ? undefined : String(db) })),
+    ticks: [0, 5, 10, 15, 20, 25, 30].map((db) => ({ at: db / MOST, text: db % 10 ? undefined : String(db) })),
     read: () => (engaged ? Math.min(1.05, -engine.getReduction() / MOST) : 0),
   };
 </script>

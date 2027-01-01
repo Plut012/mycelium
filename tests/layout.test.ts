@@ -71,8 +71,18 @@ describe('arrange', () => {
     ]);
     const { x } = places.get('filter')!;
     expect(['lfo', 'slow', 'env'].map((id) => places.get(id)!.x)).toEqual([x, x, x]);
-    expect(places.get('lfo')!.y).toBe(6);
+    expect(places.get('lfo')!.y).toBe(7);
+    expect(places.get('out')!.x).toBe(x + 5); // room for the modulators' cables to come up between
     expect(overlaps(items, places)).toEqual([]);
+  });
+
+  it("brings a modulator's cable up beside it", () => {
+    const items = [item('osc', 'source'), item('filter', 'filter', 3, 5), item('lfo', 'modulation', 5, 4), item('out', 'output')];
+    const links = [...chain('osc', 'filter', 'out'), link('lfo~filter')];
+    const { places, pegs } = arrangement(items, links);
+    expect(places.get('lfo')).toEqual({ x: 4, y: 7 });
+    expect(pegs.get(links[2])).toEqual([{ x: 10, y: 10 }, { x: 10, y: 6 }]);
+    expect(places.get('out')!.x).toBe(11);
   });
 
   it('keeps note processors and pitch control on the path', () => {

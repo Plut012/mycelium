@@ -24,20 +24,31 @@
   const CLICK_SLOP = 6;
   /** How far above a peg's hole a cable lies, in rack pixels. */
   const PEG_TOP = 12;
+  const CABLE_WIDTH = 13;
 
   const cables = $derived(
-    connections.value.flatMap((connection) => {
+    connections.value.flatMap((connection, i) => {
       const ends = patching.ends(connection);
-      return ends ? [{ id: connection.id, connection, ...ends, over: pegsOf(connection) }] : [];
+      return ends ? [{ id: connection.id, connection, ...ends, over: pegsOf(connection, i) }] : [];
     })
   );
 
-  /** Where it lies over its pegs, unless a machine at either end is in the hand. */
-  function pegsOf({ from, to, pegs }: Connection): Point[] | undefined {
+  /**
+   * Where it lies over its pegs, unless a machine at either end is in the hand.
+   * Cables that share a peg lie side by side on it.
+   */
+  function pegsOf({ from, to, pegs }: Connection, index: number): Point[] | undefined {
     const lifted = moving.current?.moduleId;
-    if (from.moduleId === lifted || to.moduleId === lifted) return undefined;
-    return pegs?.map(({ x, y }) => ({ x: x * CELL, y: y * CELL - PEG_TOP }));
+    if (!pegs || from.moduleId === lifted || to.moduleId === lifted) return undefined;
+    const shares = (c: Connection) => c.pegs?.some((a) => pegs.some((b) => a.x === b.x && a.y === b.y));
+    const aside = connections.value.slice(0, index).filter(shares).length * CABLE_WIDTH;
+    return pegs.map(({ x, y }) => ({ x: x * CELL - aside, y: y * CELL - PEG_TOP - aside }));
   }
+
+  /** The holes with a peg in them. */
+  const pegs = $derived([...new Map(
+    cables.flatMap(({ connection, over }) => (over ? connection.pegs! : [])).map((p) => [`${p.x},${p.y}`, p]),
+  ).values()]);
 
   function portName(port: PortRef): string {
     const manifest = modules.value.find((m) => m.id === port.moduleId)?.manifest;
@@ -196,7 +207,20 @@
     />
   {/each}
 
+  {#each pegs as { x, y } (`${x},${y}`)}
+    <i class="peg" style:left="{x * CELL}px" style:top="{y * CELL}px"></i>
+  {/each}
+
   {#if looseStart && looseEnd}
     <PatchCable from={looseStart} to={looseEnd} />
   {/if}
 {/if}
+
+<style>
+  /* Steel, pushed into one of the board's own holes, with cables lying on it */
+  .peg {
+    position: absolute; z-index: 101; width: 18px; height: 18px; margin: -9px; border-radius: 50%; border: 2px solid #17142b; pointer-events: none;
+    background: radial-gradient(circle at 34% 30%, #fff 0 12%, #c9ccd5 38%, #7d8192);
+    box-shadow: 5px 7px 0 rgb(var(--board-shadow) / 0.45);
+  }
+</style>

@@ -63,14 +63,6 @@
     <circle cx={end.x} cy={end.y} r="10.5" class="plug" />
     <path d="M{end.x - 5.5} {end.y - 1} A6 6 0 0 1 {end.x + 1} {end.y - 5.6}" class="shine" />
   {/each}
-  {#each over ?? [] as { x, y }}
-    <!-- A steel peg in one of the board's holes, with the cable lying on it -->
-    <g transform="translate({x} {y + 12})">
-      <ellipse cx="6" cy="8" rx="9" ry="8" class="peg-shade" />
-      <circle r="8" class="peg" />
-      <path d="M-4.5 -1 A4.5 4.5 0 0 1 1 -4.4" class="shine" />
-    </g>
-  {/each}
 </svg>
 
 {#if selected && onRemove}
@@ -106,9 +98,6 @@
   .weave { stroke: rgb(23 20 43 / 0.26); stroke-width: 9; stroke-dasharray: 2 6; stroke-linecap: butt; }
   .plug { fill: var(--colour); stroke: #17142b; stroke-width: 2.5; }
   .shine { fill: none; stroke: rgb(255 255 255 / 0.75); stroke-width: 2.4; stroke-linecap: round; }
-
-  .peg { fill: #c9ccd5; stroke: #17142b; stroke-width: 2; stroke-linejoin: round; }
-  .peg-shade { fill: rgb(var(--board-shadow, 18 14 52) / 0.45); }
 
   .cable-focus { stroke: transparent; stroke-width: 24px; outline: none; }
   .cable-focus:focus-visible { stroke: var(--accent); }

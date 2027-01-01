@@ -15,6 +15,8 @@ const DOUBLE_TAP = 300;
 const MARGIN = CELL / 3;
 /** Below this, knobs are too small to turn and strings too close to play. */
 const PLAYABLE = 0.5;
+/** A view whose shorter side is under this many pixels is a phone's. */
+const PHONE = 560;
 /** How close to come to a machine too wide to fit at a playable size. */
 const CLOSE = 0.85;
 /** How long the view takes to travel somewhere, in ms. */
@@ -113,8 +115,10 @@ export const view = {
   get overview() { return overview; },
   /** The machine to go back to from the whole wall. */
   get lastLook() { return modules.value.find((m) => m.id === lastLook) ?? null; },
-  /** Whether the whole wall is too small to play here, as on a phone. */
-  get cramped() { return ready() && zoomToFit(wall()) < PLAYABLE; },
+  /** Whether this is a phone, and the whole wall is too small to play on it. */
+  get cramped() {
+    return ready() && Math.min(viewport.width, viewport.height) < PHONE && zoomToFit(wall()) < PLAYABLE;
+  },
 
   /** Back to 100%, at the top left. */
   reset(): void {

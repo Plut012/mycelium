@@ -18,13 +18,13 @@ interface Link {
   kind: 'audio' | 'control' | 'spore';
 }
 
-/** Modules stacked from top to bottom. */
-type Column = Item[];
+/** Modules stacked from top to bottom. Modulators hang beneath what they modulate. */
+type Column = (Item & { hangs?: boolean })[];
 
 /** Width to height of a laptop's wall. Rows wrap to fill that shape. */
 const WALL_SHAPE = 1.5;
 
-/** Cells between a patch's rows. The pegs along the middle hold cables that go back to the left. */
+/** Cells between a patch's rows, and above a modulator. The pegs along the middle hold cables. */
 const AISLE = 2;
 
 /** The furthest apart two pegs under one cable can be. */
@@ -33,7 +33,7 @@ const REACH = 6;
 export interface Arrangement<L extends Link = Link> {
   /** A cell for every module. */
   places: Map<string, Cell>;
-  /** The pegs each cable lies over, for those that go down to another row. */
+  /** The pegs each cable lies over, for those that go to another row or up from a modulator. */
   pegs: Map<L, Cell[]>;
 }
 
@@ -42,7 +42,8 @@ export interface Arrangement<L extends Link = Link> {
  * Modulators sit beneath what they modulate. Separate patches get rows of their
  * own, and modules with no cables share the last. A gap around each leaves room
  * for cables to hang. Where a path wraps, its cable runs along the aisle and down
- * the left side, so it never hangs across a machine.
+ * the left side, and a modulator's goes up beside it, so neither hangs across a
+ * machine.
  */
 export function arrange<L extends Link>(modules: Item[], connections: L[]): Arrangement<L> {
   const byId = new Map(modules.map((m) => [m.id, m]));
@@ -56,6 +57,8 @@ export function arrange<L extends Link>(modules: Item[], connections: L[]): Arra
   /** Which row each module is in, and the aisle of pegs beneath it. */
   const rowOf = new Map<string, number>();
   const aisles: number[] = [];
+  /** The column of free pegs to the right of a stack with modulators in it. */
+  const besideOf = new Map<string, number>();
   let y = 0;
   for (const columns of groups) {
     const rows = wrap(columns);
@@ -63,11 +66,13 @@ export function arrange<L extends Link>(modules: Item[], connections: L[]): Arra
       let x = 0;
       for (const column of row) {
         let below = y;
-        for (const { id, size } of column) {
+        column.forEach(({ id, size }, i) => {
+          if (i) below += spaceAbove(column[i]);
           places.set(id, { x, y: below });
           rowOf.set(id, aisles.length);
-          below += size.h + GAP;
-        }
+          if (column.some((m) => m.hangs)) besideOf.set(id, x + Math.max(...column.map((m) => m.size.w)) + 1);
+          below += size.h;
+        });
         x += widthOf(column) + GAP;
       }
       const bottom = y + Math.max(...row.map(heightOf));
@@ -80,10 +85,19 @@ export function arrange<L extends Link>(modules: Item[], connections: L[]): Arra
   for (const link of links) {
     const from = rowOf.get(link.from)!;
     const to = rowOf.get(link.to)!;
-    if (from >= to) continue;
-    const right = places.get(link.from)!.x + byId.get(link.from)!.size.w;
+    const source = places.get(link.from)!;
     const target = places.get(link.to)!;
-    pegs.set(link, dress(right, { x: target.x, y: target.y + byId.get(link.to)!.size.h }, aisles.slice(from, to)));
+    const { size } = byId.get(link.from)!;
+    const sourceFoot = source.y + size.h;
+    const foot = { x: target.x, y: target.y + byId.get(link.to)!.size.h };
+    const beside = besideOf.get(link.from);
+    if (from < to) {
+      // With modulators beneath it, the cable first gets clear of them
+      const round = beside !== undefined && sourceFoot + 1 < aisles[from] ? [{ x: beside, y: sourceFoot + 1 }, { x: beside, y: aisles[from] }] : [];
+      pegs.set(link, [...round, ...dress(round.length ? beside! : source.x + size.w, foot, aisles.slice(from, to))]);
+    } else if (beside !== undefined && target.x === source.x && target.y < source.y) {
+      pegs.set(link, [{ x: beside, y: sourceFoot - 1 }, { x: beside, y: foot.y + 1 }]);
+    }
   }
   return { places, pegs };
 }
@@ -108,8 +122,10 @@ function dress(right: number, corner: Cell, aisles: number[]): Cell[] {
   return pegs;
 }
 
-const widthOf = (column: Column) => Math.max(...column.map((m) => m.size.w));
-const heightOf = (column: Column) => column.reduce((sum, m) => sum + m.size.h + GAP, -GAP);
+const spaceAbove = (module: Column[number]) => (module.hangs ? AISLE : GAP);
+/** With modulators, it has a column of pegs to itself beside them. */
+const widthOf = (column: Column) => Math.max(...column.map((m) => m.size.w)) + (column.some((m) => m.hangs) ? 1 : 0);
+const heightOf = (column: Column) => column.reduce((sum, m, i) => sum + m.size.h + (i ? spaceAbove(m) : 0), 0);
 
 /** Modules grouped by whether any cable joins them, however indirectly. */
 function connected(modules: Item[], links: Link[]): Item[][] {
@@ -153,7 +169,9 @@ function columnsOf(patch: Item[], links: Link[]): Column[] {
     column.sort((a, b) => order.get(a)! - order.get(b)! || 0);
     column.forEach((m, i) => height.set(m.id, i));
   }
-  const withModulators = (m: Item): Item[] => [m, ...(beneath.get(m.id) ?? []).flatMap(withModulators)];
+  const withModulators = (m: Item): Column => [
+    { ...m, hangs: hanging.has(m) }, ...(beneath.get(m.id) ?? []).flatMap(withModulators),
+  ];
   return filled.map((column) => column.flatMap(withModulators));
 }
 
