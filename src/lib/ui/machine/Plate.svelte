@@ -28,7 +28,7 @@
   };
   let {
     manifest, maker, paint, shapes = [], print = '#f6e9cb', foot, tread, stacked = !!tread, children,
-    moduleId, plugs, onPortConnect,
+    moduleId, plugs, answer,
   }: Props = $props();
 
   const split = (ports: PortDefinition[]) => ({
@@ -42,7 +42,7 @@
 {#snippet jacks(ports: PortDefinition[])}
   <div class="jacks">
     {#each ports as port (port.id)}
-      <Jack {port} {moduleId} {stacked} cable={plugs.get(port.id)} onConnect={() => onPortConnect(port.id)} />
+      <Jack {port} {moduleId} {stacked} cable={plugs.get(port.id)} answer={answer?.(port.id)} />
     {/each}
   </div>
 {/snippet}

@@ -1,5 +1,6 @@
 import type { PortDefinition, SporePayload, SporeListener } from "./Port.js";
 import type { ParameterDefinition, ParamValue } from "./Parameter.js";
+import { SvelteMap } from "svelte/reactivity";
 
 export type ModuleCategory =
   | "source"
@@ -9,10 +10,16 @@ export type ModuleCategory =
   | "utility"
   | "output";
 
+/** The drawers machines are kept in, named for what you want to do. */
+export type Drawer = "play" | "voices" | "shape" | "dirt" | "space" | "movement" | "listen";
+
 export interface ModuleManifest {
   id: string;
   name: string;
+  /** What it is in a patch. Tidy goes by this. */
   category: ModuleCategory;
+  /** Where to find it when it isn't on the wall. */
+  drawer: Drawer;
   description: string;
   inputs: PortDefinition[];
   outputs: PortDefinition[];
@@ -55,33 +62,39 @@ export abstract class ModuleEngine {
   // ── Parameters ───────────────────────────────────────────────────────────
 
   /**
-   * Current value of every parameter. Panels read their starting values from
-   * here and the Rack saves from here, so sound, knobs and saves can't disagree.
+   * Current value of every parameter. Panels draw from here and the Rack saves
+   * from here, so sound, knobs and saves can't disagree. A panel that reads a
+   * value in $derived() follows it, whoever changes it.
    */
-  private values: Record<string, ParamValue> = {};
+  private values = new SvelteMap<string, ParamValue>();
+
+  /** Told of every change, so it can be undone and saved. Set by the Rack. */
+  onParameter: ((name: string, value: ParamValue) => void) | null = null;
 
   /**
    * Record manifest defaults. Called once by the Rack before create(). They are
    * not applied, so an engine's own starting values must match its manifest.
+   * `shown` are values to show and not hear, for a machine that is only a picture.
    */
-  initParameters(defs: ParameterDefinition[]): void {
-    for (const def of defs) this.values[def.id] = def.default;
+  initParameters(defs: ParameterDefinition[], shown: Record<string, ParamValue> = {}): void {
+    for (const def of defs) this.values.set(def.id, shown[def.id] ?? def.default);
   }
 
   /** Set a named parameter value (knob turn, toggle, load, etc.). */
   setParameter(name: string, value: ParamValue): void {
-    this.values[name] = value;
+    this.values.set(name, value);
     this.applyParameter(name, value);
+    this.onParameter?.(name, value);
   }
 
   /** Current value of a parameter. Toggles are 0 or 1. */
   getParameter<T extends ParamValue>(name: string): T {
-    return this.values[name] as T;
+    return this.values.get(name) as T;
   }
 
   /** A copy of every current value, keyed by parameter id. */
   getParameters(): Record<string, ParamValue> {
-    return { ...this.values };
+    return Object.fromEntries(this.values);
   }
 
   /** Make a value take effect in the audio graph. Implemented by each engine. */

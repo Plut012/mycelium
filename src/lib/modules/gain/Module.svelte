@@ -5,7 +5,7 @@
 
   let { engine, powered, ...mount }: MachineProps<GainEngine> = $props();
 
-  let gain = $state(engine.getParameter<number>('gain'));
+  const gain = $derived(engine.getParameter<number>('gain'));
 </script>
 
 <Plate
@@ -22,7 +22,7 @@
 >
   <div class="face">
     <Needle analyser={engine.getAnalyserNode()} label="Out" {powered} />
-    <Dial value={gain} min={0} max={2} label="Gain" size={78} onChange={(v) => { gain = v; engine.setParameter('gain', v); }} />
+    <Dial value={gain} min={0} max={2} label="Gain" size={78} onChange={(v) => engine.setParameter('gain', v)} />
   </div>
 </Plate>
 

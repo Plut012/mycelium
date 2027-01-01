@@ -4,6 +4,7 @@ export const envelopeManifest: ModuleManifest = {
   id: 'envelope',
   name: 'Envelope',
   category: 'modulation',
+  drawer: 'movement',
   description: 'ADSR envelope — shapes amplitude over time when triggered by a gate signal.',
   inputs: [
     {

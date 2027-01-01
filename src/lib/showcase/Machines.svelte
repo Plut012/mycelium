@@ -1,16 +1,16 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { modulesByCategory } from '$lib/modules/registry.js';
-  import { loadStarter, modules, switchMains } from '$lib/store/rack.svelte.js';
+  import { drawerIds, drawerNames, machinesIn } from '$lib/rack/drawers.svelte.js';
+  import { modules, openRack, rackOf, switchMains } from '$lib/store/rack.svelte.js';
   import Mains from './Mains.svelte';
   import Stand from './Stand.svelte';
 
   // Every machine there is, straight from the registry, so a new one turns up by itself
-  const groups = modulesByCategory().map(([category, entries]) => [category, entries.map((e) => e.manifest.id)] as const);
-  loadStarter({
+  const groups = drawerIds.map((id) => [drawerNames[id], machinesIn(id).map((m) => m.id)] as const);
+  openRack(rackOf({
     id: 'machines', name: 'Every machine', description: '', connections: [],
     modules: groups.flatMap(([, types]) => types.map((type) => ({ type }))),
-  });
+  }));
   void switchMains(false); // they wait for someone to switch them on
   const machine = (type: string) => modules.value.find((m) => m.type === type)!;
 
@@ -47,8 +47,8 @@
 
 <div class="every">
   <Mains />
-  {#each groups as [category, types] (category)}
-    <h2>{category}</h2>
+  {#each groups as [drawer, types] (drawer)}
+    <h2>{drawer}</h2>
     <div class="row">{#each types as type (type)}<Stand instance={machine(type)} />{/each}</div>
   {/each}
 </div>

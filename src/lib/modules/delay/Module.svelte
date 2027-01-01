@@ -5,9 +5,9 @@
 
   let { engine, powered, ...mount }: MachineProps<DelayEngine> = $props();
 
-  let delayTime = $state(engine.getParameter<number>('delayTime'));
-  let feedback = $state(engine.getParameter<number>('feedback'));
-  let mix = $state(engine.getParameter<number>('mix'));
+  const delayTime = $derived(engine.getParameter<number>('delayTime'));
+  const feedback = $derived(engine.getParameter<number>('feedback'));
+  const mix = $derived(engine.getParameter<number>('mix'));
 </script>
 
 <Plate
@@ -27,11 +27,11 @@
     <div class="left">
       <Needle analyser={engine.getEchoAnalyser()} label="Echoes" {powered} />
       <div class="pair">
-        <Dial value={feedback} min={0} max={0.95} print={(v) => String(v).replace(/^0(?=.)/, '')} label="Repeats" size={54} onChange={(v) => { feedback = v; engine.setParameter('feedback', v); }} />
-        <Dial value={mix} min={0} max={1} label="Mix" size={54} metal="steel" onChange={(v) => { mix = v; engine.setParameter('mix', v); }} />
+        <Dial value={feedback} min={0} max={0.95} print={(v) => String(v).replace(/^0(?=.)/, '')} label="Repeats" size={54} onChange={(v) => engine.setParameter('feedback', v)} />
+        <Dial value={mix} min={0} max={1} label="Mix" size={54} metal="steel" onChange={(v) => engine.setParameter('mix', v)} />
       </div>
     </div>
-    <Dial value={delayTime} min={0} max={2} label="Time" unit=" s" size={86} onChange={(v) => { delayTime = v; engine.setParameter('delayTime', v); }} />
+    <Dial value={delayTime} min={0} max={2} label="Time" unit=" s" size={86} onChange={(v) => engine.setParameter('delayTime', v)} />
   </div>
 </Plate>
 

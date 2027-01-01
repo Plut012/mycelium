@@ -4,6 +4,7 @@ export const euclidManifest: ModuleManifest = {
   id: 'euclid',
   name: 'Euclid',
   category: 'source',
+  drawer: 'movement',
   description: 'Euclidean rhythm gate — spreads hits as evenly as possible around a ring of steps. E(3,8) is the tresillo; most grooves live in here somewhere.',
   gridWidth: 6,
   gridHeight: 6,

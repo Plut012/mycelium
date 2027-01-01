@@ -24,6 +24,12 @@ export const FEEL = {
   treadle: { stiffness: 320, damping: 27 },
   /** A whole machine, drawn onto its pegs. */
   machine: { stiffness: 520, damping: 36 },
+  /** A plug in the hand: it trails a little, and clicks home into a jack. */
+  plug: { stiffness: 1500, damping: 62 },
+  /** The slack of a cable: it swings a few times before it hangs still. */
+  cable: { stiffness: 95, damping: 5.5 },
+  /** A full drawer on its runners: slow to start, and it knocks at the end. */
+  drawer: { stiffness: 230, damping: 24, stops: { min: 0, max: 1, bounce: 0.22 } },
 } satisfies Record<string, Feel>;
 
 const STEP = 1 / 480;

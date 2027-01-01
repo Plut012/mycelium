@@ -5,9 +5,9 @@
 
   let { engine, powered, ...mount }: MachineProps<OscillatorEngine> = $props();
 
-  let frequency = $state(engine.getParameter<number>('frequency'));
-  let detune = $state(engine.getParameter<number>('detune'));
-  let waveform = $state(engine.getParameter<string>('waveform'));
+  const frequency = $derived(engine.getParameter<number>('frequency'));
+  const detune = $derived(engine.getParameter<number>('detune'));
+  const waveform = $derived(engine.getParameter<string>('waveform'));
 
   const waves = [
     { id: 'sine', name: 'Sine' },
@@ -30,10 +30,10 @@
 >
   <div class="face">
     <div class="scope"><Scope analyser={engine.getAnalyserNode()} label="The wave it's making" {powered} /></div>
-    <PushKeys options={waves} value={waveform} label="Waveform" columns={4} onChange={(w) => { waveform = w; engine.setParameter('waveform', w); }} />
+    <PushKeys options={waves} value={waveform} label="Waveform" columns={4} onChange={(w) => engine.setParameter('waveform', w)} />
     <div class="dials">
-      <Dial value={frequency} min={20} max={20000} taper="log" label="Pitch" unit=" Hz" size={88} onChange={(v) => { frequency = v; engine.setParameter('frequency', v); }} />
-      <Dial value={detune} min={-100} max={100} label="Detune" unit=" ct" size={58} metal="steel" onChange={(v) => { detune = v; engine.setParameter('detune', v); }} />
+      <Dial value={frequency} min={20} max={20000} taper="log" label="Pitch" unit=" Hz" size={88} onChange={(v) => engine.setParameter('frequency', v)} />
+      <Dial value={detune} min={-100} max={100} label="Detune" unit=" ct" size={58} metal="steel" onChange={(v) => engine.setParameter('detune', v)} />
     </div>
   </div>
 </Plate>

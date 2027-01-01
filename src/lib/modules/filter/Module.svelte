@@ -5,9 +5,9 @@
 
   let { engine, powered, ...mount }: MachineProps<FilterEngine> = $props();
 
-  let frequency = $state(engine.getParameter<number>('frequency'));
-  let Q = $state(engine.getParameter<number>('Q'));
-  let type = $state(engine.getParameter<string>('type'));
+  const frequency = $derived(engine.getParameter<number>('frequency'));
+  const Q = $derived(engine.getParameter<number>('Q'));
+  const type = $derived(engine.getParameter<string>('type'));
 
   const types = [
     { id: 'lowpass', name: 'Low' },
@@ -66,10 +66,10 @@
         {/each}
       </Glass>
     </div>
-    <PushKeys options={types} value={type} label="What it lets through" columns={4} onChange={(t) => { type = t; engine.setParameter('type', t); }} />
+    <PushKeys options={types} value={type} label="What it lets through" columns={4} onChange={(t) => engine.setParameter('type', t)} />
     <div class="dials">
-      <Dial value={frequency} min={20} max={20000} taper="log" label="Cutoff" unit=" Hz" size={88} onChange={(v) => { frequency = v; engine.setParameter('frequency', v); }} />
-      <Dial value={Q} min={0.0001} max={30} label="Res" size={58} metal="steel" onChange={(v) => { Q = v; engine.setParameter('Q', v); }} />
+      <Dial value={frequency} min={20} max={20000} taper="log" label="Cutoff" unit=" Hz" size={88} onChange={(v) => engine.setParameter('frequency', v)} />
+      <Dial value={Q} min={0.0001} max={30} label="Res" size={58} metal="steel" onChange={(v) => engine.setParameter('Q', v)} />
     </div>
   </div>
 </Plate>

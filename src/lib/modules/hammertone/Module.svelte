@@ -5,12 +5,12 @@
 
   let { engine, powered, ...mount }: MachineProps<HammertoneEngine> = $props();
 
-  let time = $state(engine.getParameter<number>('time'));
-  let damp = $state(engine.getParameter<number>('damp'));
-  let level = $state(engine.getParameter<number>('level'));
-  let type = $state(engine.getParameter<string>('type'));
-  let tone = $state(engine.getParameter<number>('tone') > 0.5);
-  let engaged = $state(engine.getParameter<number>('engaged') > 0.5);
+  const time = $derived(engine.getParameter<number>('time'));
+  const damp = $derived(engine.getParameter<number>('damp'));
+  const level = $derived(engine.getParameter<number>('level'));
+  const type = $derived(engine.getParameter<string>('type'));
+  const tone = $derived(engine.getParameter<number>('tone') > 0.5);
+  const engaged = $derived(engine.getParameter<number>('engaged') > 0.5);
 
   const types = [
     { id: 'hall', name: 'Hall' },
@@ -31,20 +31,20 @@
 
 <Plate {manifest} {...mount} paint="#8fa79a" print="#17142b" shapes={facets}>
   <div class="face">
-    <Dial value={time} min={0} max={1} label="Time" size={62} onChange={(v) => { time = v; engine.setParameter('time', v); }} />
-    <Dial value={level} min={0} max={1} label="Level" size={62} metal="steel" onChange={(v) => { level = v; engine.setParameter('level', v); }} />
+    <Dial value={time} min={0} max={1} label="Time" size={62} onChange={(v) => engine.setParameter('time', v)} />
+    <Dial value={level} min={0} max={1} label="Level" size={62} metal="steel" onChange={(v) => engine.setParameter('level', v)} />
     <div class="lamp"><Lamp lit={powered && engaged} label="Engaged" /></div>
-    <PushKeys options={types} value={type} label="Kind of space" columns={1} onChange={(t) => { type = t; engine.setParameter('type', t); }} />
-    <Dial value={damp} min={0} max={1} label="Damp" size={46} onChange={(v) => { damp = v; engine.setParameter('damp', v); }} />
+    <PushKeys options={types} value={type} label="Kind of space" columns={1} onChange={(t) => engine.setParameter('type', t)} />
+    <Dial value={damp} min={0} max={1} label="Damp" size={46} onChange={(v) => engine.setParameter('damp', v)} />
   </div>
   {#snippet tread()}
     <div class="boot">
       <div class="tone">
         Dark
-        <BatSwitch on={tone} label="Dark tone" onChange={(on) => { tone = on; engine.setParameter('tone', on ? 1 : 0); }} />
+        <BatSwitch on={tone} label="Dark tone" onChange={(on) => engine.setParameter('tone', on ? 1 : 0)} />
         Open
       </div>
-      <Stomp on={engaged} label="Hammertone" size={86} onPress={() => { engaged = !engaged; engine.setParameter('engaged', engaged ? 1 : 0); }} />
+      <Stomp on={engaged} label="Hammertone" size={86} onPress={() => engine.setParameter('engaged', engaged ? 0 : 1)} />
     </div>
   {/snippet}
 </Plate>

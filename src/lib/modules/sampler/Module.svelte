@@ -6,10 +6,10 @@
 
   let { engine, powered, ...mount }: MachineProps<SamplerEngine> = $props();
 
-  let attack = $state(engine.getParameter<number>('attack'));
-  let release = $state(engine.getParameter<number>('release'));
-  let brightness = $state(engine.getParameter<number>('brightness'));
-  let volume = $state(engine.getParameter<number>('volume'));
+  const attack = $derived(engine.getParameter<number>('attack'));
+  const release = $derived(engine.getParameter<number>('release'));
+  const brightness = $derived(engine.getParameter<number>('brightness'));
+  const volume = $derived(engine.getParameter<number>('volume'));
 
   const tones = [
     { id: 'warm-pad', name: 'Pad' },
@@ -52,7 +52,8 @@
     watch();
   }
   $effect(() => {
-    watch(); // a save may still be loading its instrument
+    void [engine.getParameter('instrument'), engine.getParameter('tone')]; // an undo may have changed them
+    watch(); // and a save may still be loading its instrument
     return () => clearInterval(timer);
   });
 
@@ -78,10 +79,10 @@
     </div>
     <PushKeys options={keys} value={pressed} label="Sound" onChange={choose} />
     <div class="dials">
-      <Dial value={attack} min={0.001} max={1} label="Attack" unit=" s" size={60} onChange={(v) => { attack = v; engine.setParameter('attack', v); }} />
-      <Dial value={release} min={0.01} max={3} label="Release" unit=" s" size={60} onChange={(v) => { release = v; engine.setParameter('release', v); }} />
-      <Dial value={brightness} min={0} max={1} label="Bright" size={60} onChange={(v) => { brightness = v; engine.setParameter('brightness', v); }} />
-      <Dial value={volume} min={0} max={1} label="Volume" size={60} metal="steel" onChange={(v) => { volume = v; engine.setParameter('volume', v); }} />
+      <Dial value={attack} min={0.001} max={1} label="Attack" unit=" s" size={60} onChange={(v) => engine.setParameter('attack', v)} />
+      <Dial value={release} min={0.01} max={3} label="Release" unit=" s" size={60} onChange={(v) => engine.setParameter('release', v)} />
+      <Dial value={brightness} min={0} max={1} label="Bright" size={60} onChange={(v) => engine.setParameter('brightness', v)} />
+      <Dial value={volume} min={0} max={1} label="Volume" size={60} metal="steel" onChange={(v) => engine.setParameter('volume', v)} />
     </div>
   </div>
 </Plate>

@@ -4,6 +4,7 @@ export const hexKeyboardManifest: ModuleManifest = {
   id: 'hex-keyboard',
   name: 'Hex Keys',
   category: 'source',
+  drawer: 'play',
   description: 'Isomorphic hexagonal keyboard — Harmonic Table layout. Every chord is the same shape.',
   gridWidth: 12,
   gridHeight: 5,

@@ -7,12 +7,12 @@
 
   let { engine, powered, wake, ...mount }: MachineProps<DuetEngine> = $props();
 
-  let scale = $state(SCALE_NAMES.indexOf(engine.getParameter<string>('scale')));
-  let root = $state(engine.getParameter<number>('root'));
-  let octave = $state(engine.getParameter<number>('octave'));
-  let intonation = $state(engine.getParameter<number>('intonation'));
-  let vibrato = $state(engine.getParameter<number>('vibrato'));
-  let level = $state(engine.getParameter<number>('level'));
+  const scale = $derived(SCALE_NAMES.indexOf(engine.getParameter<string>('scale')));
+  const root = $derived(engine.getParameter<number>('root'));
+  const octave = $derived(engine.getParameter<number>('octave'));
+  const intonation = $derived(engine.getParameter<number>('intonation'));
+  const vibrato = $derived(engine.getParameter<number>('vibrato'));
+  const level = $derived(engine.getParameter<number>('level'));
 
   /** Short enough to print around the knob. */
   const SCALE_PRINT = ['Chrom', 'Hijaz', 'Bayati', 'Rast', 'Phr dom', 'Phryg', 'H min'];
@@ -376,13 +376,13 @@
     </div>
     <div class="dials">
       <div class="scale">
-        <Dial value={scale} min={0} max={SCALE_NAMES.length - 1} step={1} format={(v) => SCALE_NAMES[v]} print={(v) => SCALE_PRINT[v]} label="Scale" size={64} onChange={(v) => { scale = v; engine.setParameter('scale', SCALE_NAMES[v]); }} />
+        <Dial value={scale} min={0} max={SCALE_NAMES.length - 1} step={1} format={(v) => SCALE_NAMES[v]} print={(v) => SCALE_PRINT[v]} label="Scale" size={64} onChange={(v) => engine.setParameter('scale', SCALE_NAMES[v])} />
       </div>
-      <Dial value={root} min={0} max={11} step={1} format={(v) => NOTE_NAMES[v]} print={(v) => (NOTE_NAMES[v].length > 1 ? '' : NOTE_NAMES[v])} label="Root" size={64} onChange={(v) => { root = v; engine.setParameter('root', v); }} />
-      <Dial value={octave} min={2} max={5} step={1} label="Octave" size={64} onChange={(v) => { octave = v; engine.setParameter('octave', v); }} />
-      <Dial value={intonation} min={0} max={1} label="Tune" size={64} onChange={(v) => { intonation = v; engine.setParameter('intonation', v); }} />
-      <Dial value={vibrato} min={0} max={1} label="Vibrato" size={64} onChange={(v) => { vibrato = v; engine.setParameter('vibrato', v); }} />
-      <Dial value={level} min={0} max={1} label="Level" size={64} metal="steel" onChange={(v) => { level = v; engine.setParameter('level', v); }} />
+      <Dial value={root} min={0} max={11} step={1} format={(v) => NOTE_NAMES[v]} print={(v) => (NOTE_NAMES[v].length > 1 ? '' : NOTE_NAMES[v])} label="Root" size={64} onChange={(v) => engine.setParameter('root', v)} />
+      <Dial value={octave} min={2} max={5} step={1} label="Octave" size={64} onChange={(v) => engine.setParameter('octave', v)} />
+      <Dial value={intonation} min={0} max={1} label="Tune" size={64} onChange={(v) => engine.setParameter('intonation', v)} />
+      <Dial value={vibrato} min={0} max={1} label="Vibrato" size={64} onChange={(v) => engine.setParameter('vibrato', v)} />
+      <Dial value={level} min={0} max={1} label="Level" size={64} metal="steel" onChange={(v) => engine.setParameter('level', v)} />
     </div>
   </div>
 </Plate>

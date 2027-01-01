@@ -6,7 +6,7 @@
 
   let { engine, powered, ...mount }: MachineProps<AudioInputEngine> = $props();
 
-  let gain = $state(engine.getParameter<number>('gain'));
+  const gain = $derived(engine.getParameter<number>('gain'));
   let mic = $state<Mic>('asking');
   onMount(() => engine.onMic((now) => { mic = now; }));
 
@@ -30,7 +30,7 @@
   {/snippet}
   <div class="face">
     <Needle analyser={engine.getAnalyserNode()} label="Coming in" {powered} />
-    <Dial value={gain} min={0} max={4} label="Gain" size={78} onChange={(v) => { gain = v; engine.setParameter('gain', v); }} />
+    <Dial value={gain} min={0} max={4} label="Gain" size={78} onChange={(v) => engine.setParameter('gain', v)} />
   </div>
 </Plate>
 

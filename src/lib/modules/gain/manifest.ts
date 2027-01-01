@@ -4,6 +4,7 @@ export const gainManifest: ModuleManifest = {
   id: 'gain',
   name: 'Gain',
   category: 'utility',
+  drawer: 'shape',
   description: 'Amplifier / attenuator — controls signal level.',
   inputs: [
     { id: 'audio_in', name: 'In', type: 'audio', direction: 'input' },

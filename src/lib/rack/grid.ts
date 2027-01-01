@@ -3,9 +3,6 @@
 /** Pixels per cell at 100% zoom. */
 export const CELL = 72;
 
-/** New modules fill rows this wide, or as wide as what is already there. */
-const ROW_CELLS = 24;
-
 /** Cells left empty between modules that nobody has placed by hand. */
 export const GAP = 1;
 
@@ -21,14 +18,28 @@ export function isFree(at: Cell, size: Size, others: Placed[], exceptId?: string
     at.y < p.y + s.h && at.y + size.h > p.y);
 }
 
-/** The first place that fits with a gap around it, reading left to right and then down. */
-export function findGap(size: Size, others: Placed[]): Cell {
-  const grow = (s: Size) => ({ w: s.w + GAP, h: s.h + GAP });
-  const width = Math.max(ROW_CELLS, ...others.map((m) => m.position.x + m.size.w));
-  const padded = others.map((m) => ({ ...m, size: grow(m.size) }));
-  for (let y = 0; ; y++) { // ends below the lowest module at the latest
-    for (let x = 0; x <= width - size.w; x++) {
-      if (isFree({ x, y }, grow(size), padded)) return { x, y };
+/**
+ * The free place nearest to where something is wanted, so there is always one.
+ * `gap` keeps that many cells clear around it.
+ */
+export function nearestFree(wanted: Cell, size: Size, others: Placed[], { exceptId, gap = 0 }: { exceptId?: string; gap?: number } = {}): Cell {
+  const grown = { w: size.w + 2 * gap, h: size.h + 2 * gap };
+  const near = { x: Math.round(wanted.x), y: Math.round(wanted.y) };
+  let best = near;
+  let bestDistance = Infinity;
+  // Look at squares that grow around it, until none further out could be nearer
+  for (let r = 0; r - 1 <= bestDistance; r++) {
+    for (let y = near.y - r; y <= near.y + r; y++) {
+      const edge = Math.abs(y - near.y) === r;
+      for (let x = near.x - r; x <= near.x + r; x += edge ? 1 : 2 * r || 1) {
+        // Beside rather than above or below, when it's as near
+        const distance = Math.hypot(x - wanted.x, (y - wanted.y) * 1.001);
+        if (distance < bestDistance && isFree({ x: x - gap, y: y - gap }, grown, others, exceptId)) {
+          best = { x, y };
+          bestDistance = distance;
+        }
+      }
     }
   }
+  return best;
 }

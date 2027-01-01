@@ -1,63 +1,55 @@
 /**
- * Rack store — the single source of truth for UI state.
+ * Rack store: the single source of truth for what is on the wall.
  *
- * Wraps the Rack class from the engine layer and exposes reactive state
- * via Svelte 5 runes. The Rack handles audio graph management; this store
- * handles UI reactivity, and what saving, opening and starting anew mean.
+ * Wraps the Rack class from the engine layer and exposes reactive state via
+ * Svelte 5 runes. Every change goes through here, and is told to whoever asked
+ * with `onRackChange`: undo and autosave both live on that.
  */
 
 import { get } from 'svelte/store';
 import { newId } from '$lib/engine/id.js';
 import { arrange } from '$lib/engine/layout.js';
 import { Rack } from '$lib/engine/Rack.js';
+import type { ParamValue } from '$lib/engine/Parameter.js';
+import type { ModuleInstance, Connection, Patch, PortRef, RackState } from '$lib/engine/Rack.js';
 import { archivedModules, joinAcross } from '$lib/modules/archived.js';
 import { moduleRegistry } from '$lib/modules/registry.js';
-import { notice } from '$lib/rack/notice.svelte.js';
-import { getAllSaves, getSave, putSave, removeSave } from '$lib/rack/storage.js';
+import type { Cell } from '$lib/rack/grid.js';
 import { activeTheme, rememberTheme, setTheme } from '$lib/store/theme.js';
 import type { Starter } from '$lib/starters/types.js';
-import type { ModuleInstance, Connection, PortRef, RackState } from '$lib/engine/Rack.js';
 
 // ── Audio context ─────────────────────────────────────────────────────────────
 
 let audioContext: AudioContext | null = null;
 let rack: Rack | null = null;
 
-function initAudio(): void {
-  if (audioContext) {
-    if (audioContext.state === 'suspended') {
-      audioContext.resume();
-    }
-    return;
-  }
+function initAudio(): Rack {
+  if (rack) return rack;
   const context = new AudioContext();
   audioContext = context;
   context.onstatechange = () => { rackState.audio = context.state; };
   rackState.audio = context.state;
-  rack = new Rack(audioContext);
-  rack.theme = rackState.themeId; // a theme picked before audio started
-  rack.name = rackState.name;
-  rackState.id = rack.id;
+  rack = new Rack(context);
+  rack.onParameter = (moduleId, name, value) => tell({ kind: 'turned', moduleId, name, value });
+  return rack;
 }
 
 /** The mains switch: every machine on the wall, on or off. */
 export async function switchMains(on: boolean): Promise<void> {
-  if (on) initAudio();
-  else if (audioContext?.state === 'running') await audioContext.suspend();
+  if (on) {
+    initAudio();
+    if (audioContext!.state === 'suspended') await audioContext!.resume();
+  } else await audioContext?.suspend();
 }
 
 // ── Reactive state ────────────────────────────────────────────────────────────
-
-const UNTITLED = 'Untitled Rack';
 
 // Svelte 5 doesn't allow exporting reassigned $state. Use an object wrapper.
 const rackState = $state({
   audio: 'uninitialized' as AudioContextState | 'uninitialized',
   modules: [] as ModuleInstance[],
   connections: [] as Connection[],
-  id: '',
-  name: UNTITLED,
-  themeId: get(activeTheme).id,
+  name: 'Wall',
 });
 
 // Export readonly accessors
@@ -70,108 +62,138 @@ export const modules = {
 export const connections = {
   get value() { return rackState.connections; }
 };
-/** Identifies the open rack. A save with this id is the one Save overwrites. */
-export const rackId = {
-  get value() { return rackState.id; }
-};
 export const rackName = {
   get value() { return rackState.name; }
 };
+
+// ── Telling others ────────────────────────────────────────────────────────────
+
+export type RackChange =
+  /** Someone turned a control. */
+  | { kind: 'turned'; moduleId: string; name: string; value: ParamValue }
+  /** Something was added, removed, moved or plugged. */
+  | { kind: 'changed' }
+  /** `bringBack` put an earlier patch back. */
+  | { kind: 'restored' }
+  /** The wall's name or its board. */
+  | { kind: 'labelled' }
+  /** Another wall took this one's place. */
+  | { kind: 'opened' };
+
+const listeners = new Set<(change: RackChange) => void>();
+
+/** Be told after every change. Returns what stops it. */
+export function onRackChange(listener: (change: RackChange) => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+let quiet = false;
+function tell(change: RackChange): void {
+  if (!quiet) for (const listener of listeners) listener(change);
+}
+
+let depth = 0;
+let changed = false;
+
+/** Several changes that count as one, for whoever is told and for undo. */
+export function together<T>(act: () => T): T {
+  depth++;
+  try {
+    return act();
+  } finally {
+    if (--depth === 0 && changed) {
+      changed = false;
+      tell({ kind: 'changed' });
+    }
+  }
+}
 
 function syncFromRack(): void {
   if (!rack) return;
   rackState.modules = [...rack.modules.values()];
   rackState.connections = [...rack.connections];
-  rackState.id = rack.id;
-  rackState.name = rack.name;
-  rackState.themeId = rack.theme;
 }
 
-// ── Module management ─────────────────────────────────────────────────────────
+/** Make a change to the rack, and tell of it. */
+function change<T>(act: (rack: Rack) => T): T {
+  return together(() => {
+    const result = act(initAudio());
+    syncFromRack();
+    changed = true;
+    return result;
+  });
+}
 
-export function addModule(typeId: string, position: { x: number; y: number }): ModuleInstance | null {
-  if (!rack) {
-    initAudio();
-  }
-  if (!rack) return null;
+// ── Modules ───────────────────────────────────────────────────────────────────
 
+export function addModule(typeId: string, position: Cell): ModuleInstance | null {
   const entry = moduleRegistry.get(typeId);
-  if (!entry) {
-    console.warn(`Unknown module type: "${typeId}"`);
-    return null;
-  }
-
-  const engine = entry.createEngine();
-  const instance = rack.addModule(engine, entry.manifest, position);
-  syncFromRack();
-  return instance;
+  if (!entry) return null;
+  if (!rack) void switchMains(true); // the first machine on a bare wall is switched on
+  return change((rack) => rack.addModule(entry.createEngine(), entry.manifest, position));
 }
 
 export function removeModule(id: string): void {
-  if (!rack) return;
-  rack.removeModule(id);
-  syncFromRack();
+  if (rack?.modules.has(id)) change((rack) => rack.removeModule(id));
 }
 
-export function updateModulePosition(id: string, position: { x: number; y: number }): void {
-  if (!rack) return;
-  const instance = rack.modules.get(id);
-  if (!instance) return;
-  instance.position = { ...position };
-  // Its cables come off their pegs, and hang from where it is now
-  for (const c of rack.connections) if (c.from.moduleId === id || c.to.moduleId === id) delete c.pegs;
-  rackState.modules = [...rack.modules.values()];
-  rackState.connections = [...rack.connections];
+export function updateModulePosition(id: string, position: Cell): void {
+  const instance = rack?.modules.get(id);
+  if (!instance || (instance.position.x === position.x && instance.position.y === position.y)) return;
+  change((rack) => {
+    instance.position = { ...position };
+    // Its cables come off their pegs, and hang from where it is now
+    for (const c of rack.connections) if (c.from.moduleId === id || c.to.moduleId === id) delete c.pegs;
+  });
 }
 
 /** Move every module so signal reads left to right, and dress the cables. */
 export function arrangeRack(): void {
-  if (!rack) return;
-  const { modules, connections } = rack;
+  if (rack?.modules.size) change(tidyUp);
+}
+
+function tidyUp({ modules, connections }: Rack): void {
   const typeOf = ({ moduleId, portId }: PortRef) => {
     const { inputs, outputs } = modules.get(moduleId)!.manifest;
     return [...inputs, ...outputs].find((p) => p.id === portId)?.type;
   };
   const { places, pegs } = arrange(
     [...modules.values()].map(({ id, size, manifest }) => ({ id, size, category: manifest.category })),
-    connections.map((cable) => {
-      const { from, to } = cable;
-      return {
+    connections.map((cable) => ({
       cable,
-      from: from.moduleId,
-      to: to.moduleId,
+      from: cable.from.moduleId,
+      to: cable.to.moduleId,
       // Sound plugged into a control input is modulation too
-      kind: typeOf(to) === 'control' ? 'control' as const : typeOf(from) ?? 'audio' as const,
-      };
-    }),
+      kind: typeOf(cable.to) === 'control' ? 'control' as const : typeOf(cable.from) ?? 'audio' as const,
+    })),
   );
   for (const [id, position] of places) modules.get(id)!.position = position;
   for (const c of connections) delete c.pegs;
   for (const [{ cable }, over] of pegs) cable.pegs = over;
-  syncFromRack();
 }
 
-// ── Connection management ─────────────────────────────────────────────────────
+// ── Cables ────────────────────────────────────────────────────────────────────
 
-export function connectPorts(from: PortRef, to: PortRef): Connection | null {
-  if (!rack) return null;
-  try {
-    const conn = rack.connect(from, to);
-    syncFromRack();
-    return conn;
-  } catch (e) {
-    console.warn('Connection failed:', e);
-    return null;
-  }
+/** Plug a cable in. `canConnect` in rack/joining.ts says whether it should be. */
+export function connectPorts(from: PortRef, to: PortRef, as: Partial<Pick<Connection, 'id' | 'colour'>> = {}): Connection {
+  return change((rack) => rack.connect(from, to, as));
 }
 
 export function disconnectPorts(connectionId: string): void {
-  if (!rack) return;
-  rack.disconnect(connectionId);
-  syncFromRack();
+  if (rack?.connections.some((c) => c.id === connectionId)) change((rack) => rack.disconnect(connectionId));
 }
 
-// ── Derived helpers ───────────────────────────────────────────────────────────
+/**
+ * A plug in someone's hand carries no signal. The cable is still part of the
+ * patch until they let go of it somewhere, so nothing is told of this.
+ */
+export function holdCable(connectionId: string, held: boolean): void {
+  rack?.hold(connectionId, held);
+}
+
+/** The colour the next new cable gets. */
+export const nextColour = () => rack?.nextColour() ?? 0;
 
 /** A module's ports that have a cable in them, and the colour of the newest. */
 export function getPlugs(moduleId: string): Map<string, number> {
@@ -183,147 +205,88 @@ export function getPlugs(moduleId: string): Map<string, number> {
   return plugs;
 }
 
-// ── Persistence ───────────────────────────────────────────────────────────────
+// ── The whole patch ───────────────────────────────────────────────────────────
 
-/** What a save would hold, apart from its name, id and theme. */
-function contents({ modules, connections }: RackState): string {
-  return JSON.stringify([modules, connections]);
+/** A copy of what is on the wall, as undo keeps it. */
+export function patchNow(): Patch {
+  return rack?.serialize() ?? { modules: [], connections: [] };
 }
 
-/** Contents when the rack was last saved or opened. */
-let kept: string | null = null;
-
-/** Whether the rack holds anything that opening another would lose. */
-export function hasUnsavedChanges(): boolean {
-  if (!rack || rack.modules.size === 0) return false;
-  return contents(rack.serialize()) !== kept;
+/** Put an earlier patch back. What is the same in both isn't touched. */
+export function bringBack(patch: Patch): void {
+  become(patch);
+  tell({ kind: 'restored' });
 }
 
-/** Save under a name, over this rack's earlier save if there is one. */
-export async function saveRack(name: string, asNew = false): Promise<void> {
-  if (!rack) initAudio();
-  if (!rack) return;
-  const state: RackState = { ...rack.serialize(), name, savedAt: Date.now() };
-  if (asNew) state.id = newId();
-  await putSave(state);
-  rack.id = state.id;
-  rack.name = name;
-  kept = contents(state);
-  syncFromRack();
-}
-
-export async function deleteSave(id: string): Promise<void> {
-  await removeSave(id);
-}
-
-/** Every save, newest first. Older ones have no date, so theirs is 0. */
-export async function listSaves(): Promise<{ id: string; name: string; savedAt: number }[]> {
-  const all = await getAllSaves();
-  return all
-    .map(({ id, name, savedAt = 0 }) => ({ id, name, savedAt }))
-    .sort((a, b) => b.savedAt - a.savedAt);
-}
-
-/** Start an empty rack. Its new id keeps it from overwriting an earlier save. */
-export function newRack(): void {
-  kept = null;
-  rackState.name = UNTITLED;
-  if (!rack) return;
-  clear(rack);
-  rack.id = newId();
-  rack.name = UNTITLED;
-  syncFromRack();
-}
-
-function clear(target: Rack): void {
-  notice.dismiss(); // it was about the old rack
-  for (const id of [...target.modules.keys()]) target.removeModule(id);
-}
-
-/** Replace the current rack with a saved or shared one. */
-function restore(state: RackState): void {
-  if (!audioContext) initAudio();
-  if (!rack) return;
-
-  clear(rack);
-  const gone = state.modules.filter((m) => !moduleRegistry.has(m.type)).map((m) => m.type);
-  // Saving over the original would lose the parts that can't be opened
-  rack.id = gone.length ? newId() : state.id;
-  rack.name = state.name;
-  rack.theme = setTheme(state.theme);
-
-  for (const saved of state.modules) {
-    const entry = moduleRegistry.get(saved.type);
-    if (!entry) continue;
-    const engine = entry.createEngine();
-    rack.addModule(engine, entry.manifest, saved.position, saved.id);
-    for (const [paramId, value] of Object.entries(saved.parameters)) {
-      engine.setParameter(paramId, value);
-    }
-  }
-
-  for (const saved of joinAcross(state)) {
-    try {
-      rack.connect(saved.from, saved.to, saved.colour, saved.pegs);
-    } catch (e) {
-      console.warn('Could not restore connection:', saved, e);
-    }
-  }
-
-  // Modules had other sizes before version 4, so those positions could overlap now
-  if (state.version === 4) syncFromRack();
-  else arrangeRack();
-  kept = contents(rack.serialize());
-
-  if (gone.length) {
-    const names = [...new Set(gone)].map((type) => archivedModules[type]?.name ?? type).join(', ');
-    notice.say({
-      text: `“${state.name}” uses modules that are no longer here: ${names}. The rest is open. Saving makes a copy and leaves the original alone.`,
-      stays: true,
+function become(patch: Patch): void {
+  quiet = true;
+  try {
+    initAudio().become(patch, (type) => {
+      const entry = moduleRegistry.get(type);
+      return entry && { engine: entry.createEngine(), manifest: entry.manifest };
     });
+  } finally {
+    quiet = false;
+    syncFromRack();
   }
 }
 
-/** Replace the current rack with a starter, ready to play. */
-export function loadStarter(starter: Starter): void {
-  initAudio();
+/** Everything a save or a link holds. */
+export function rackNow(id: string): RackState {
+  return { version: 4, id, name: rackState.name, theme: get(activeTheme).id, ...patchNow() };
+}
+
+/** An empty wall. */
+export function clearRack(name: string): void {
+  if (rack?.modules.size) become({ modules: [], connections: [] });
+  rackState.name = name;
+  tell({ kind: 'opened' });
+}
+
+/**
+ * Open a saved or shared rack in place of this one. Returns the names of modules
+ * it used that are no longer here; the rest opens without them.
+ */
+export function openRack(state: RackState): string[] {
+  become({ modules: [], connections: [] }); // machines with the same ids start afresh too
+  const gone = state.modules.filter((m) => !moduleRegistry.has(m.type)).map((m) => archivedModules[m.type]?.name ?? m.type);
+  become({ modules: state.modules, connections: joinAcross(state) });
+  // Modules had other sizes before version 4, so those positions could overlap now
+  if (state.version !== 4) {
+    tidyUp(rack!);
+    syncFromRack();
+  }
+  rackState.name = state.name;
+  setTheme(state.theme);
+  tell({ kind: 'opened' });
+  return [...new Set(gone)];
+}
+
+/** A starter as a rack to open. With no version it is arranged as it opens. */
+export function rackOf(starter: Starter): RackState {
   const ids = new Map(starter.modules.map((m) => [m.key ?? m.type, newId()]));
   const port = (end: { key: string; port: string }) => ({ moduleId: ids.get(end.key)!, portId: end.port });
-  // With no version it is arranged as it opens, like any rack without positions
-  restore({
+  return {
     id: newId(),
     name: starter.name,
-    theme: rackState.themeId,
+    theme: get(activeTheme).id,
     modules: starter.modules.map(({ type, key = type, params = {} }) => ({
       id: ids.get(key)!, type, position: { x: 0, y: 0 }, size: { w: 0, h: 0 }, parameters: params,
     })),
     connections: starter.connections.map(({ from, to }) => ({ id: newId(), from: port(from), to: port(to) })),
-  });
+  };
 }
 
-export async function loadRack(id: string): Promise<void> {
-  const state = await getSave(id);
-  if (!state) throw new Error(`No saved rack with id "${id}"`);
-  restore(state);
-}
+// ── Name and board ────────────────────────────────────────────────────────────
 
-export async function getRackURL(): Promise<string> {
-  if (!rack) return '';
-  return rack.toURL();
-}
-
-export async function loadFromURL(hash: string): Promise<void> {
-  try {
-    // A link is a copy. With its own id it can't overwrite the save it came from.
-    restore({ ...(await Rack.fromURLHash(hash)), id: newId() });
-  } catch (e) {
-    console.warn('Failed to load rack from URL:', e);
-  }
+export function renameRack(name: string): void {
+  if (name === rackState.name) return;
+  rackState.name = name;
+  tell({ kind: 'labelled' });
 }
 
 export function setRackTheme(themeId: string): void {
   setTheme(themeId);
   rememberTheme(themeId);
-  rackState.themeId = themeId;
-  if (rack) rack.theme = themeId;
+  tell({ kind: 'labelled' });
 }

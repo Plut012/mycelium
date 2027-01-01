@@ -28,7 +28,6 @@
     powered={audioState.value === 'running'}
     wake={() => void switchMains(true)}
     {plugs}
-    onPortConnect={() => {}}
   />
 </div>
 

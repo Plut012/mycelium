@@ -4,6 +4,7 @@ export const audioInputManifest: ModuleManifest = {
   id: 'audio-input',
   name: 'Audio In',
   category: 'source',
+  drawer: 'voices',
   description: 'Microphone / line input from the browser.',
   inputs: [],
   outputs: [

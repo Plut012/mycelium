@@ -8,9 +8,9 @@
   const VOICES: TinVoiceName[] = ['sine-pad', 'kalimba', 'flute', 'saw', 'bell'];
   const NAMES = ['Pad', 'Kalimba', 'Flute', 'Saw', 'Bell'];
 
-  let voice = $state(VOICES.indexOf(engine.getParameter<TinVoiceName>('voice')));
-  let sub = $state(engine.getParameter<number>('sub') > 0.5);
-  let level = $state(engine.getParameter<number>('level'));
+  const voice = $derived(VOICES.indexOf(engine.getParameter<TinVoiceName>('voice')));
+  const sub = $derived(engine.getParameter<number>('sub') > 0.5);
+  const level = $derived(engine.getParameter<number>('level'));
 </script>
 
 <Plate
@@ -28,14 +28,14 @@
   <div class="face">
     <div class="meter"><Needle analyser={engine.getAnalyserNode()} label="Level out" {powered} /></div>
     <div class="sub">
-      <div><Lamp lit={powered && sub} label="Sub" colour="amber" /><BatSwitch on={sub} label="Sub octave" onChange={(on) => { sub = on; engine.setParameter('sub', on ? 1 : 0); }} /></div>
+      <div><Lamp lit={powered && sub} label="Sub" colour="amber" /><BatSwitch on={sub} label="Sub octave" onChange={(on) => engine.setParameter('sub', on ? 1 : 0)} /></div>
       Sub
     </div>
     <div class="dials">
       <div class="voice">
-        <Dial value={voice} min={0} max={VOICES.length - 1} step={1} format={(v) => NAMES[v]} label="Voice" size={86} onChange={(v) => { voice = v; engine.setParameter('voice', VOICES[v]); }} />
+        <Dial value={voice} min={0} max={VOICES.length - 1} step={1} format={(v) => NAMES[v]} label="Voice" size={86} onChange={(v) => engine.setParameter('voice', VOICES[v])} />
       </div>
-      <Dial value={level} min={0} max={1} label="Level" size={74} metal="steel" onChange={(v) => { level = v; engine.setParameter('level', v); }} />
+      <Dial value={level} min={0} max={1} label="Level" size={74} metal="steel" onChange={(v) => engine.setParameter('level', v)} />
     </div>
   </div>
 </Plate>

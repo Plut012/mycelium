@@ -5,9 +5,9 @@
 
   let { engine, powered, ...mount }: MachineProps<LFOEngine> = $props();
 
-  let rate = $state(engine.getParameter<number>('rate'));
-  let depth = $state(engine.getParameter<number>('depth'));
-  let waveform = $state(engine.getParameter<string>('waveform'));
+  const rate = $derived(engine.getParameter<number>('rate'));
+  const depth = $derived(engine.getParameter<number>('depth'));
+  const waveform = $derived(engine.getParameter<string>('waveform'));
 
   const waves = [
     { id: 'sine', name: 'Sine' },
@@ -30,9 +30,9 @@
 >
   <div class="face">
     <Needle analyser={engine.getAnalyserNode()} label="Swing" shows="swing" {powered} />
-    <PushKeys options={waves} value={waveform} label="Waveform" onChange={(w) => { waveform = w; engine.setParameter('waveform', w); }} />
-    <Dial value={rate} min={0.01} max={20} taper="log" label="Rate" unit=" Hz" size={82} onChange={(v) => { rate = v; engine.setParameter('rate', v); }} />
-    <Dial value={depth} min={0} max={1} label="Depth" size={66} onChange={(v) => { depth = v; engine.setParameter('depth', v); }} />
+    <PushKeys options={waves} value={waveform} label="Waveform" onChange={(w) => engine.setParameter('waveform', w)} />
+    <Dial value={rate} min={0.01} max={20} taper="log" label="Rate" unit=" Hz" size={82} onChange={(v) => engine.setParameter('rate', v)} />
+    <Dial value={depth} min={0} max={1} label="Depth" size={66} onChange={(v) => engine.setParameter('depth', v)} />
   </div>
 </Plate>
 

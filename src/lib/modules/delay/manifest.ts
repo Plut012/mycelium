@@ -4,6 +4,7 @@ export const delayManifest: ModuleManifest = {
   id: 'delay',
   name: 'Delay',
   category: 'effect',
+  drawer: 'space',
   description: 'Tape-style delay with feedback.',
   inputs: [
     { id: 'audio_in', name: 'In', type: 'audio', direction: 'input' },

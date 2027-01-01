@@ -8,8 +8,8 @@
 
   let { engine, powered, wake, ...mount }: MachineProps<QwertyHexEngine> = $props();
 
-  let octave = $state(engine.getParameter<number>('octave'));
-  let velocity = $state(engine.getParameter<number>('velocity'));
+  const octave = $derived(engine.getParameter<number>('octave'));
+  const velocity = $derived(engine.getParameter<number>('velocity'));
 
   const places = QWERTY_HEX_LAYOUT.map(({ q, r, label }) => ({ q, r, key: label }));
   const hexes = $derived(hexesAt(places, octave));
@@ -41,8 +41,8 @@
   {#snippet foot()}<div class="chord"><Readout {powered} label="Chord">{chord}</Readout></div>{/snippet}
   <div class="face">
     <div class="dials">
-      <Dial value={octave} min={1} max={7} step={1} label="Octave" size={58} onChange={(v) => { octave = v; engine.setParameter('octave', v); }} />
-      <Dial value={velocity} min={0} max={1} label="Velocity" size={58} metal="steel" onChange={(v) => { velocity = v; engine.setParameter('velocity', v); }} />
+      <Dial value={octave} min={1} max={7} step={1} label="Octave" size={58} onChange={(v) => engine.setParameter('octave', v)} />
+      <Dial value={velocity} min={0} max={1} label="Velocity" size={58} metal="steel" onChange={(v) => engine.setParameter('velocity', v)} />
     </div>
     <HexField {hexes} {playing} label="Hexagon keys" onNoteOn={(n) => engine.noteOn(n)} onNoteOff={(n) => engine.noteOff(n)} />
   </div>

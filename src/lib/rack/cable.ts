@@ -1,4 +1,6 @@
-/** The shape of a hanging cable, and finding the one nearest a point. */
+/** The shape of a hanging cable, how it swings and falls, and finding the one nearest a point. */
+
+import { FEEL, Spring } from './motion.js';
 
 /** Rack coordinates: pixels from the rack's top left corner at 100% zoom. */
 export interface Point {
@@ -11,6 +13,8 @@ export interface Span {
   to: Point;
   /** Pegs it lies over on the way, in order. */
   over?: Point[];
+  /** How far its belly has swung from where it hangs at rest. */
+  swing?: Point;
 }
 
 /** How far a cable hangs, as a share of its length. */
@@ -39,8 +43,14 @@ const along = (from: Point, to: Point, sag: number) =>
   Array.from({ length: SEGMENTS + 1 }, (_, i) => pointAlong(from, to, sag, i / SEGMENTS));
 
 /** Longer cables hang lower. Over pegs, each stretch hangs by how far across it goes. */
-export function cablePoints({ from, to, over = [] }: Span): Point[] {
-  if (!over.length) return along(from, to, Math.min(MAX_SAG, DROOP * Math.hypot(to.x - from.x, to.y - from.y)));
+export function cablePoints({ from, to, over = [], swing }: Span): Point[] {
+  if (!over.length) {
+    const rest = along(from, to, Math.min(MAX_SAG, DROOP * Math.hypot(to.x - from.x, to.y - from.y)));
+    return swing ? rest.map((p, i) => {
+      const loose = 4 * (i / SEGMENTS) * (1 - i / SEGMENTS);
+      return { x: p.x + swing.x * loose, y: p.y + swing.y * loose };
+    }) : rest;
+  }
   const holds = [from, ...over, to];
   return holds.slice(1).flatMap((end, i) => {
     const start = holds[i];
@@ -56,11 +66,6 @@ export function cablePoints({ from, to, over = [] }: Span): Point[] {
       y: (1 - t) ** 2 * before.y + 2 * t * (1 - t) * end.y + t * t * after.y,
     }))];
   });
-}
-
-export function cableMiddle(span: Span): Point {
-  const points = cablePoints(span);
-  return points[points.length >> 1];
 }
 
 function distanceToSegment(p: Point, a: Point, b: Point): number {
@@ -100,6 +105,74 @@ export function nearestCable(
     }
   }
   return best;
+}
+
+/** A plug comes out if the cable is held this close to it, as a share of its length or in pixels. */
+const NEAR_PLUG = 0.3;
+const PLUG_REACH = 150;
+
+/** What a hand on a cable has hold of: the plug at one end, or the slack between them. */
+export function partAt(span: Span, at: Point): 'from' | 'to' | 'middle' {
+  const points = cablePoints(span);
+  let length = 0;
+  let nearest = { distance: Infinity, along: 0 };
+  for (let i = 1; i < points.length; i++) {
+    const [a, b] = [points[i - 1], points[i]];
+    length += Math.hypot(b.x - a.x, b.y - a.y);
+    const distance = distanceToSegment(at, a, b);
+    if (distance < nearest.distance) nearest = { distance, along: length };
+  }
+  const near = Math.min(NEAR_PLUG * length, PLUG_REACH);
+  if (nearest.along <= near) return 'from';
+  return length - nearest.along <= near ? 'to' : 'middle';
+}
+
+/** The slack of a cable, which lags behind its ends and swings after them. */
+export class Slack {
+  private x = new Spring(0, FEEL.cable);
+  private y = new Spring(0, FEEL.cable);
+  private ends: Point | null = null;
+
+  /** Its ends are here now. Returns whether that set it swinging. */
+  follow({ from, to }: Span): boolean {
+    const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+    const last = this.ends;
+    this.ends = middle;
+    if (!last) return false;
+    const room = 40 + 0.3 * Math.hypot(to.x - from.x, to.y - from.y);
+    this.x.position = Math.max(-room, Math.min(room, this.x.position + last.x - middle.x));
+    this.y.position = Math.max(-room, Math.min(room, this.y.position + last.y - middle.y));
+    return !this.still;
+  }
+  step(seconds: number): void {
+    this.x.step(seconds);
+    this.y.step(seconds);
+  }
+  /** Put the belly here, as a hand that lets go of it does. */
+  pluck(by: Point): void {
+    this.x.position = by.x;
+    this.y.position = by.y;
+  }
+  rest(): void {
+    this.x.place(0);
+    this.y.place(0);
+  }
+  get swing(): Point { return { x: this.x.position, y: this.y.position }; }
+  get still(): boolean { return [this.x, this.y].every((s) => Math.abs(s.position) < 0.3 && Math.abs(s.velocity) < 4); }
+}
+
+/** How long a dropped cable is worth drawing, in seconds. */
+export const FALL = 0.75;
+
+/** A cable some seconds after both its plugs came out: it drops, one end a little ahead. */
+export function fallen({ from, to, over, swing }: Span, seconds: number): Span {
+  const drop = 1900 * seconds * seconds;
+  const pull = (to.x - from.x) * 0.12 * Math.min(1, seconds / 0.3);
+  return {
+    from: { x: from.x + pull, y: from.y + drop * 1.12 },
+    to: { x: to.x - pull, y: to.y + drop * 0.88 },
+    swing: { x: swing?.x ?? 0, y: (swing?.y ?? 0) - Math.min(90, drop * 0.12) + (over ? 30 : 0) },
+  };
 }
 
 /** A rectangle on the wall. */

@@ -1,40 +1,61 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { view } from '$lib/rack/view.svelte.js';
-  import { loadFromURL } from '$lib/store/rack.svelte.js';
+  import { walls } from '$lib/rack/walls.svelte.js';
+  import { switchMains } from '$lib/store/rack.svelte.js';
   import { activeTheme } from '$lib/store/theme.js';
   import { applyTheme } from '$lib/themes/index.js';
+  import Drawers from '$lib/ui/Drawers.svelte';
+  import FitTray from '$lib/ui/FitTray.svelte';
+  import Hand from '$lib/ui/Hand.svelte';
   import Header from '$lib/ui/Header.svelte';
-  import ModuleBrowser from '$lib/ui/ModuleBrowser.svelte';
   import NoticeBar from '$lib/ui/NoticeBar.svelte';
   import PatchHint from '$lib/ui/PatchHint.svelte';
   import RackCanvas from '$lib/ui/RackCanvas.svelte';
-  import SavesDialog from '$lib/ui/SavesDialog.svelte';
-  import { narrow, touchFirst } from '$lib/ui/device.js';
+  import { rightClicks } from '$lib/ui/gestures.js';
 
   let workspace: HTMLElement | undefined = $state();
-  let showCables = $state(true);
-  // On a phone the list would cover the rack, so it waits to be asked for
-  let browserOpen = $state(!touchFirst.current && !narrow.current);
 
   $effect(() => {
     if (workspace) applyTheme($activeTheme, workspace);
   });
 
-  // A share link carries a whole rack after the #
+  /** A share link carries a whole rack after the #. Once open it's a wall like any other. */
+  function takeLink(): string {
+    const { hash } = location;
+    if (hash.length > 1) history.replaceState(history.state, '', location.pathname + location.search);
+    return hash;
+  }
+
   onMount(() => {
-    if (location.hash.length > 1) loadFromURL(location.hash).then(view.open);
+    let stop: (() => void) | undefined;
+    let gone = false;
+    walls.start(takeLink()).then((end) => {
+      if (gone) return end();
+      stop = end;
+      void switchMains(false); // nothing sounds until someone asks for it
+    });
+    return () => { gone = true; stop?.(); };
   });
 </script>
 
+<svelte:window
+  onpagehide={() => walls.flush()}
+  onhashchange={() => { const link = takeLink(); if (link.length > 1) void walls.openLink(link); }}
+  onbeforeunload={(e) => { walls.flush(); if (walls.atRisk) e.preventDefault(); }}
+/>
+<svelte:document onvisibilitychange={() => { if (document.hidden) walls.flush(); }} />
+
 <div class="workspace" bind:this={workspace}>
-  <Header bind:showCables bind:browserOpen />
-  <main class="main">
-    {#if browserOpen}<ModuleBrowser />{/if}
-    <RackCanvas {showCables} />
+  <Header />
+  <main class="main" use:rightClicks>
+    <div class="board">
+      <RackCanvas />
+      <PatchHint />
+    </div>
+    <Drawers />
+    <FitTray />
+    <Hand />
   </main>
-  <PatchHint />
-  <SavesDialog />
   <NoticeBar />
 </div>
 
@@ -50,10 +71,8 @@
     height: 100dvh;
     overflow: hidden;
     color: var(--paper);
-    font: 500 15px 'Jost Variable', 'Futura', sans-serif;
+    font: 500 16px 'Jost Variable', 'Futura', sans-serif;
   }
-  .main { display: flex; flex: 1; min-height: 0; overflow: hidden; }
-  @media (max-width: 640px) {
-    .main { flex-direction: column-reverse; } /* the module list goes underneath */
-  }
+  .main { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  .board { position: relative; display: flex; flex: 1; min-height: 0; }
 </style>

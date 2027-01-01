@@ -5,11 +5,11 @@
 
   let { engine, powered, ...mount }: MachineProps<EuclidEngine> = $props();
 
-  let tempo = $state(engine.getParameter<number>('tempo'));
-  let steps = $state(engine.getParameter<number>('steps'));
-  let fills = $state(engine.getParameter<number>('fills'));
-  let rotate = $state(engine.getParameter<number>('rotate'));
-  let running = $state(engine.getParameter<number>('running') > 0.5);
+  const tempo = $derived(engine.getParameter<number>('tempo'));
+  const steps = $derived(engine.getParameter<number>('steps'));
+  const fills = $derived(engine.getParameter<number>('fills'));
+  const rotate = $derived(engine.getParameter<number>('rotate'));
+  const running = $derived(engine.getParameter<number>('running') > 0.5);
 
   // A clock face with a hole for every step. Each hit has a brass pin in it, and a
   // thread runs round the pins. The hand is where the pattern has got to.
@@ -60,7 +60,7 @@
 >
   {#snippet foot()}
     <div class="run">
-      <BatSwitch on={running} label="Run" onChange={(on) => { running = on; engine.setParameter('running', on ? 1 : 0); }} />
+      <BatSwitch on={running} label="Run" onChange={(on) => engine.setParameter('running', on ? 1 : 0)} />
       <Lamp lit={powered && running} label="Running" colour="green" />
       Run
     </div>
@@ -97,13 +97,13 @@
       </svg>
     </div>
     <div class="side">
-      <Dial value={tempo} min={40} max={240} label="Tempo" format={(v) => `${Math.round(v)} bpm`} print={String} size={82} onChange={(v) => { tempo = Math.round(v); engine.setParameter('tempo', tempo); }} />
+      <Dial value={tempo} min={40} max={240} label="Tempo" format={(v) => `${Math.round(v)} bpm`} print={String} size={82} onChange={(v) => engine.setParameter('tempo', Math.round(v))} />
       <Readout {powered} label="Pattern">{Math.min(fills, steps)} in {steps}</Readout>
     </div>
     <div class="dials">
-      <Dial value={steps} min={1} max={16} step={1} label="Steps" print={some(1, 4, 8, 12, 16)} size={56} onChange={(v) => { steps = v; engine.setParameter('steps', v); }} />
-      <Dial value={fills} min={0} max={16} step={1} label="Fills" print={some(0, 4, 8, 12, 16)} size={56} onChange={(v) => { fills = v; engine.setParameter('fills', v); }} />
-      <Dial value={rotate} min={0} max={15} step={1} label="Rotate" print={some(0, 5, 10, 15)} size={56} metal="steel" onChange={(v) => { rotate = v; engine.setParameter('rotate', v); }} />
+      <Dial value={steps} min={1} max={16} step={1} label="Steps" print={some(1, 4, 8, 12, 16)} size={56} onChange={(v) => engine.setParameter('steps', v)} />
+      <Dial value={fills} min={0} max={16} step={1} label="Fills" print={some(0, 4, 8, 12, 16)} size={56} onChange={(v) => engine.setParameter('fills', v)} />
+      <Dial value={rotate} min={0} max={15} step={1} label="Rotate" print={some(0, 5, 10, 15)} size={56} metal="steel" onChange={(v) => engine.setParameter('rotate', v)} />
     </div>
   </div>
 </Plate>

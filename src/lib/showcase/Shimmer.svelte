@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { loadStarter, modules, switchMains } from '$lib/store/rack.svelte.js';
+  import { modules, openRack, rackOf, switchMains } from '$lib/store/rack.svelte.js';
   import type { DuetEngine } from '$lib/modules/duet/engine.js';
   import type { Span } from '$lib/rack/cable.js';
   import PatchCable from '$lib/ui/PatchCable.svelte';
@@ -8,7 +8,7 @@
   import Stand from './Stand.svelte';
 
   // A real patch: the two machines you see, and an Output that only listens
-  loadStarter({
+  openRack(rackOf({
     id: 'shimmer', name: 'Shimmer', description: '',
     modules: [
       { type: 'duet', params: { root: 2, octave: 3, level: 0.8 } },
@@ -19,7 +19,7 @@
       { from: { key: 'duet', port: 'audio_out' }, to: { key: 'halo', port: 'audio_in' } },
       { from: { key: 'halo', port: 'audio_out' }, to: { key: 'output', port: 'audio_in' } },
     ],
-  });
+  }));
   void switchMains(false); // it waits for someone to switch it on
   const duet = modules.value.find((m) => m.type === 'duet')!;
   const halo = modules.value.find((m) => m.type === 'halo')!;

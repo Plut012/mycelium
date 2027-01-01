@@ -5,14 +5,15 @@
 
   let { engine, powered, ...mount }: MachineProps<RustBucketEngine> = $props();
 
-  let volume = $state(engine.getParameter<number>('volume'));
+  const volume = $derived(engine.getParameter<number>('volume'));
 
   // Three stages in the order the sound goes through them, each with its own switch
-  const stages = $state([
-    { id: 'boost', name: 'Boost', lamp: 'amber' as const, on: engine.getParameter<number>('boost') > 0.5 },
-    { id: 'fuzz', name: 'Fuzz', lamp: 'red' as const, on: engine.getParameter<number>('fuzz') > 0.5 },
-    { id: 'octave', name: 'Octave', lamp: 'green' as const, on: engine.getParameter<number>('octave') > 0.5 },
-  ]);
+  const stages = [
+    { id: 'boost', name: 'Boost', lamp: 'amber' as const },
+    { id: 'fuzz', name: 'Fuzz', lamp: 'red' as const },
+    { id: 'octave', name: 'Octave', lamp: 'green' as const },
+  ];
+  const isOn = (id: string) => engine.getParameter<number>(id) > 0.5;
 </script>
 
 <Plate
@@ -29,15 +30,15 @@
   ]}
 >
   <div class="face">
-    <Dial value={volume} min={0} max={1} label="Volume" size={102} onChange={(v) => { volume = v; engine.setParameter('volume', v); }} />
+    <Dial value={volume} min={0} max={1} label="Volume" size={102} onChange={(v) => engine.setParameter('volume', v)} />
   </div>
   {#snippet tread()}
     <div class="boots">
       {#each stages as stage, i}
         {#if i}<i></i>{/if}
         <div>
-          <Lamp lit={powered && stage.on} label={stage.name} colour={stage.lamp} />
-          <Stomp on={stage.on} label={stage.name} size={70} onPress={() => { stage.on = !stage.on; engine.setParameter(stage.id, stage.on ? 1 : 0); }} />
+          <Lamp lit={powered && isOn(stage.id)} label={stage.name} colour={stage.lamp} />
+          <Stomp on={isOn(stage.id)} label={stage.name} size={70} onPress={() => engine.setParameter(stage.id, isOn(stage.id) ? 0 : 1)} />
           {stage.name}
         </div>
       {/each}

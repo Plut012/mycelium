@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { saves } from '$lib/rack/saves.svelte.js';
+  import { walls } from '$lib/rack/walls.svelte.js';
   import { startersFor } from '$lib/starters/index.js';
   import { touchFirst } from './device.js';
 </script>
@@ -8,14 +8,14 @@
 <div class="starters">
   <h2>Play something</h2>
   {#each startersFor(touchFirst.current) as starter (starter.id)}
-    <button onclick={() => saves.openStarter(starter)}>
+    <button onclick={() => walls.openStarter(starter)}>
       <span class="name">{starter.name}</span>
       <span class="description">{starter.description}</span>
     </button>
   {/each}
   <p>
-    Or open Modules to build your own.
-    {#if touchFirst.current}Hold a machine to lift it. Tap it twice to come closer.{/if}
+    Or pull out a drawer and hang a machine.
+    {#if touchFirst.current}Hold one to lift it. Tap it twice to come closer.{/if}
   </p>
 </div>
 

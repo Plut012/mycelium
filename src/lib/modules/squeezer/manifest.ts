@@ -4,6 +4,7 @@ export const squeezerManifest: ModuleManifest = {
   id: 'squeezer',
   name: 'Squeezer',
   category: 'effect',
+  drawer: 'shape',
   description: 'Ross/Dyna-style two-knob compressor — sustain and evenness at the front of the chain. Fills fuzz gates, feeds octaves.',
   gridWidth: 4,
   gridHeight: 6,

@@ -5,10 +5,10 @@
 
   let { engine, powered, ...mount }: MachineProps<ReverbEngine> = $props();
 
-  let size = $state(engine.getParameter<string>('size'));
-  let decay = $state(engine.getParameter<number>('decay'));
-  let mix = $state(engine.getParameter<number>('mix'));
-  let damping = $state(engine.getParameter<number>('damping'));
+  const size = $derived(engine.getParameter<string>('size'));
+  const decay = $derived(engine.getParameter<number>('decay'));
+  const mix = $derived(engine.getParameter<number>('mix'));
+  const damping = $derived(engine.getParameter<number>('damping'));
 
   const sizes = [
     { id: 'small', name: 'Small' },
@@ -35,12 +35,12 @@
   <div class="face">
     <div class="top">
       <Needle analyser={engine.getAnalyserNode()} label="Level out" {powered} />
-      <PushKeys options={sizes} value={size} label="Room size" onChange={(s) => { size = s; engine.setParameter('size', s); }} />
+      <PushKeys options={sizes} value={size} label="Room size" onChange={(s) => engine.setParameter('size', s)} />
     </div>
     <div class="dials">
-      <Dial value={decay} min={0.1} max={6} label="Decay" unit=" s" size={78} onChange={(v) => { decay = v; engine.setParameter('decay', v); }} />
-      <Dial value={mix} min={0} max={1} label="Mix" size={58} onChange={(v) => { mix = v; engine.setParameter('mix', v); }} />
-      <Dial value={damping} min={0} max={1} label="Damp" size={58} metal="steel" onChange={(v) => { damping = v; engine.setParameter('damping', v); }} />
+      <Dial value={decay} min={0.1} max={6} label="Decay" unit=" s" size={78} onChange={(v) => engine.setParameter('decay', v)} />
+      <Dial value={mix} min={0} max={1} label="Mix" size={58} onChange={(v) => engine.setParameter('mix', v)} />
+      <Dial value={damping} min={0} max={1} label="Damp" size={58} metal="steel" onChange={(v) => engine.setParameter('damping', v)} />
     </div>
   </div>
 </Plate>

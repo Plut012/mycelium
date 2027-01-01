@@ -1,8 +1,8 @@
 /** How the wall is seen: zoom and pan, and the gestures that change them. No looks. */
 
-import { patching } from './patching.svelte.js';
 import { connections, modules } from '$lib/store/rack.svelte.js';
 import type { Point } from './cable.js';
+import { drawers } from './drawers.svelte.js';
 import { CELL, type Placed } from './grid.js';
 
 /** Normally the furthest out you can zoom. A patch too big for that gets more. */
@@ -35,8 +35,10 @@ let y = $state(MARGIN);
 let gliding = $state(false);
 /** True while everything is in view because someone asked for that. */
 let overview = $state(false);
-/** The machine last seen close up. */
-let lastLook = $state<string | null>(null);
+/** What was in view before that, to come back to. `on` is the machine, if it was one. */
+let before = $state.raw<{ zoom: number; x: number; y: number; on: string | null } | null>(null);
+/** The machine seen close up. */
+let looking: string | null = null;
 let viewport = $state({ width: 0, height: 0 });
 let minZoom = MIN_ZOOM;
 
@@ -51,6 +53,7 @@ const distance = ([a, b]: Finger[]) => Math.hypot(a.x - b.x, a.y - b.y);
 function zoomTo(next: number, at: Point): void {
   arrive();
   overview = false;
+  looking = null;
   next = Math.max(minZoom, Math.min(MAX_ZOOM, next));
   x = at.x - (at.x - x) * (next / zoom);
   y = at.y - (at.y - y) * (next / zoom);
@@ -78,8 +81,11 @@ function around(placed: Placed[]): Box {
   };
 }
 
-const zoomToFit = (box: Box) =>
-  Math.min(1, viewport.width / (box.right - box.left), viewport.height / (box.bottom - box.top));
+/** How much of the height an open drawer leaves. */
+const room = () => viewport.height - (drawers.open ? drawers.reach : 0);
+
+const zoomToFit = (box: Box, height = viewport.height) =>
+  Math.min(1, viewport.width / (box.right - box.left), height / (box.bottom - box.top));
 
 /** The box that holds every module and peg in use, with room for the cables beneath the lowest. */
 function wall(): Box {
@@ -98,7 +104,7 @@ function centre(box: Box, at: number): void {
   const height = (box.bottom - box.top) * at;
   zoom = at;
   x = Math.max(0, (viewport.width - width) / 2) - box.left * at;
-  y = Math.max(0, (viewport.height - height) / 2) - box.top * at;
+  y = Math.max(0, (room() - height) / 2) - box.top * at;
 }
 
 const ready = () => modules.value.length > 0 && viewport.width > 0 && viewport.height > 0;
@@ -112,9 +118,15 @@ export const view = {
   /** True while the view travels by itself, so it can be drawn as one movement. */
   get gliding() { return gliding; },
 
+  get height() { return viewport.height; },
+  /** The middle of what can be seen, in viewport pixels. */
+  get middle(): Point { return { x: viewport.width / 2, y: room() / 2 }; },
+  toRack: (at: Point): Point => ({ x: (at.x - x) / zoom, y: (at.y - y) / zoom }),
+  fromRack: (at: Point): Point => ({ x: at.x * zoom + x, y: at.y * zoom + y }),
+
   get overview() { return overview; },
-  /** The machine to go back to from the whole wall. */
-  get lastLook() { return modules.value.find((m) => m.id === lastLook) ?? null; },
+  /** The machine that `wholeWall` would go back to, if it was one. */
+  get cameFrom() { return modules.value.find((m) => m.id === before?.on) ?? null; },
   /** Whether this is a phone, and the whole wall is too small to play on it. */
   get cramped() {
     return ready() && Math.min(viewport.width, viewport.height) < PHONE && zoomToFit(wall()) < PLAYABLE;
@@ -126,7 +138,7 @@ export const view = {
   reset(): void {
     arrive();
     overview = false;
-    lastLook = null;
+    looking = before = null;
     zoom = 1;
     x = y = MARGIN;
   },
@@ -140,10 +152,22 @@ export const view = {
   showAll(): void {
     if (!ready()) return view.reset();
     const box = wall();
-    const at = zoomToFit(box);
+    const at = zoomToFit(box, room());
     minZoom = Math.min(MIN_ZOOM, at);
+    if (!overview) before = { zoom, x, y, on: looking };
     centre(box, at);
     overview = true;
+    looking = null;
+    glide();
+  },
+
+  /** Show everything, or if it already does, go back. `at` is where to come closer if there's nothing to go back to. */
+  wholeWall(at: Point = view.middle): void {
+    if (!overview || !ready()) return view.showAll();
+    const back = before;
+    if (view.cameFrom) return view.lookAt(view.cameFrom.id);
+    zoomTo(back?.zoom ?? 1, at);
+    if (back) ({ x, y } = back);
     glide();
   },
 
@@ -152,12 +176,12 @@ export const view = {
     const module = modules.value.find((m) => m.id === moduleId);
     if (!module || !ready()) return;
     const box = around([module]);
-    const fit = zoomToFit(box);
+    const fit = zoomToFit(box, room());
     centre(box, fit < PLAYABLE ? CLOSE : fit);
     // On a tall screen keep it near the top, so the machines below it show too
     y = Math.min(y, MARGIN - box.top * zoom);
     overview = false;
-    lastLook = moduleId;
+    looking = moduleId;
     glide();
   },
 
@@ -166,13 +190,15 @@ export const view = {
    * instrument, which is the first source that nothing else plays.
    */
   open(): void {
-    lastLook = null;
+    looking = null;
     view.showAll();
+    before = null;
+    arrive(); // it opens there, rather than travelling
     if (!view.cramped) return;
     const instrument = modules.value.find(({ manifest: m }) => m.category === 'source' && !m.inputs.length);
     if (!instrument) return;
     view.lookAt(instrument.id);
-    arrive(); // it opens there, rather than travelling
+    arrive();
   },
 
   /** Slide just far enough to bring a module into view. */
@@ -180,12 +206,21 @@ export const view = {
     const module = modules.value.find((m) => m.id === moduleId);
     if (!module || !ready()) return;
     const box = around([module]);
-    if (zoomToFit(box) < zoom) return view.lookAt(moduleId);
+    if (zoomToFit(box, room()) < zoom) return view.lookAt(moduleId);
     const nudge = (from: number, low: number, high: number, size: number) =>
       Math.max(-low * zoom, Math.min(size - high * zoom, from));
-    x = nudge(x, box.left, box.right, viewport.width);
-    y = nudge(y, box.top, box.bottom, viewport.height);
+    const to = { x: nudge(x, box.left, box.right, viewport.width), y: nudge(y, box.top, box.bottom, room()) };
+    if (to.x === x && to.y === y) return;
+    view.slide({ x: to.x - x, y: to.y - y });
     glide();
+  },
+
+  /** Move what is in view by some pixels. */
+  slide(by: Point): void {
+    arrive();
+    overview = false;
+    x += by.x;
+    y += by.y;
   },
 
   wheel(deltaY: number, at: Point): void {
@@ -204,9 +239,9 @@ export const view = {
     } else if (fingers.length === 1) {
       pinch = null;
       const at = Date.now();
-      if (at - lastTap.at < DOUBLE_TAP && lastTap.on === on && !patching.selected) {
+      if (at - lastTap.at < DOUBLE_TAP && lastTap.on === on) {
         if (on) view.lookAt(on);
-        else view.showAll();
+        else view.wholeWall(fingers[0]);
         lastTap = { at: 0, on: null };
       } else {
         lastTap = { at, on };
@@ -227,10 +262,8 @@ export const view = {
       const dx = fingers[0].x - pan.finger.x;
       const dy = fingers[0].y - pan.finger.y;
       if (!dx && !dy) return;
-      arrive();
       lastTap.at = 0; // a slide isn't half of a double tap
-      x = pan.from.x + dx;
-      y = pan.from.y + dy;
+      view.slide({ x: pan.from.x + dx - x, y: pan.from.y + dy - y });
     }
   },
 
@@ -240,6 +273,20 @@ export const view = {
     if (fingers.length === 0) pan = null;
   },
 };
+
+/** How close to the edge a hand makes the wall slide along, in pixels, and how fast, in pixels a second. */
+const EDGE = 44;
+const EDGE_SPEED = 620;
+
+/** How fast the wall should slide while a hand holds something near its edge, to reach what's beyond. */
+export function edgePull(at: Point): Point {
+  const along = (p: number, size: number) => {
+    if (p < EDGE) return Math.min(1, (EDGE - p) / EDGE);
+    return p > size - EDGE ? -Math.min(1, (p - size + EDGE) / EDGE) : 0;
+  };
+  // Below the wall are the drawers, and a hand there is after those
+  return at.y > viewport.height ? { x: 0, y: 0 } : { x: EDGE_SPEED * along(at.x, viewport.width), y: EDGE_SPEED * along(at.y, viewport.height) };
+}
 
 function middleOf([a, b]: Finger[]): Point {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };

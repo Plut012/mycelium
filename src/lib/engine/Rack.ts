@@ -32,6 +32,9 @@ export interface Connection {
   pegs?: Cell[];
 }
 
+/** What's on a wall: everything undo brings back. */
+export type Patch = Pick<RackState, "modules" | "connections">;
+
 /** How many colours cables come in. A theme gives each one, as `--cable-0` and on. */
 export const CABLE_COLOURS = 4;
 
@@ -45,6 +48,8 @@ export interface RackState {
   name: string;
   /** When it was saved, in ms since 1970. Absent on older saves and in links. */
   savedAt?: number;
+  /** An instrument nobody has changed yet. It isn't kept once another wall is opened. */
+  untouched?: boolean;
   modules: {
     id: string;
     type: string;
@@ -62,39 +67,10 @@ export interface RackState {
   theme: string;
 }
 
-// ── Compression helpers ───────────────────────────────────────────────────
-
-async function compress(data: string): Promise<string> {
-  const bytes = new TextEncoder().encode(data);
-  const cs = new CompressionStream("gzip");
-  const writer = cs.writable.getWriter();
-  writer.write(bytes);
-  writer.close();
-  const compressed = await new Response(cs.readable).arrayBuffer();
-  // base64url encode
-  return btoa(String.fromCharCode(...new Uint8Array(compressed)))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
-}
-
-async function decompress(encoded: string): Promise<string> {
-  // base64url decode
-  const b64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
-  const binary = atob(b64);
-  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-  const ds = new DecompressionStream("gzip");
-  const writer = ds.writable.getWriter();
-  writer.write(bytes);
-  writer.close();
-  const decompressed = await new Response(ds.readable).arrayBuffer();
-  return new TextDecoder().decode(decompressed);
-}
-
 // ── Rack ──────────────────────────────────────────────────────────────────
 
 /**
- * The Rack owns the AudioContext and manages the full module graph.
+ * The Rack manages the full module graph.
  *
  * It keeps two parallel structures in sync:
  *   - modules / connections  — UI/serialization state
@@ -106,17 +82,12 @@ export class Rack {
   modules = new Map<string, ModuleInstance>();
   connections: Connection[] = [];
 
-  /** Stable rack identity: saving with the same id overwrites */
-  id: string;
-  name: string;
-  theme: string;
-
   constructor(audioContext?: AudioContext) {
     this.audioContext = audioContext ?? new AudioContext();
-    this.id = newId();
-    this.name = "Untitled Rack";
-    this.theme = "navy";
   }
+
+  /** Told whenever a control on any module is turned. */
+  onParameter: ((moduleId: string, name: string, value: ParamValue) => void) | null = null;
 
   // ── Module management ───────────────────────────────────────────────────
 
@@ -127,12 +98,15 @@ export class Rack {
   addModule(
     engine: ModuleEngine,
     manifest: ModuleManifest,
-    position: { x: number; y: number },
-    id?: string
+    position: Cell,
+    id?: string,
+    parameters: Record<string, ParamValue> = {},
   ): ModuleInstance {
     const instanceId = id ?? newId();
     engine.initParameters(manifest.parameters);
     engine.create(this.audioContext);
+    for (const [name, value] of Object.entries(parameters)) engine.setParameter(name, value);
+    engine.onParameter = (name, value) => this.onParameter?.(instanceId, name, value);
 
     const instance: ModuleInstance = {
       id: instanceId,
@@ -168,7 +142,12 @@ export class Rack {
   /** Active spore listeners keyed by connection id, for cleanup on disconnect. */
   private sporeCleanup = new Map<string, () => void>();
 
-  connect(from: PortRef, to: PortRef, colour = this.nextColour(), pegs?: Cell[]): Connection {
+  /** Keeps an id, colour and pegs it is given, unless another cable has that id. */
+  connect(
+    from: PortRef,
+    to: PortRef,
+    { id, colour = this.nextColour(), pegs }: Partial<Pick<Connection, "id" | "colour" | "pegs">> = {},
+  ): Connection {
     const srcModule = this.modules.get(from.moduleId);
     const dstModule = this.modules.get(to.moduleId);
 
@@ -185,19 +164,25 @@ export class Rack {
     );
     if (existing) return existing;
 
-    // Determine if this is a spore connection
-    const srcPort = srcModule.manifest.outputs.find((p) => p.id === from.portId);
-    const isSpore = srcPort?.type === "spore";
-
     const connection: Connection = {
-      id: newId(),
-      from,
-      to,
+      id: id && !this.connections.some((c) => c.id === id) ? id : newId(),
+      from: { ...from },
+      to: { ...to },
       colour: Math.abs(Math.trunc(colour)) % CABLE_COLOURS || 0,
       ...(pegs && { pegs }),
     };
+    this.join(connection);
+    this.connections.push(connection);
+    return connection;
+  }
 
-    if (isSpore) {
+  /** Let signal through a cable. */
+  private join({ id, from, to }: Connection): void {
+    const srcModule = this.modules.get(from.moduleId)!;
+    const dstModule = this.modules.get(to.moduleId)!;
+    const srcPort = srcModule.manifest.outputs.find((p) => p.id === from.portId);
+
+    if (srcPort?.type === "spore") {
       // Spore connections: wire up callback from source to destination
       // The destination module receives spore data via its onSpore handler.
       // We forward the source's emitSpore to the destination's onSpore.
@@ -209,18 +194,15 @@ export class Rack {
         }
       };
       const unsub = srcModule.engine.onSpore(from.portId, listener);
-      this.sporeCleanup.set(connection.id, unsub);
+      this.sporeCleanup.set(id, unsub);
     } else {
       // Audio/control connections: wire through Web Audio API
       srcModule.engine.connect(dstModule.engine, from.portId, to.portId);
     }
-
-    this.connections.push(connection);
-    return connection;
   }
 
   /** The colour fewest cables have, so neighbours are easy to tell apart. */
-  private nextColour(): number {
+  nextColour(): number {
     const used = new Array<number>(CABLE_COLOURS).fill(0);
     for (const c of this.connections) used[c.colour]++;
     return used.indexOf(Math.min(...used));
@@ -229,14 +211,25 @@ export class Rack {
   disconnect(connectionId: string): void {
     const idx = this.connections.findIndex((c) => c.id === connectionId);
     if (idx === -1) return;
+    this.part(this.connections[idx]);
+    this.connections.splice(idx, 1);
+  }
 
-    const conn = this.connections[idx];
+  /** A cable whose plug is in someone's hand carries nothing, until it's put back. */
+  hold(connectionId: string, held: boolean): void {
+    const conn = this.connections.find((c) => c.id === connectionId);
+    if (!conn) return;
+    this.part(conn);
+    if (!held) this.join(conn);
+  }
 
+  /** Stop signal through a cable. */
+  private part(conn: Connection): void {
     // Clean up spore subscription if applicable
-    const cleanup = this.sporeCleanup.get(connectionId);
+    const cleanup = this.sporeCleanup.get(conn.id);
     if (cleanup) {
       cleanup();
-      this.sporeCleanup.delete(connectionId);
+      this.sporeCleanup.delete(conn.id);
       // The note-off can't arrive any more
       this.modules.get(conn.to.moduleId)?.engine.releaseInput(conn.to.portId);
     } else {
@@ -247,53 +240,75 @@ export class Rack {
         srcModule.engine.disconnect(dstModule.engine, conn.from.portId, conn.to.portId);
       }
     }
+  }
 
-    this.connections.splice(idx, 1);
+  // ── Becoming another patch ──────────────────────────────────────────────
+
+  /**
+   * Change only what differs, so whatever stays keeps sounding. Modules are
+   * matched by id, and `make` builds those that are missing; if it can't, that
+   * module is left out.
+   */
+  become(
+    { modules, connections }: Patch,
+    make: (type: string) => { engine: ModuleEngine; manifest: ModuleManifest } | undefined,
+  ): void {
+    const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+    const cables = new Map(connections.map((c) => [c.id, c]));
+    for (const c of [...this.connections]) {
+      const next = cables.get(c.id);
+      if (!next || !same([c.from, c.to], [next.from, next.to])) this.disconnect(c.id);
+    }
+    const types = new Map(modules.map((m) => [m.id, m.type]));
+    for (const { id, type } of [...this.modules.values()]) {
+      if (types.get(id) !== type) this.removeModule(id);
+    }
+
+    for (const { id, type, position, parameters } of modules) {
+      const there = this.modules.get(id);
+      if (there) {
+        if (!same(there.position, position)) there.position = { ...position };
+        for (const [name, value] of Object.entries(parameters)) {
+          if (there.engine.getParameter(name) !== value) there.engine.setParameter(name, value);
+        }
+      } else {
+        const made = make(type);
+        if (made) this.addModule(made.engine, made.manifest, { ...position }, id, parameters);
+      }
+    }
+    for (const { id, from, to, colour, pegs } of connections) {
+      const there = this.connections.find((c) => c.id === id);
+      if (!there) {
+        try {
+          this.connect(from, to, { id, colour, pegs });
+        } catch (e) {
+          console.warn("Could not restore connection:", from, to, e);
+        }
+      } else if (!same(there.pegs, pegs)) {
+        // A new object, so whatever draws it can tell
+        const { pegs: _, ...rest } = there;
+        this.connections[this.connections.indexOf(there)] = { ...rest, ...(pegs && { pegs }) };
+      }
+    }
+
+    // The newest cable in a jack is the last in the list, so order matters
+    const place = new Map([...modules, ...connections].map(({ id }, i) => [id, i]));
+    const inOrder = (a: { id: string }, b: { id: string }) => (place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity) || 0;
+    this.modules = new Map([...this.modules.values()].sort(inOrder).map((m) => [m.id, m]));
+    this.connections.sort(inOrder);
   }
 
   // ── Serialization ───────────────────────────────────────────────────────
 
-  serialize(): RackState {
-    const modules: RackState["modules"] = [];
-
-    for (const instance of this.modules.values()) {
-      modules.push({
-        id: instance.id,
-        type: instance.type,
-        position: { ...instance.position },
-        size: { ...instance.size },
-        parameters: instance.engine.getParameters(),
-      });
-    }
-
+  /** A copy of everything on the wall. */
+  serialize(): Patch {
     return {
-      version: 4,
-      id: this.id,
-      name: this.name,
-      modules,
-      connections: this.connections.map((c) => ({
-        id: c.id,
-        from: { ...c.from },
-        to: { ...c.to },
-        colour: c.colour,
-        ...(c.pegs && { pegs: c.pegs.map((p) => ({ ...p })) }),
+      modules: [...this.modules.values()].map(({ id, type, position, size, engine }) => ({
+        id, type, position: { ...position }, size: { ...size }, parameters: engine.getParameters(),
       })),
-      theme: this.theme,
+      connections: this.connections.map(({ id, from, to, colour, pegs }) => ({
+        id, from: { ...from }, to: { ...to }, colour, ...(pegs && { pegs: pegs.map((p) => ({ ...p })) }),
+      })),
     };
-  }
-
-  // ── URL sharing ─────────────────────────────────────────────────────────
-
-  async toURL(): Promise<string> {
-    const state = this.serialize();
-    const json = JSON.stringify(state);
-    const hash = await compress(json);
-    return `#${hash}`;
-  }
-
-  static async fromURLHash(hash: string): Promise<RackState> {
-    const encoded = hash.startsWith("#") ? hash.slice(1) : hash;
-    const json = await decompress(encoded);
-    return JSON.parse(json) as RackState;
   }
 }

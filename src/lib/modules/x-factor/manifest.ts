@@ -4,6 +4,7 @@ export const xFactorManifest: ModuleManifest = {
   id: 'x-factor',
   name: 'X-Factor',
   category: 'effect',
+  drawer: 'dirt',
   description:
     'The Tin\'s personality knob — one control from pristine digital to broken 1970s tape. Saturation, wow/flutter, hiss, rolloff; drift output for Tin Voice.',
   gridWidth: 6,

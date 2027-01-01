@@ -4,6 +4,7 @@ export const outputManifest: ModuleManifest = {
   id: 'output',
   name: 'Output',
   category: 'output',
+  drawer: 'listen',
   description: 'Master audio output — connects to speakers.',
   inputs: [
     { id: 'audio_in', name: 'In', type: 'audio', direction: 'input' },

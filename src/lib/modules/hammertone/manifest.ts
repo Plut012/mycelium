@@ -4,6 +4,7 @@ export const hammertoneManifest: ModuleManifest = {
   id: 'hammertone',
   name: 'Hammertone',
   category: 'effect',
+  drawer: 'space',
   description: 'Fender Hammertone-style digital reverb — Hall / Room / Plate, no trails. Dry passes at unity; Level is wet-only.',
   gridWidth: 4,
   gridHeight: 6,

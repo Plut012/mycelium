@@ -1,18 +1,15 @@
 <script lang="ts">
   import { CELL } from '$lib/rack/grid.js';
   import { moving } from '$lib/rack/moving.svelte.js';
+  import { patching } from '$lib/rack/patching.svelte.js';
   import { GLIDE, view } from '$lib/rack/view.svelte.js';
   import { modules } from '$lib/store/rack.svelte.js';
   import CableLayer from './CableLayer.svelte';
+  import Canvas from './Canvas.svelte';
   import RackModule from './RackModule.svelte';
   import StarterPicker from './StarterPicker.svelte';
-  import { viewGestures } from './gestures.js';
+  import { wallGestures } from './gestures.js';
 
-  type Props = { showCables?: boolean };
-
-  let { showCables = true }: Props = $props();
-
-  let wall: HTMLElement | undefined = $state();
   let canvas: HTMLElement | undefined = $state();
 
   const hole = $derived(CELL * view.zoom);
@@ -25,26 +22,19 @@
 <div
   class="wall"
   class:gliding={view.gliding}
+  class:on-cable={patching.under}
+  class:carrying={patching.held || moving.current}
   style:--glide="{GLIDE}ms"
   style:--hole="{hole}px"
   style:background-position="{view.x - hole / 2}px {view.y - hole / 2}px"
-  bind:this={wall}
-  use:viewGestures
+  use:wallGestures
 >
-  <div
-    class="rack-canvas"
-    bind:this={canvas}
-    style:transform="translate({view.x}px, {view.y}px) scale({view.zoom})"
-    style:--rack-zoom={view.zoom}
-    style:width="{CELL}px"
-    style:height="{CELL}px"
-  >
+  <Canvas bind:element={canvas}>
     <!-- The pegs it would land on -->
-    {#if moving.current}
-      {@const { at, size, valid } = moving.current}
+    {#if moving.current && !moving.current.away}
+      {@const { at, size } = moving.current}
       <div
         class="landing"
-        class:blocked={!valid}
         style:left="{at.x * CELL}px"
         style:top="{at.y * CELL}px"
         style:width="{size.w * CELL}px"
@@ -56,10 +46,10 @@
       <RackModule {instance} />
     {/each}
 
-    <CableLayer {wall} {canvas} visible={showCables} />
-  </div>
+    <CableLayer {canvas} />
+  </Canvas>
 
-  {#if modules.value.length === 0}
+  {#if modules.value.length === 0 && !moving.current}
     <StarterPicker />
   {/if}
 </div>
@@ -75,24 +65,14 @@
       var(--board-hole) 0 7%, var(--board-rim) 7.8% 9.8%, transparent 10.6%
     ) 0 0 / var(--hole) var(--hole) var(--board);
   }
-  .rack-canvas {
-    position: absolute;
-    top: 0;
-    left: 0;
-    transform-origin: 0 0;
-  }
   .gliding { transition: background-size var(--glide) ease-in-out, background-position var(--glide) ease-in-out; }
-  .gliding .rack-canvas { transition: transform var(--glide) ease-in-out; }
-  @media (prefers-reduced-motion: reduce) { .gliding, .gliding .rack-canvas { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .gliding { transition: none; } }
 
-  /* A full-screen play view fills the screen, not the zoomed canvas, even where
-     the browser has no real full screen */
-  .rack-canvas:has(:global([data-play-view])) { transform: none !important; }
+  .on-cable, .on-cable :global([data-drag-handle]) { cursor: grab; }
+  .carrying, .carrying :global(*) { cursor: grabbing !important; }
 
   .landing { position: absolute; z-index: 1; border-radius: 16px; background: rgb(var(--board-shadow) / 0.2); pointer-events: none; }
   .landing i { position: absolute; width: 20px; height: 20px; margin: -10px; border-radius: 50%; border: 4px solid var(--accent); }
   .landing i:nth-child(2n) { left: 100%; }
   .landing i:nth-child(n + 3) { top: 100%; }
-  .blocked { background: rgb(179 32 42 / 0.28); }
-  .blocked i { border-color: #ff4a35; }
 </style>

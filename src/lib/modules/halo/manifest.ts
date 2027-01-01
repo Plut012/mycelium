@@ -4,6 +4,7 @@ export const haloManifest: ModuleManifest = {
   id: 'halo',
   name: 'Halo',
   category: 'effect',
+  drawer: 'space',
   description:
     'The Tin\'s reverb — a lush algorithmic tail everything sustains into, with a Shimmer toggle that feeds the tail back an octave up.',
   gridWidth: 6,

@@ -4,6 +4,7 @@ export const bloomManifest: ModuleManifest = {
   id: 'bloom',
   name: 'Bloom',
   category: 'modulation',
+  drawer: 'movement',
   description:
     'The Tin\'s Time knob — one control from held drone through slow arpeggio to fast shimmering wash. How fast the instrument breathes.',
   gridWidth: 5,

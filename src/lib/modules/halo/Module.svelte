@@ -5,11 +5,11 @@
 
   let { engine, powered, ...mount }: MachineProps<HaloEngine> = $props();
 
-  let decay = $state(engine.getParameter<number>('decay'));
-  let mix = $state(engine.getParameter<number>('mix'));
-  let damping = $state(engine.getParameter<number>('damping'));
-  let shimmer = $state(engine.getParameter<number>('shimmer') > 0.5);
-  let amount = $state(engine.getParameter<number>('shimmer_amount'));
+  const decay = $derived(engine.getParameter<number>('decay'));
+  const mix = $derived(engine.getParameter<number>('mix'));
+  const damping = $derived(engine.getParameter<number>('damping'));
+  const shimmer = $derived(engine.getParameter<number>('shimmer') > 0.5);
+  const amount = $derived(engine.getParameter<number>('shimmer_amount'));
 </script>
 
 <Plate
@@ -33,15 +33,15 @@
     <div class="shimmer">
       <div class="switch">
         <Lamp lit={powered && shimmer} label="Shimmer" colour="green" />
-        <BatSwitch on={shimmer} label="Shimmer" onChange={(on) => { shimmer = on; engine.setParameter('shimmer', on ? 1 : 0); }} />
+        <BatSwitch on={shimmer} label="Shimmer" onChange={(on) => engine.setParameter('shimmer', on ? 1 : 0)} />
       </div>
       <span>Shimmer</span>
-      <Dial value={amount} min={0} max={1} label="Sparkle" size={62} metal="steel" onChange={(v) => { amount = v; engine.setParameter('shimmer_amount', v); }} />
+      <Dial value={amount} min={0} max={1} label="Sparkle" size={62} metal="steel" onChange={(v) => engine.setParameter('shimmer_amount', v)} />
     </div>
     <div class="dials">
-      <Dial value={decay} min={1} max={20} label="Decay" unit=" s" size={92} onChange={(v) => { decay = v; engine.setParameter('decay', v); }} />
-      <Dial value={mix} min={0} max={1} label="Mix" size={70} onChange={(v) => { mix = v; engine.setParameter('mix', v); }} />
-      <Dial value={damping} min={0} max={1} label="Damp" size={70} onChange={(v) => { damping = v; engine.setParameter('damping', v); }} />
+      <Dial value={decay} min={1} max={20} label="Decay" unit=" s" size={92} onChange={(v) => engine.setParameter('decay', v)} />
+      <Dial value={mix} min={0} max={1} label="Mix" size={70} onChange={(v) => engine.setParameter('mix', v)} />
+      <Dial value={damping} min={0} max={1} label="Damp" size={70} onChange={(v) => engine.setParameter('damping', v)} />
     </div>
   </div>
 </Plate>

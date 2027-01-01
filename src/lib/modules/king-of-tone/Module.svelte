@@ -34,13 +34,13 @@
 
   let { engine, powered, livery = KING, ...mount }: MachineProps<ToTDriveEngine> & { livery?: Livery } = $props();
 
-  let volume = $state(engine.getParameter<number>('volume'));
-  let gain = $state(engine.getParameter<number>('gain'));
-  let tone = $state(engine.getParameter<number>('tone'));
-  let presence = $state(engine.getParameter<number>('presence'));
-  let mode = $state(engine.getParameter<DriveMode>('mode'));
-  let gainLevel = $state(engine.getParameter<GainLevel>('gainLevel'));
-  let engaged = $state(engine.getParameter<number>('engaged') > 0.5);
+  const volume = $derived(engine.getParameter<number>('volume'));
+  const gain = $derived(engine.getParameter<number>('gain'));
+  const tone = $derived(engine.getParameter<number>('tone'));
+  const presence = $derived(engine.getParameter<number>('presence'));
+  const mode = $derived(engine.getParameter<DriveMode>('mode'));
+  const gainLevel = $derived(engine.getParameter<GainLevel>('gainLevel'));
+  const engaged = $derived(engine.getParameter<number>('engaged') > 0.5);
 
   const modes = [
     { id: 'boost', name: 'Boost' },
@@ -57,19 +57,19 @@
   {...mount}
 >
   <div class="face">
-    <Dial value={volume} min={0} max={1} label="Volume" size={livery.sizes[0]} metal={livery.metal} onChange={(v) => { volume = v; engine.setParameter('volume', v); }} />
-    <Dial value={gain} min={0} max={1} label="Gain" size={livery.sizes[0]} metal={livery.metal} onChange={(v) => { gain = v; engine.setParameter('gain', v); }} />
+    <Dial value={volume} min={0} max={1} label="Volume" size={livery.sizes[0]} metal={livery.metal} onChange={(v) => engine.setParameter('volume', v)} />
+    <Dial value={gain} min={0} max={1} label="Gain" size={livery.sizes[0]} metal={livery.metal} onChange={(v) => engine.setParameter('gain', v)} />
     <div class="lamp"><Lamp lit={powered && engaged} label="Engaged" /></div>
-    <Dial value={tone} min={0} max={1} label="Tone" size={livery.sizes[1]} metal={livery.metal} onChange={(v) => { tone = v; engine.setParameter('tone', v); }} />
-    <Dial value={presence} min={0} max={1} label="Presence" size={livery.sizes[1]} metal={livery.metal} onChange={(v) => { presence = v; engine.setParameter('presence', v); }} />
+    <Dial value={tone} min={0} max={1} label="Tone" size={livery.sizes[1]} metal={livery.metal} onChange={(v) => engine.setParameter('tone', v)} />
+    <Dial value={presence} min={0} max={1} label="Presence" size={livery.sizes[1]} metal={livery.metal} onChange={(v) => engine.setParameter('presence', v)} />
   </div>
   {#snippet tread()}
     <div class="boot">
-      <PushKeys options={modes} value={mode} label="How it clips" columns={1} onChange={(m) => { mode = m as DriveMode; engine.setParameter('mode', m); }} />
-      <Stomp on={engaged} label={livery.manifest.name} size={82} onPress={() => { engaged = !engaged; engine.setParameter('engaged', engaged ? 1 : 0); }} />
+      <PushKeys options={modes} value={mode} label="How it clips" columns={1} onChange={(m) => engine.setParameter('mode', m)} />
+      <Stomp on={engaged} label={livery.manifest.name} size={82} onPress={() => engine.setParameter('engaged', engaged ? 0 : 1)} />
       <div class="range">
         High
-        <BatSwitch on={gainLevel === 'high'} label="High gain" onChange={(on) => { gainLevel = on ? 'high' : 'low'; engine.setParameter('gainLevel', gainLevel); }} />
+        <BatSwitch on={gainLevel === 'high'} label="High gain" onChange={(on) => engine.setParameter('gainLevel', on ? 'high' : 'low')} />
         Low
       </div>
     </div>

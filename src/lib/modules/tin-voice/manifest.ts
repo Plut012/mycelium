@@ -4,6 +4,7 @@ export const tinVoiceManifest: ModuleManifest = {
   id: 'tin-voice',
   name: 'Tin Voice',
   category: 'source',
+  drawer: 'voices',
   description:
     'The Tin\'s polyphonic voice — sine pad, kalimba, flute, saw, bell. Sub-octave toggle for weight; drift input for X-Factor warmth.',
   gridWidth: 6,

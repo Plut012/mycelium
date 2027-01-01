@@ -4,6 +4,7 @@ export const duetManifest: ModuleManifest = {
   id: 'duet',
   name: 'Duet',
   category: 'source',
+  drawer: 'play',
   description:
     'Three violin-inspired touch strings, bass rightmost — slide for pitch, drift sideways for a gentle bend. Vibrato is yours; held notes settle into tune. Fullscreen play for phones.',
   gridWidth: 10,

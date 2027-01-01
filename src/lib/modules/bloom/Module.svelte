@@ -7,7 +7,7 @@
 
   let { engine, powered, ...mount }: MachineProps<BloomEngine> = $props();
 
-  let time = $state(engine.getParameter<number>('time'));
+  const time = $derived(engine.getParameter<number>('time'));
 
   const NAMES = { drone: 'Drone', arp: 'Arp', wash: 'Wash' };
   const motion = (v: number) => {
@@ -35,7 +35,7 @@
 >
   <div class="face">
     <div class="time">
-      <Dial value={time} min={0} max={1} label="Time" format={motion} print={(v) => NAMES[bloomZone(v)]} size={86} onChange={(v) => { time = v; engine.setParameter('time', v); }} />
+      <Dial value={time} min={0} max={1} label="Time" format={motion} print={(v) => NAMES[bloomZone(v)]} size={86} onChange={(v) => engine.setParameter('time', v)} />
       <Readout {powered} label="Motion">{motion(time)}</Readout>
     </div>
     <div class="flower">

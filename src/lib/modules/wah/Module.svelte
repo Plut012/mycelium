@@ -5,8 +5,8 @@
 
   let { engine, powered, ...mount }: MachineProps<WahEngine> = $props();
 
-  let position = $state(engine.getParameter<number>('position'));
-  let engaged = $state(engine.getParameter<number>('engaged') > 0.5);
+  const position = $derived(engine.getParameter<number>('position'));
+  const engaged = $derived(engine.getParameter<number>('engaged') > 0.5);
 
   // Where the peak really is: the treadle, plus whatever is plugged into it
   const LOW = 200;
@@ -32,11 +32,11 @@
 >
   <div class="face">
     <div class="top"><Needle gauge={peak} label="Peak" {powered} /><Lamp lit={powered && engaged} label="Engaged" /></div>
-    <Treadle value={position} label="Treadle" reading="{Math.round(positionToFreq(position))} Hz" onChange={(v) => { position = v; engine.setParameter('position', v); }} />
+    <Treadle value={position} label="Treadle" reading="{Math.round(positionToFreq(position))} Hz" onChange={(v) => engine.setParameter('position', v)} />
   </div>
   {#snippet tread()}
     <div class="boot">
-      <Stomp on={engaged} label="Wah" size={90} onPress={() => { engaged = !engaged; engine.setParameter('engaged', engaged ? 1 : 0); }} />
+      <Stomp on={engaged} label="Wah" size={90} onPress={() => engine.setParameter('engaged', engaged ? 0 : 1)} />
     </div>
   {/snippet}
 </Plate>

@@ -4,6 +4,7 @@ export const lfoManifest: ModuleManifest = {
   id: 'lfo',
   name: 'LFO',
   category: 'modulation',
+  drawer: 'movement',
   description: 'Low frequency oscillator — modulates other parameters with slow waveforms.',
   inputs: [],
   outputs: [

@@ -1,61 +1,51 @@
 <script lang="ts">
-  import { cableMiddle, cablePoints, type Span } from '$lib/rack/cable.js';
+  import { cablePoints, type Span } from '$lib/rack/cable.js';
+  import { Swinging } from './swinging.svelte.js';
 
   type Props = Span & {
+    /** Its connection. With one, it swings when its ends move. */
+    id?: string;
     colour?: string;
     /** See-through, because a hand is on something beneath it. */
     faded?: boolean;
-    /** What the cable joins, for screen readers. */
+    /** Lit, because a hand is over it or would use it. */
+    lit?: boolean;
+    /** What it joins. With this, the keyboard can reach it. */
     label?: string;
-    selected?: boolean;
-    onSelect?: () => void;
-    onRemove?: () => void;
   };
 
-  let {
-    from, to, over,
-    colour = 'var(--paper)',
-    faded = false,
-    label = 'Patch cable',
-    selected = false,
-    onSelect,
-    onRemove,
-  }: Props = $props();
+  let { id, from, to, over, swing, colour = 'var(--paper)', faded = false, lit = false, label }: Props = $props();
 
-  const span = $derived({ from, to, over });
+  // svelte-ignore state_referenced_locally
+  const slack = id ? new Swinging(id) : null;
+  $effect(() => slack?.follow({ from, to, over }));
+  $effect(() => () => slack?.stop());
+
   const points = $derived(
-    cablePoints(span).map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
+    cablePoints({ from, to, over, swing: swing ?? slack?.swing }).map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
   );
-  const middle = $derived(cableMiddle(span));
-
-  function onkeydown(e: KeyboardEvent) {
-    if (e.key !== 'Enter' && e.key !== ' ') return;
-    e.preventDefault();
-    onSelect?.();
-  }
 </script>
 
 <!--
   One woven cable, hanging in front of the machines. The parent must be positioned;
   coordinates are rack coordinates. Cables ignore the pointer so that whatever is
-  beneath still works; CableLayer works out which cable was clicked. The wide unseen
-  line makes a cable reachable by keyboard and screen reader.
+  beneath still works; the wall works out which cable a hand is on. The wide unseen
+  line makes one reachable by keyboard and screen reader.
 -->
-<svg class="patch-cable" class:faded style:--colour={colour} aria-hidden={onSelect ? undefined : 'true'}>
-  {#if onSelect}
+<svg class="patch-cable" class:faded class:lit style:--colour={colour} aria-hidden={label ? undefined : 'true'}>
+  {#if label}
     <polyline
-      class="cable-focus"
+      class="reach"
       {points}
       role="button"
       tabindex="0"
+      data-cable-id={id}
       aria-label={label}
-      aria-pressed={selected}
-      onclick={onSelect}
-      {onkeydown}
+      aria-description="Delete unplugs it. Enter shows what could go in the middle."
     />
   {/if}
   <polyline class="fall" {points} />
-  {#if selected}<polyline class="halo" {points} />{/if}
+  <polyline class="halo" {points} />
   <polyline class="line" {points} />
   <polyline class="cable-body" {points} />
   <polyline class="weave" {points} />
@@ -64,17 +54,6 @@
     <path d="M{end.x - 5.5} {end.y - 1} A6 6 0 0 1 {end.x + 1} {end.y - 5.6}" class="shine" />
   {/each}
 </svg>
-
-{#if selected && onRemove}
-  <button
-    class="cable-remove"
-    title="Unplug cable"
-    aria-label="Unplug: {label}"
-    style:left="{middle.x}px"
-    style:top="{middle.y}px"
-    onclick={onRemove}
-  >&times;</button>
-{/if}
 
 <style>
   .patch-cable {
@@ -92,31 +71,16 @@
 
   polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .fall { stroke: rgb(var(--board-shadow, 18 14 52) / 0.36); stroke-width: 11; transform: translate(9px, 13px); }
-  .halo { stroke: #fff; stroke-width: 20; }
+  .halo { stroke: #fff3c9; stroke-width: 20; opacity: 0; transition: opacity 0.1s; }
+  .lit .halo, .reach:focus ~ .halo { opacity: 1; }
   .line { stroke: #17142b; stroke-width: 13; }
   .cable-body { stroke: var(--colour); stroke-width: 9; }
   .weave { stroke: rgb(23 20 43 / 0.26); stroke-width: 9; stroke-dasharray: 2 6; stroke-linecap: butt; }
   .plug { fill: var(--colour); stroke: #17142b; stroke-width: 2.5; }
   .shine { fill: none; stroke: rgb(255 255 255 / 0.75); stroke-width: 2.4; stroke-linecap: round; }
 
-  .cable-focus { stroke: transparent; stroke-width: 24px; outline: none; }
-  .cable-focus:focus-visible { stroke: var(--accent); }
+  .reach { stroke: transparent; stroke-width: 26px; outline: none; }
+  .reach:focus-visible { stroke: var(--accent); }
 
-  /* Stays the same size on screen at any zoom */
-  .cable-remove {
-    position: absolute;
-    z-index: 102;
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    transform: translate(-50%, -50%) scale(calc(1 / var(--rack-zoom, 1)));
-    border-radius: 50%;
-    border: 2px solid #fff;
-    background: #a3262b;
-    color: #fff;
-    font: 600 22px/1 'Jost Variable', sans-serif;
-    cursor: pointer;
-  }
-
-  @media (prefers-reduced-motion: reduce) { .patch-cable { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .patch-cable, .halo { transition: none; } }
 </style>

@@ -1,4 +1,4 @@
-import type { ModuleCategory, ModuleManifest } from '$lib/engine/Module.js';
+import type { ModuleManifest } from '$lib/engine/Module.js';
 import type { ModuleEngine } from '$lib/engine/Module.js';
 import type { Component } from 'svelte';
 
@@ -355,13 +355,3 @@ export const moduleRegistry = new Map<string, RegistryEntry>([
     },
   ],
 ]);
-
-const CATEGORY_ORDER: ModuleCategory[] = ['source', 'filter', 'effect', 'modulation', 'utility', 'output'];
-
-/** Every module, grouped for browsing. Leaves out empty groups. */
-export function modulesByCategory(): [ModuleCategory, RegistryEntry[]][] {
-  const all = [...moduleRegistry.values()];
-  return CATEGORY_ORDER
-    .map((c): [ModuleCategory, RegistryEntry[]] => [c, all.filter((e) => e.manifest.category === c)])
-    .filter(([, entries]) => entries.length > 0);
-}

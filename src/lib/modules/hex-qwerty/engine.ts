@@ -103,6 +103,8 @@ export class QwertyHexEngine extends HexKeyboardEngine {
   }
 
   private handleKeyUp(e: KeyboardEvent): void {
+    // A Mac doesn't say when keys lift while Cmd is down, so let go of them all with it
+    if (e.key === 'Meta') this.boundBlur?.();
     const midi = this.pressedKeys.get(e.code);
     if (midi === undefined) return;
     this.pressedKeys.delete(e.code);

@@ -5,7 +5,7 @@
 
   let { engine, powered, ...mount }: MachineProps<OutputEngine> = $props();
 
-  let volume = $state(engine.getParameter<number>('volume'));
+  const volume = $derived(engine.getParameter<number>('volume'));
 </script>
 
 <Plate
@@ -21,7 +21,7 @@
 >
   <div class="face">
     <Needle analyser={engine.getAnalyserNode()} label="To speakers" {powered} />
-    <Dial value={volume} min={0} max={1} label="Volume" size={96} onChange={(v) => { volume = v; engine.setParameter('volume', v); }} />
+    <Dial value={volume} min={0} max={1} label="Volume" size={96} onChange={(v) => engine.setParameter('volume', v)} />
   </div>
 </Plate>
 

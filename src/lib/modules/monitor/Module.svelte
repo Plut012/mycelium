@@ -6,11 +6,8 @@
 
   let { engine, powered, ...mount }: MachineProps<MonitorEngine> = $props();
 
-  let fifths = $state(engine.getParameter<number>('fifths') > 0.5); // how the ring of notes is arranged
-  function setFifths(on: boolean) {
-    fifths = on;
-    engine.setParameter('fifths', on ? 1 : 0);
-  }
+  const fifths = $derived(engine.getParameter<number>('fifths') > 0.5); // how the ring of notes is arranged
+  const setFifths = (on: boolean) => engine.setParameter('fifths', on ? 1 : 0);
 
   // ── What the sound is made of ─────────────────────────────────────────────
 

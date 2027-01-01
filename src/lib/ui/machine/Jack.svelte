@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { PortDefinition } from '$lib/engine/Port.js';
+  import type { Answer } from '$lib/rack/patching.svelte.js';
 
   type Props = {
     port: PortDefinition;
@@ -8,15 +9,19 @@
     cable?: string;
     /** Its name goes above it, where there's no room beside. */
     stacked?: boolean;
-    onConnect: () => void;
+    /** Whether it would take the cable in someone's hand. */
+    answer?: Answer;
   };
-  let { port, moduleId, cable, stacked = false, onConnect }: Props = $props();
+  let { port, moduleId, cable, stacked = false, answer }: Props = $props();
 
   const label = $derived(port.name.replace(/^Audio | CV$/, ''));
 </script>
 
-<!-- The label sits on the side the cable doesn't come from. -->
-<span class="jack {port.type} {port.direction}" class:stacked>
+<!--
+  The label sits on the side the cable doesn't come from. The wall answers presses,
+  as most are the start of a drag.
+-->
+<span class="jack {port.type} {port.direction} {answer}" class:stacked>
   <button
     aria-label="{port.direction} {port.type} port: {label}"
     aria-pressed={!!cable}
@@ -24,7 +29,6 @@
     data-port-id={port.id}
     data-module-id={moduleId}
     style:--cable={cable}
-    onclick={onConnect}
   ><i class="nut"></i><i class="hole" class:plugged={cable}></i></button>
   <span>{label}</span>
 </span>
@@ -33,7 +37,7 @@
   .jack { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
   .output { flex-direction: row-reverse; }
   .stacked { flex-direction: column-reverse; gap: 5px; font-size: 11px; line-height: 12px; letter-spacing: 0.08em; }
-  button { position: relative; flex: none; width: 32px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; outline: none; touch-action: manipulation; }
+  button { position: relative; flex: none; width: 32px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; outline: none; touch-action: none; }
   button::after { content: ''; position: absolute; inset: -8px; } /* room for a fingertip */
   i { position: absolute; border-radius: 50%; }
   .hole {
@@ -57,5 +61,16 @@
   .spore .nut::before { inset: 0; background: #17142b; }
   .spore .nut::after { inset: 2.5px; background: linear-gradient(135deg, #fff3c4, #d9a94f 45%, #94662a); }
   .control .hole, .spore .hole { inset: 4px; }
+  /* With a cable in the hand, those that can take it light up and the rest go quiet */
+  .jack { transition: opacity 0.16s; }
+  .quiet { opacity: 0.28; }
+  .ready button::before, .caught button::before {
+    content: ''; position: absolute; inset: -9px; border-radius: 50%;
+    background: radial-gradient(circle, rgb(255 190 70 / 0.95) 42%, rgb(255 174 46 / 0.5) 58%, transparent 72%);
+    animation: ready 1.1s ease-in-out infinite alternate;
+  }
+  .caught button::before { inset: -15px; background: radial-gradient(circle, #fff3c9 44%, rgb(255 190 70 / 0.9) 54%, transparent 72%); animation: none; }
+  @keyframes ready { from { opacity: 0.6; transform: scale(0.94); } to { opacity: 1; transform: scale(1.06); } }
+  @media (prefers-reduced-motion: reduce) { .jack { transition: none; } .ready button::before { animation: none; } }
   button:hover .hole, button:focus-visible .hole { outline: 3px solid var(--accent, #ffae2e); outline-offset: 1px; }
 </style>

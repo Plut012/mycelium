@@ -4,6 +4,7 @@ export const oscillatorManifest: ModuleManifest = {
   id: 'oscillator',
   name: 'Oscillator',
   category: 'source',
+  drawer: 'voices',
   description: 'Generates a periodic waveform — the basic sound source of any patch.',
   inputs: [
     {

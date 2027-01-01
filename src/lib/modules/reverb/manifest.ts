@@ -4,6 +4,7 @@ export const reverbManifest: ModuleManifest = {
   id: 'reverb',
   name: 'Reverb',
   category: 'effect',
+  drawer: 'space',
   description: 'Convolution reverb — adds natural room space and warmth.',
   gridWidth: 5,
   gridHeight: 5,

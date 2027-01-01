@@ -8,13 +8,10 @@
 
   let { engine, powered, wake, ...mount }: MachineProps<HexKeyboardEngine> = $props();
 
-  let octave = $state(engine.getParameter<number>('octave'));
-  let velocity = $state(engine.getParameter<number>('velocity'));
+  const octave = $derived(engine.getParameter<number>('octave'));
+  const velocity = $derived(engine.getParameter<number>('velocity'));
 
-  function setOctave(v: number) {
-    octave = v;
-    engine.setParameter('octave', v);
-  }
+  const setOctave = (v: number) => engine.setParameter('octave', v);
 
   const places = [-2, -1, 0, 1, 2].flatMap((r) => Array.from({ length: 11 }, (_, i) => ({ q: i - 5, r })));
   const hexes = $derived(hexesAt(places, octave));
@@ -86,7 +83,7 @@
   <div class="face">
     <div class="dials">
       <Dial value={octave} min={1} max={7} step={1} label="Octave" size={58} onChange={setOctave} />
-      <Dial value={velocity} min={0} max={1} label="Velocity" size={58} metal="steel" onChange={(v) => { velocity = v; engine.setParameter('velocity', v); }} />
+      <Dial value={velocity} min={0} max={1} label="Velocity" size={58} metal="steel" onChange={(v) => engine.setParameter('velocity', v)} />
     </div>
     {@render keys('Hexagon keys')}
   </div>

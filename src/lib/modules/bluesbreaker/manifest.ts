@@ -4,6 +4,7 @@ export const bluesbreakerManifest: ModuleManifest = {
   id: 'bluesbreaker',
   name: 'Bluesbreaker',
   category: 'effect',
+  drawer: 'dirt',
   description: 'Throne of Tone, Bluesbreaker voicing — mid push, spongier feel, mild compression. The finisher after the wah.',
   gridWidth: 4,
   gridHeight: 6,

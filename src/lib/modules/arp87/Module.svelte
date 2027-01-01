@@ -5,15 +5,15 @@
 
   let { engine, powered, ...mount }: MachineProps<Arp87Engine> = $props();
 
-  let level = $state(engine.getParameter<number>('level'));
-  let dampen = $state(engine.getParameter<number>('dampen'));
-  let repeats = $state(engine.getParameter<number>('repeats'));
-  let ratio = $state(engine.getParameter<number>('ratio'));
-  let x = $state(engine.getParameter<number>('x'));
-  let program = $state(engine.getParameter<DelayProgram>('program'));
-  let interval = $state(engine.getParameter<number>('interval'));
-  let trails = $state(engine.getParameter<number>('trails') > 0.5);
-  let engaged = $state(engine.getParameter<number>('engaged') > 0.5);
+  const level = $derived(engine.getParameter<number>('level'));
+  const dampen = $derived(engine.getParameter<number>('dampen'));
+  const repeats = $derived(engine.getParameter<number>('repeats'));
+  const ratio = $derived(engine.getParameter<number>('ratio'));
+  const x = $derived(engine.getParameter<number>('x'));
+  const program = $derived(engine.getParameter<DelayProgram>('program'));
+  const interval = $derived(engine.getParameter<number>('interval'));
+  const trails = $derived(engine.getParameter<number>('trails') > 0.5);
+  const engaged = $derived(engine.getParameter<number>('engaged') > 0.5);
   let runaway = $state(engine.isOscillating());
 
   const programs = [
@@ -25,10 +25,6 @@
 
   const delay = $derived((void ratio, void program, void interval, Math.round(engine.getDelayMs())));
 
-  function tap() {
-    engine.tap();
-    interval = engine.getParameter<number>('interval');
-  }
   function run(on: boolean) {
     runaway = on;
     engine.setOscillate(on);
@@ -52,14 +48,14 @@
   <div class="face">
     <div class="left">
       <div class="dials">
-        <Dial value={level} min={0} max={1} label="Level" size={54} onChange={(v) => { level = v; engine.setParameter('level', v); }} />
-        <Dial value={repeats} min={0} max={1} label="Repeats" size={54} onChange={(v) => { repeats = v; engine.setParameter('repeats', v); }} />
-        <Dial value={dampen} min={0} max={1} label="Dampen" size={54} onChange={(v) => { dampen = v; engine.setParameter('dampen', v); }} />
-        <Dial value={x} min={0} max={1} label="X" size={54} metal="steel" onChange={(v) => { x = v; engine.setParameter('x', v); }} />
+        <Dial value={level} min={0} max={1} label="Level" size={54} onChange={(v) => engine.setParameter('level', v)} />
+        <Dial value={repeats} min={0} max={1} label="Repeats" size={54} onChange={(v) => engine.setParameter('repeats', v)} />
+        <Dial value={dampen} min={0} max={1} label="Dampen" size={54} onChange={(v) => engine.setParameter('dampen', v)} />
+        <Dial value={x} min={0} max={1} label="X" size={54} metal="steel" onChange={(v) => engine.setParameter('x', v)} />
       </div>
       <div class="time">
-        <PushKeys options={programs} value={program} label="Program" onChange={(p) => { program = p as DelayProgram; engine.setParameter('program', p); }} />
-        <Dial value={ratio} min={0} max={4} step={1} label="Ratio" format={(v) => RATIO_LABELS[v]} size={56} onChange={(v) => { ratio = v; engine.setParameter('ratio', v); }} />
+        <PushKeys options={programs} value={program} label="Program" onChange={(p) => engine.setParameter('program', p)} />
+        <Dial value={ratio} min={0} max={4} step={1} label="Ratio" format={(v) => RATIO_LABELS[v]} size={56} onChange={(v) => engine.setParameter('ratio', v)} />
         <Readout {powered} label="Delay time">{delay} ms</Readout>
       </div>
     </div>
@@ -67,13 +63,13 @@
   </div>
   {#snippet tread()}
     <div class="boots">
-      <div class="boot"><Lamp lit={powered && engaged} label="Engaged" /><Stomp on={engaged} label="ARP-87" size={78} onPress={() => { engaged = !engaged; engine.setParameter('engaged', engaged ? 1 : 0); }} /><span>Delay</span></div>
+      <div class="boot"><Lamp lit={powered && engaged} label="Engaged" /><Stomp on={engaged} label="ARP-87" size={78} onPress={() => engine.setParameter('engaged', engaged ? 0 : 1)} /><span>Delay</span></div>
       <div class="boot">
         <!-- Blinks at the tempo of the echoes -->
         {#key delay}<span class="beat" class:beating={powered && engaged} style:--beat="{delay}ms"><Lamp lit={powered && engaged} label="Tempo" colour="amber" /></span>{/key}
-        <Stomp label="Tap tempo" title="Step twice in time" size={78} onPress={tap} /><span>Tap</span>
+        <Stomp label="Tap tempo" title="Step twice in time" size={78} onPress={() => engine.tap()} /><span>Tap</span>
       </div>
-      <div class="trails"><Lamp lit={powered && trails} label="Trails" colour="green" /><BatSwitch on={trails} label="Trails: echoes ring on when stepped off" onChange={(on) => { trails = on; engine.setParameter('trails', on ? 1 : 0); }} /><span>Trails</span></div>
+      <div class="trails"><Lamp lit={powered && trails} label="Trails" colour="green" /><BatSwitch on={trails} label="Trails: echoes ring on when stepped off" onChange={(on) => engine.setParameter('trails', on ? 1 : 0)} /><span>Trails</span></div>
     </div>
   {/snippet}
 </Plate>

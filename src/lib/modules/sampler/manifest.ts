@@ -4,6 +4,7 @@ export const samplerManifest: ModuleManifest = {
   id: 'sampler',
   name: 'Sampler',
   category: 'source',
+  drawer: 'voices',
   description: 'Polyphonic tone generator — warm synthesized tones for chord exploration.',
   gridWidth: 6,
   gridHeight: 6,

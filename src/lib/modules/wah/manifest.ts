@@ -4,6 +4,7 @@ export const wahManifest: ModuleManifest = {
   id: 'wah',
   name: 'Wah',
   category: 'filter',
+  drawer: 'shape',
   description: 'Parked resonant wah — rock the lever for the vocal formant sweep, or patch an LFO/envelope into the treadle CV.',
   gridWidth: 4,
   gridHeight: 6,

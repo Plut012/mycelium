@@ -5,7 +5,7 @@
 
   let { engine, powered, ...mount }: MachineProps<XFactorEngine> = $props();
 
-  let x = $state(engine.getParameter<number>('x'));
+  const x = $derived(engine.getParameter<number>('x'));
 </script>
 
 <Plate
@@ -20,7 +20,7 @@
   ]}
 >
   <div class="face">
-    <Dial value={x} min={0} max={1} label="Wear" size={126} onChange={(v) => { x = v; engine.setParameter('x', v); }} />
+    <Dial value={x} min={0} max={1} label="Wear" size={126} onChange={(v) => engine.setParameter('x', v)} />
     <div class="side">
       <Needle analyser={engine.getDriftAnalyser()} label="Drift" shows="swing" {powered} />
       <div class="power"><Lamp lit={powered} label="Power" colour="amber" /> Power</div>

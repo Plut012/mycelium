@@ -5,10 +5,10 @@
 
   let { engine, powered, ...mount }: MachineProps<EnvelopeEngine> = $props();
 
-  let attack = $state(engine.getParameter<number>('attack'));
-  let decay = $state(engine.getParameter<number>('decay'));
-  let sustain = $state(engine.getParameter<number>('sustain'));
-  let release = $state(engine.getParameter<number>('release'));
+  const attack = $derived(engine.getParameter<number>('attack'));
+  const decay = $derived(engine.getParameter<number>('decay'));
+  const sustain = $derived(engine.getParameter<number>('sustain'));
+  const release = $derived(engine.getParameter<number>('release'));
 
   /** Only whole seconds, so the numbers of neighbours don't run together. */
   const whole = (v: number) => (v % 1 > 0.01 ? '' : String(Math.round(v)));
@@ -72,10 +72,10 @@
       </Glass>
     </div>
     <div class="dials">
-      <Dial value={attack} min={0.001} max={2} print={whole} label="Attack" unit=" s" size={60} onChange={(v) => { attack = v; engine.setParameter('attack', v); }} />
-      <Dial value={decay} min={0.001} max={2} print={whole} label="Decay" unit=" s" size={60} onChange={(v) => { decay = v; engine.setParameter('decay', v); }} />
-      <Dial value={sustain} min={0} max={1} label="Sustain" size={60} metal="steel" onChange={(v) => { sustain = v; engine.setParameter('sustain', v); }} />
-      <Dial value={release} min={0.001} max={3} label="Release" unit=" s" size={60} onChange={(v) => { release = v; engine.setParameter('release', v); }} />
+      <Dial value={attack} min={0.001} max={2} print={whole} label="Attack" unit=" s" size={60} onChange={(v) => engine.setParameter('attack', v)} />
+      <Dial value={decay} min={0.001} max={2} print={whole} label="Decay" unit=" s" size={60} onChange={(v) => engine.setParameter('decay', v)} />
+      <Dial value={sustain} min={0} max={1} label="Sustain" size={60} metal="steel" onChange={(v) => engine.setParameter('sustain', v)} />
+      <Dial value={release} min={0.001} max={3} label="Release" unit=" s" size={60} onChange={(v) => engine.setParameter('release', v)} />
     </div>
   </div>
 </Plate>

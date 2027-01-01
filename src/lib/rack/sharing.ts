@@ -1,6 +1,7 @@
-/** Sharing a rack as a link. */
+/** Sharing a wall as a link. */
 
-import { getRackURL } from '$lib/store/rack.svelte.js';
+import { toHash } from '$lib/engine/link.js';
+import { modules, rackNow } from '$lib/store/rack.svelte.js';
 import { notice } from './notice.svelte.js';
 
 /** `copy` puts text on the clipboard, and throws if it can't. */
@@ -9,10 +10,9 @@ export async function shareRack(
   // Browsers only offer a clipboard on https and localhost; without one this throws
   copy = (text: string) => navigator.clipboard.writeText(text),
 ): Promise<void> {
-  const hash = await getRackURL();
-  if (!hash) return notice.say({ text: 'Add a module first, then share.' });
+  if (!modules.value.length) return notice.say({ text: 'Hang a machine first, then share.' });
 
-  const link = baseURL + hash;
+  const link = baseURL + await toHash(rackNow(''));
   try {
     await copy(link);
     notice.say({ text: 'Link copied.' });

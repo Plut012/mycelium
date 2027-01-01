@@ -5,9 +5,9 @@
 
   let { engine, powered, ...mount }: MachineProps<SqueezerEngine> = $props();
 
-  let sustain = $state(engine.getParameter<number>('sustain'));
-  let level = $state(engine.getParameter<number>('level'));
-  let engaged = $state(engine.getParameter<number>('engaged') > 0.5);
+  const sustain = $derived(engine.getParameter<number>('sustain'));
+  const level = $derived(engine.getParameter<number>('level'));
+  const engaged = $derived(engine.getParameter<number>('engaged') > 0.5);
 
   /** How many dB it's holding the sound down by. Stepped off, it holds nothing. */
   const MOST = 30;
@@ -32,14 +32,14 @@
   <div class="face">
     <div class="meter"><Needle gauge={squeeze} label="Squeeze" {powered} /></div>
     <div class="dials">
-      <Dial value={sustain} min={0} max={1} label="Sustain" size={64} onChange={(v) => { sustain = v; engine.setParameter('sustain', v); }} />
+      <Dial value={sustain} min={0} max={1} label="Sustain" size={64} onChange={(v) => engine.setParameter('sustain', v)} />
       <Lamp lit={powered && engaged} label="Engaged" />
-      <Dial value={level} min={0} max={1} label="Level" size={64} metal="steel" onChange={(v) => { level = v; engine.setParameter('level', v); }} />
+      <Dial value={level} min={0} max={1} label="Level" size={64} metal="steel" onChange={(v) => engine.setParameter('level', v)} />
     </div>
   </div>
   {#snippet tread()}
     <div class="boot">
-      <Stomp on={engaged} label="Squeezer" size={90} onPress={() => { engaged = !engaged; engine.setParameter('engaged', engaged ? 1 : 0); }} />
+      <Stomp on={engaged} label="Squeezer" size={90} onPress={() => engine.setParameter('engaged', engaged ? 0 : 1)} />
     </div>
   {/snippet}
 </Plate>
