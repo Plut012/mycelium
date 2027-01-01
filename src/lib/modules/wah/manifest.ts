@@ -5,12 +5,12 @@ export const wahManifest: ModuleManifest = {
   name: 'Wah',
   category: 'filter',
   drawer: 'shape',
-  description: 'Parked resonant wah — rock the lever for the vocal formant sweep, or patch an LFO/envelope into the treadle CV.',
-  gridWidth: 4,
-  gridHeight: 6,
+  description: 'A filter that talks. Rock its plate by hand, or let an LFO or an envelope do it.',
+  gridWidth: 5,
+  gridHeight: 5,
   inputs: [
     { id: 'audio_in',    name: 'In',      type: 'audio',   direction: 'input' },
-    { id: 'position_cv', name: 'Treadle', type: 'control', direction: 'input' },
+    { id: 'position_cv', name: 'Sweep CV', type: 'control', direction: 'input' },
   ],
   outputs: [
     { id: 'audio_out', name: 'Out', type: 'audio', direction: 'output' },

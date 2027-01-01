@@ -30,41 +30,32 @@ import FilterModule from './filter/Module.svelte';
 import { wahManifest } from './wah/manifest.js';
 import { WahEngine } from './wah/engine.js';
 import WahModule from './wah/Module.svelte';
-import { squeezerManifest } from './squeezer/manifest.js';
-import { SqueezerEngine } from './squeezer/engine.js';
-import SqueezerModule from './squeezer/Module.svelte';
+import { compressorManifest } from './compressor/manifest.js';
+import { CompressorEngine } from './compressor/engine.js';
+import CompressorModule from './compressor/Module.svelte';
 import { gainManifest } from './gain/manifest.js';
 import { GainEngine } from './gain/engine.js';
 import GainModule from './gain/Module.svelte';
 
-import { kingOfToneManifest } from './king-of-tone/manifest.js';
-import { KingOfToneEngine } from './king-of-tone/engine.js';
-import KingOfToneModule from './king-of-tone/Module.svelte';
-import { bluesbreakerManifest } from './bluesbreaker/manifest.js';
-import { BluesbreakerEngine } from './bluesbreaker/engine.js';
-import BluesbreakerModule from './bluesbreaker/Module.svelte';
-import { rustBucketManifest } from './rust-bucket/manifest.js';
-import { RustBucketEngine } from './rust-bucket/engine.js';
-import RustBucketModule from './rust-bucket/Module.svelte';
-import { xFactorManifest } from './x-factor/manifest.js';
-import { XFactorEngine } from './x-factor/engine.js';
-import XFactorModule from './x-factor/Module.svelte';
+import { overdriveManifest } from './overdrive/manifest.js';
+import { OverdriveEngine } from './overdrive/engine.js';
+import OverdriveModule from './overdrive/Module.svelte';
+import { fuzzManifest } from './fuzz/manifest.js';
+import { FuzzEngine } from './fuzz/engine.js';
+import FuzzModule from './fuzz/Module.svelte';
+import { tapeWearManifest } from './tape-wear/manifest.js';
+import { TapeWearEngine } from './tape-wear/engine.js';
+import TapeWearModule from './tape-wear/Module.svelte';
 
-import { delayManifest } from './delay/manifest.js';
-import { DelayEngine } from './delay/engine.js';
-import DelayModule from './delay/Module.svelte';
-import { arp87Manifest } from './arp87/manifest.js';
-import { Arp87Engine } from './arp87/engine.js';
-import Arp87Module from './arp87/Module.svelte';
-import { reverbManifest } from './reverb/manifest.js';
-import { ReverbEngine } from './reverb/engine.js';
-import ReverbModule from './reverb/Module.svelte';
-import { hammertoneManifest } from './hammertone/manifest.js';
-import { HammertoneEngine } from './hammertone/engine.js';
-import HammertoneModule from './hammertone/Module.svelte';
-import { haloManifest } from './halo/manifest.js';
-import { HaloEngine } from './halo/engine.js';
-import HaloModule from './halo/Module.svelte';
+import { echoManifest } from './echo/manifest.js';
+import { EchoEngine } from './echo/engine.js';
+import EchoModule from './echo/Module.svelte';
+import { roomManifest } from './room/manifest.js';
+import { RoomEngine } from './room/engine.js';
+import RoomModule from './room/Module.svelte';
+import { shimmerManifest } from './shimmer/manifest.js';
+import { ShimmerEngine } from './shimmer/engine.js';
+import ShimmerModule from './shimmer/Module.svelte';
 
 import { lfoManifest } from './lfo/manifest.js';
 import { LFOEngine } from './lfo/engine.js';
@@ -72,16 +63,16 @@ import LFOModule from './lfo/Module.svelte';
 import { envelopeManifest } from './envelope/manifest.js';
 import { EnvelopeEngine } from './envelope/engine.js';
 import EnvelopeModule from './envelope/Module.svelte';
-import { euclidManifest } from './euclid/manifest.js';
-import { EuclidEngine } from './euclid/engine.js';
-import EuclidModule from './euclid/Module.svelte';
-import { bloomManifest } from './bloom/manifest.js';
-import { BloomEngine } from './bloom/engine.js';
-import BloomModule from './bloom/Module.svelte';
+import { rhythmManifest } from './rhythm/manifest.js';
+import { RhythmEngine } from './rhythm/engine.js';
+import RhythmModule from './rhythm/Module.svelte';
+import { arpeggiatorManifest } from './arpeggiator/manifest.js';
+import { ArpeggiatorEngine } from './arpeggiator/engine.js';
+import ArpeggiatorModule from './arpeggiator/Module.svelte';
 
-import { monitorManifest } from './monitor/manifest.js';
-import { MonitorEngine } from './monitor/engine.js';
-import MonitorModule from './monitor/Module.svelte';
+import { scopeManifest } from './scope/manifest.js';
+import { ScopeEngine } from './scope/engine.js';
+import ScopeModule from './scope/Module.svelte';
 import { outputManifest } from './output/manifest.js';
 import { OutputEngine } from './output/engine.js';
 import OutputModule from './output/Module.svelte';
@@ -109,21 +100,18 @@ export const moduleRegistry = new Map<string, RegistryEntry>([
   entry(audioInputManifest, AudioInputEngine, AudioInputModule),
   entry(filterManifest, FilterEngine, FilterModule),
   entry(wahManifest, WahEngine, WahModule),
-  entry(squeezerManifest, SqueezerEngine, SqueezerModule),
+  entry(compressorManifest, CompressorEngine, CompressorModule),
   entry(gainManifest, GainEngine, GainModule),
-  entry(kingOfToneManifest, KingOfToneEngine, KingOfToneModule),
-  entry(bluesbreakerManifest, BluesbreakerEngine, BluesbreakerModule),
-  entry(rustBucketManifest, RustBucketEngine, RustBucketModule),
-  entry(xFactorManifest, XFactorEngine, XFactorModule),
-  entry(delayManifest, DelayEngine, DelayModule),
-  entry(arp87Manifest, Arp87Engine, Arp87Module),
-  entry(reverbManifest, ReverbEngine, ReverbModule),
-  entry(hammertoneManifest, HammertoneEngine, HammertoneModule),
-  entry(haloManifest, HaloEngine, HaloModule),
+  entry(overdriveManifest, OverdriveEngine, OverdriveModule),
+  entry(fuzzManifest, FuzzEngine, FuzzModule),
+  entry(tapeWearManifest, TapeWearEngine, TapeWearModule),
+  entry(echoManifest, EchoEngine, EchoModule),
+  entry(roomManifest, RoomEngine, RoomModule),
+  entry(shimmerManifest, ShimmerEngine, ShimmerModule),
   entry(lfoManifest, LFOEngine, LFOModule),
   entry(envelopeManifest, EnvelopeEngine, EnvelopeModule),
-  entry(euclidManifest, EuclidEngine, EuclidModule),
-  entry(bloomManifest, BloomEngine, BloomModule),
-  entry(monitorManifest, MonitorEngine, MonitorModule),
+  entry(rhythmManifest, RhythmEngine, RhythmModule),
+  entry(arpeggiatorManifest, ArpeggiatorEngine, ArpeggiatorModule),
+  entry(scopeManifest, ScopeEngine, ScopeModule),
   entry(outputManifest, OutputEngine, OutputModule),
 ]);

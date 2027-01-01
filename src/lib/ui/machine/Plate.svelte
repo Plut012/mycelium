@@ -17,17 +17,12 @@
     print?: string;
     /** Goes between the jacks. */
     foot?: Snippet;
-    /**
-     * Makes it a stomp box: a cast body with its name across the middle, and this
-     * underneath, where the boot goes.
-     */
-    tread?: Snippet;
     /** Jacks with their names above, for one too narrow to have them beside. */
     stacked?: boolean;
     children: Snippet;
   };
   let {
-    manifest, maker, paint, shapes = [], print = '#f6e9cb', foot, tread, stacked = !!tread, children,
+    manifest, maker, paint, shapes = [], print = '#f6e9cb', foot, stacked = false, children,
     moduleId, plugs, answer,
   }: Props = $props();
 
@@ -47,22 +42,16 @@
   </div>
 {/snippet}
 
-<section class="plate" class:pedal={tread} class:stacked style:--paint={paint} style:--print={print} aria-label={manifest.name} data-drag-handle>
+<section class="plate" class:stacked style:--paint={paint} style:--print={print} aria-label={manifest.name} data-drag-handle>
   <svg class="enamel" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
     {#each shapes as shape}<polygon points={shape.points} fill={shape.fill} />{/each}
   </svg>
-  {#if !tread}
-    {#each [18, 74, -35, 52] as turn, i}<i class="screw s{i}" style:--turn="{turn}deg"></i>{/each}
-    <header>
-      <h2>{manifest.name}</h2>
-      {#if maker}<span>{maker}</span>{/if}
-    </header>
-  {/if}
+  {#each [18, 74, -35, 52] as turn, i}<i class="screw s{i}" style:--turn="{turn}deg"></i>{/each}
+  <header>
+    <h2>{manifest.name}</h2>
+    {#if maker}<span>{maker}</span>{/if}
+  </header>
   <div class="face">{@render children()}</div>
-  {#if tread}
-    <header><h2>{manifest.name}</h2></header>
-    <div class="tread">{@render tread()}</div>
-  {/if}
   <footer>
     {@render jacks(inputs)}
     {@render foot?.()}
@@ -125,17 +114,6 @@
   .jacks { display: flex; gap: 22px; }
   .stacked footer { height: 50px; padding: 0 4px; align-items: flex-end; }
   .stacked .jacks { gap: 12px; }
-
-  /* A stomp box: one thick casting in its own paint, lit along its upper left */
-  .pedal { padding: 20px 24px 14px; border-radius: 26px; box-shadow: inset 0 0 0 2px #17142b; }
-  .pedal .enamel, .pedal::before { inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); border-radius: 24px; }
-  .pedal::after {
-    content: ''; position: absolute; z-index: -1; inset: 2px; border-radius: 24px; pointer-events: none;
-    border: 7px solid; border-color: rgb(255 250 230 / 0.5) rgb(23 20 43 / 0.34) rgb(23 20 43 / 0.34) rgb(255 250 230 / 0.5);
-    box-shadow: inset 0 0 0 1.5px rgb(23 20 43 / 0.75);
-  }
-  .pedal header { justify-content: center; height: 46px; padding: 0; }
-  .tread { display: grid; align-items: center; min-height: 96px; }
 
   .screw {
     position: absolute;

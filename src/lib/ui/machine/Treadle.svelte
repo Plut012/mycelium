@@ -2,13 +2,14 @@
   import { keyTurn, Turn } from '$lib/rack/turning.js';
   import { FEEL } from '$lib/rack/motion.js';
   import { knock, Moving } from './moving.svelte.js';
+  import Tag from './Tag.svelte';
 
-  // A rocking plate seen from the side. It stays where the foot leaves it.
+  // A rocking plate seen from the side. It stays where the hand leaves it.
   type Props = { value: number; label: string; reading: string; onChange: (value: number) => void };
   let { value, label, reading, onChange }: Props = $props();
 
   const TILT = 12; // degrees either side of level
-  const plate = new Moving(() => value, FEEL.treadle); // 0 is heel down, 1 toe down
+  const plate = new Moving(() => value, FEEL.treadle); // 0 is down on the left, 1 on the right
   $effect(() => plate.send(value));
   const angle = $derived((plate.at - 0.5) * 2 * TILT);
 
@@ -94,10 +95,10 @@
     </g>
     <circle cy="-4" r="8.5" fill="url(#treadle-bolt)" class="ink" />
     <path d="M-5 -6 L5 -2" class="ink" />
-    <text x="-118" y="56">Heel</text>
-    <text x="118" y="56" class="end">Toe</text>
+    <text x="-118" y="56">Low</text>
+    <text x="118" y="56" class="end">High</text>
   </svg>
-  <span class="tag" class:held>{reading}</span>
+  <Tag {held}>{reading}</Tag>
 </div>
 
 <style>
@@ -113,10 +114,4 @@
   .treadle:focus-visible .plate .ink { stroke: var(--accent, #ffae2e); }
   text { fill: var(--print); font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
   .end { text-anchor: end; }
-  .tag {
-    position: absolute; z-index: 3; left: 50%; bottom: 100%; padding: 2px 9px; border-radius: 5px; border: 2px solid #17142b;
-    background: #fff4d6; color: #17142b; font-size: 15px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums;
-    pointer-events: none; visibility: hidden; transform-origin: 50% 100%; transform: translateX(-50%) scale(max(1, calc(1 / var(--rack-zoom, 1))));
-  }
-  .tag.held, .treadle:focus-visible .tag { visibility: visible; }
 </style>

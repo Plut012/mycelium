@@ -18,7 +18,7 @@ interface Voice {
   release: number;
 }
 
-// Generous — Bloom's wash overlaps notes
+// Generous — The Arpeggiator's wash overlaps notes
 const MAX_POLYPHONY = 12;
 
 // Full-scale drift input (±1) swings oscillator detune ±25 cents
@@ -27,9 +27,9 @@ const DRIFT_DEPTH_CENTS = 25;
 /**
  * Tin Voice engine — 5 timbres from stock AudioNodes, polyphonic.
  *
- * Consumes NoteSpore (from Hex Keys, Bloom, ...). The drift_in
+ * Consumes NoteSpore (from Hex Keys, Arpeggiator, ...). The drift_in
  * control port fans out to every sounding oscillator's detune — unpatched
- * the voice is pristine; warmth arrives by cable from X-Factor.
+ * the voice is pristine; warmth arrives by cable from Tape Wear.
  */
 export class TinVoiceEngine extends ModuleEngine {
   private ctx: AudioContext | null = null;

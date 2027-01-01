@@ -5,7 +5,7 @@ export const filterManifest: ModuleManifest = {
   name: 'Filter',
   category: 'filter',
   drawer: 'shape',
-  description: 'Biquad filter — lowpass, highpass, bandpass, notch.',
+  description: 'Lets part of a sound through: the low, the high, a band, or all but a notch.',
   inputs: [
     { id: 'audio_in', name: 'In', type: 'audio', direction: 'input' },
     { id: 'cutoff_cv', name: 'CV', type: 'control', direction: 'input' },

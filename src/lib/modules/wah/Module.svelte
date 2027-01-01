@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Lamp, Needle, Plate, Stomp, Treadle, type Gauge, type MachineProps } from '$lib/ui/machine/index.js';
+  import { MainSwitch, Needle, Plate, Treadle, type Gauge, type MachineProps } from '$lib/ui/machine/index.js';
   import { positionToFreq, type WahEngine } from './engine.js';
   import { wahManifest as manifest } from './manifest.js';
 
@@ -8,7 +8,7 @@
   const position = $derived(engine.getParameter<number>('position'));
   const engaged = $derived(engine.getParameter<number>('engaged') > 0.5);
 
-  // Where the peak really is: the treadle, plus whatever is plugged into it
+  // Where the peak really is: the plate, plus whatever is plugged into it
   const LOW = 200;
   const HIGH = 3200;
   const place = (hz: number) => Math.log(Math.max(LOW, hz) / LOW) / Math.log(HIGH / LOW);
@@ -21,29 +21,27 @@
 <Plate
   {manifest}
   {...mount}
+  maker="Says its own name"
   paint="#37324a"
   print="#fdf1d2"
   shapes={[
     { points: '0,0 70,0 0,42', fill: '#433d5a' },
-    { points: '0,63.5 0,55.5 100,53 100,61', fill: '#e07b3c' },
-    { points: '0,66 0,63.5 100,61 100,63.5', fill: '#f09bbd' },
-    { points: '0,66 100,63.5 100,100 0,100', fill: '#2a263b' },
+    { points: '0,80 0,72 100,42 100,50', fill: '#e07b3c' },
+    { points: '0,82.5 0,80 100,50 100,52.5', fill: '#f09bbd' },
+    { points: '0,82.5 100,52.5 100,100 0,100', fill: '#2a263b' },
   ]}
 >
   <div class="face">
-    <div class="top"><Needle gauge={peak} label="Peak" {powered} /><Lamp lit={powered && engaged} label="Engaged" /></div>
-    <Treadle value={position} label="Treadle" reading="{Math.round(positionToFreq(position))} Hz" onChange={(v) => engine.setParameter('position', v)} />
-  </div>
-  {#snippet tread()}
-    <div class="boot">
-      <Stomp on={engaged} label="Wah" size={90} onPress={() => engine.setParameter('engaged', engaged ? 0 : 1)} />
+    <div class="left">
+      <Needle gauge={peak} label="Peak" {powered} />
+      <Treadle value={position} label="Sweep" reading="{Math.round(positionToFreq(position))} Hz" onChange={(v) => engine.setParameter('position', v)} />
     </div>
-  {/snippet}
+    <MainSwitch on={engaged} label="Wah" {powered} onChange={(on) => engine.setParameter('engaged', on ? 1 : 0)} />
+  </div>
 </Plate>
 
 <style>
-  .face { display: flex; flex-direction: column; justify-content: space-between; height: 100%; margin: 0 -6px; }
-  .top { display: flex; align-items: center; justify-content: space-between; padding: 0 18px 0 6px; }
-  .top > :global(figure) { width: 138px; }
-  .boot { display: grid; justify-items: center; }
+  .face { display: flex; justify-content: space-between; height: 100%; }
+  .left { display: flex; flex-direction: column; justify-content: space-between; width: 202px; padding-bottom: 10px; }
+  .left > :global(figure) { width: 170px; margin: 0 auto; }
 </style>

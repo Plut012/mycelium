@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FEEL, Spring } from '$lib/rack/motion.js';
+import { FEEL, Spring, type Feel } from '$lib/rack/motion.js';
 import { mean, needleFor, rms, vuMark } from '$lib/rack/level.js';
 
 /** Positions over time after a part is sent from one place to another. */
@@ -25,19 +25,45 @@ describe('moving parts', () => {
     expect(Math.max(...path)).toBeLessThan(0.7);
   });
 
-  it('a lever knocks against its stop and never goes through it', () => {
-    const path = travel(new Spring(-1, FEEL.lever), 1);
+  /** How long it takes to get most of the way from one end to the other, in frames. */
+  const arrives = (feel: Feel, from = -1) => travel(new Spring(from, feel), 1).findIndex((p) => p > 0.9);
+
+  it.each(['bat', 'paddle', 'knife', 'guard', 'button'] as const)('a %s knocks against its stop and never goes through it', (part) => {
+    const from = FEEL[part].stops.min;
+    const path = travel(new Spring(from, FEEL[part]), 1);
     expect(Math.max(...path)).toBeLessThanOrEqual(1);
-    const arrived = path.findIndex((p) => p > 0.85);
+    const arrived = path.findIndex((p) => p > 0.9);
     const rebound = path[arrived] - Math.min(...path.slice(arrived));
-    expect(rebound).toBeGreaterThan(0.03); // enough to see
     expect(rebound).toBeLessThan(0.35); // not rubber
   });
 
-  it('a lever is heavier than a switch', () => {
-    const arrives = (feel: typeof FEEL.bat) =>
-      travel(new Spring(-1, feel), 1).findIndex((p) => p > 0.9);
-    expect(arrives(FEEL.lever)).toBeGreaterThan(arrives(FEEL.bat));
+  it.each(['paddle', 'knife', 'guard'] as const)('a %s lands hard enough to see', (part) => {
+    const path = travel(new Spring(FEEL[part].stops.min, FEEL[part]), 1);
+    const arrived = path.findIndex((p) => p >= 0.97);
+    expect(1 - Math.min(...path.slice(arrived))).toBeGreaterThan(0.03);
+  });
+
+  it('bigger switches are heavier', () => {
+    expect(arrives(FEEL.paddle)).toBeGreaterThan(arrives(FEEL.bat));
+    expect(arrives(FEEL.knife)).toBeGreaterThan(arrives(FEEL.paddle));
+  });
+
+  it('a selector drops into its setting at once, rings a little, and stays', () => {
+    const path = travel(new Spring(0.2, FEEL.selector), 1);
+    expect(path.findIndex((p) => p > 0.9)).toBeLessThan(5); // within a tenth of a second
+    expect(Math.max(...path)).toBeGreaterThan(1.03);
+    expect(Math.max(...path)).toBeLessThan(1.2);
+    expect(path.slice(20).every((p) => Math.abs(p - 1) < 0.01)).toBe(true);
+  });
+
+  it('a selector drops, where a smooth knob follows', () => {
+    expect(arrives(FEEL.selector, 0)).toBeLessThan(arrives(FEEL.knob, 0));
+    expect(Math.max(...travel(new Spring(0, FEEL.knob), 1))).toBeLessThan(1.02);
+  });
+
+  it('a wheel clicks more lightly than a selector', () => {
+    const past = (feel: Feel) => Math.max(...travel(new Spring(0, feel), 1));
+    expect(past(FEEL.wheel)).toBeLessThan(past(FEEL.selector));
   });
 
   it('survives a long pause', () => {

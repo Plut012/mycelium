@@ -2,22 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { catchMark, dialMarks, marksPassed, placeOf, printed, valueAt } from '$lib/rack/scale.js';
 
 /** The numbers printed around a dial. */
-const numbers = (min: number, max: number, step?: number) =>
-  dialMarks(min, max, step).filter((m) => m.long).map((m) => printed(m.value, max));
+const numbers = (min: number, max: number) =>
+  dialMarks(min, max).filter((m) => m.long).map((m) => printed(m.value, max));
 
 describe('a dial', () => {
   it.each([
-    ['a share', 0, 1, undefined, ['0', '.5', '1']],
-    ['decay, in seconds', 1, 20, undefined, ['1', '5', '10', '15', '20']],
-    ['attack, from a hair above 0', 0.001, 1, undefined, ['0', '.5', '1']],
-    ['release', 0.01, 3, undefined, ['0', '1', '2', '3']],
-    ['octaves', 2, 5, 1, ['2', '3', '4', '5']],
-  ])('is numbered for %s', (_, min, max, step, expected) => {
-    expect(numbers(min, max, step)).toEqual(expected);
-  });
-
-  it('marks every step, and nothing between', () => {
-    expect(dialMarks(0, 11, 1)).toHaveLength(12);
+    ['a share', 0, 1, ['0', '.5', '1']],
+    ['decay, in seconds', 1, 20, ['1', '5', '10', '15', '20']],
+    ['attack, from a hair above 0', 0.001, 1, ['0', '.5', '1']],
+    ['release', 0.01, 3, ['0', '1', '2', '3']],
+  ])('is numbered for %s', (_, min, max, expected) => {
+    expect(numbers(min, max)).toEqual(expected);
   });
 
   it('keeps its marks in range, in order and apart, whatever the range', () => {
@@ -50,7 +45,7 @@ describe('a dial', () => {
     ['pitch', 20, 20000, ['20', '50', '100', '200', '500', '1k', '2k', '5k', '10k', '20k']],
     ['speed', 0.01, 20, ['.01', '.02', '.05', '.1', '.2', '.5', '1', '2', '5', '10', '20']],
   ])('is numbered for %s on a log taper', (_, min, max, expected) => {
-    const marks = dialMarks(min, max, undefined, 'log').filter((m) => m.long);
+    const marks = dialMarks(min, max, 'log').filter((m) => m.long);
     expect(marks.map((m) => printed(m.value, max, 'log'))).toEqual(expected);
   });
 });

@@ -1,14 +1,19 @@
 <script lang="ts">
-  import { BatSwitch, Dial, Lamp, Needle, Plate, type MachineProps } from '$lib/ui/machine/index.js';
+  import { BatSwitch, Dial, Lamp, Needle, Plate, Selector, type MachineProps } from '$lib/ui/machine/index.js';
   import type { TinVoiceEngine, TinVoiceName } from './engine.js';
   import { tinVoiceManifest as manifest } from './manifest.js';
 
   let { engine, powered, ...mount }: MachineProps<TinVoiceEngine> = $props();
 
-  const VOICES: TinVoiceName[] = ['sine-pad', 'kalimba', 'flute', 'saw', 'bell'];
-  const NAMES = ['Pad', 'Kalimba', 'Flute', 'Saw', 'Bell'];
+  const voices: { id: TinVoiceName; name: string }[] = [
+    { id: 'sine-pad', name: 'Pad' },
+    { id: 'kalimba', name: 'Kalimba' },
+    { id: 'flute', name: 'Flute' },
+    { id: 'saw', name: 'Saw' },
+    { id: 'bell', name: 'Bell' },
+  ];
 
-  const voice = $derived(VOICES.indexOf(engine.getParameter<TinVoiceName>('voice')));
+  const voice = $derived(engine.getParameter<TinVoiceName>('voice'));
   const sub = $derived(engine.getParameter<number>('sub') > 0.5);
   const level = $derived(engine.getParameter<number>('level'));
 </script>
@@ -32,9 +37,7 @@
       Sub
     </div>
     <div class="dials">
-      <div class="voice">
-        <Dial value={voice} min={0} max={VOICES.length - 1} step={1} format={(v) => NAMES[v]} label="Voice" size={86} onChange={(v) => engine.setParameter('voice', VOICES[v])} />
-      </div>
+      <Selector options={voices} value={voice} label="Voice" size={84} onChange={(v) => engine.setParameter('voice', v)} />
       <Dial value={level} min={0} max={1} label="Level" size={74} metal="steel" onChange={(v) => engine.setParameter('level', v)} />
     </div>
   </div>
@@ -44,5 +47,5 @@
   .face { display: grid; grid-template-columns: 1fr 112px; gap: 0 20px; align-content: space-between; align-items: center; height: 100%; padding: 4px 0 8px; }
   .sub { display: grid; justify-items: center; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
   .sub div { display: flex; align-items: center; gap: 12px; }
-  .dials { grid-column: 1 / -1; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 6px 0 52px; }
+  .dials { grid-column: 1 / -1; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 6px 0 16px; }
 </style>

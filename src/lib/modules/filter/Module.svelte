@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Dial, followInView, Glass, Plate, PushKeys, type MachineProps } from '$lib/ui/machine/index.js';
+  import { Dial, followInView, Glass, Plate, Selector, type MachineProps } from '$lib/ui/machine/index.js';
   import type { FilterEngine } from './engine.js';
   import { filterManifest as manifest } from './manifest.js';
 
@@ -66,17 +66,17 @@
         {/each}
       </Glass>
     </div>
-    <PushKeys options={types} value={type} label="What it lets through" columns={4} onChange={(t) => engine.setParameter('type', t)} />
     <div class="dials">
       <Dial value={frequency} min={20} max={20000} taper="log" label="Cutoff" unit=" Hz" size={88} onChange={(v) => engine.setParameter('frequency', v)} />
-      <Dial value={Q} min={0.0001} max={30} label="Res" size={58} metal="steel" onChange={(v) => engine.setParameter('Q', v)} />
+      <Selector options={types} value={type} label="Lets through" size={58} onChange={(t) => engine.setParameter('type', t)} />
+      <Dial value={Q} min={0.0001} max={30} label="Res" size={54} metal="steel" onChange={(v) => engine.setParameter('Q', v)} />
     </div>
   </div>
 </Plate>
 
 <style>
-  .face { display: flex; flex-direction: column; justify-content: space-between; height: 100%; padding: 6px 0 6px; }
-  .glass { height: 88px; margin: 0 5px; }
+  .face { display: flex; flex-direction: column; justify-content: space-between; height: 100%; padding: 4px 0 0; }
+  .glass { height: 74px; margin: 0 5px; }
   svg { display: block; width: 100%; height: 100%; }
   path { vector-effect: non-scaling-stroke; fill: none; }
   .grid { stroke: rgb(255 217 138 / 0.16); stroke-width: 1; }
@@ -84,5 +84,6 @@
   .through { fill: rgb(255 174 46 / 0.24); }
   .edge { stroke: #ffe2a0; stroke-width: 2.6; stroke-linejoin: round; }
   .glass span { position: absolute; bottom: 2px; margin-left: 4px; font-size: 10.5px; font-weight: 600; color: #f3dcae; }
-  .dials { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 18px 0 22px; }
+  .dials { display: grid; grid-template-columns: 138px 1fr; align-items: center; justify-items: center; align-content: space-between; flex: 1; margin-top: 8px; }
+  .dials > :global(:first-child) { grid-row: 1 / 3; }
 </style>

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { instrumentPacks } from '$lib/instruments/index.js';
-  import { Dial, Needle, Plate, PushKeys, Readout, type MachineProps } from '$lib/ui/machine/index.js';
+  import { Dial, Needle, Plate, Readout, Selector, type MachineProps } from '$lib/ui/machine/index.js';
   import type { SamplerEngine } from './engine.js';
   import { samplerManifest as manifest } from './manifest.js';
 
@@ -18,18 +18,20 @@
     { id: 'soft-keys', name: 'Keys' },
   ];
   const packs = Object.values(instrumentPacks).map(({ id, name }) => ({ id, name: name.split(' ').pop()! }));
-  const keys = tones.flatMap((tone, i) => (packs[i] ? [tone, packs[i]] : [tone])); // built in left, recorded right
+  const sounds = [...tones, ...packs]; // built in, then recorded
 
   // ── What is sounding, and what is on its way ──
 
-  let pressed = $state(engine.getCurrentTone());
+  let chosen = $state(engine.getCurrentTone());
   let words = $state('');
   let timer: ReturnType<typeof setInterval> | undefined;
+  let resting: ReturnType<typeof setTimeout> | undefined;
 
-  /** The key for a recording stays down while it loads, and pops up if it can't. */
+  /** The knob stays on a recording while it loads, and turns back if it can't. */
   function look() {
+    if (resting) return; // it's still being turned
     const loading = engine.isInstrumentLoading();
-    pressed = loading ? engine.getParameter<string>('instrument') : engine.getCurrentTone();
+    chosen = loading ? engine.getParameter<string>('instrument') : engine.getCurrentTone();
     const failed = engine.takeLoadError();
     if (failed) words = "Can't load it";
     else if (loading) words = `Loading ${Math.round(engine.getLoadProgress() * 100)}%`;
@@ -41,14 +43,19 @@
     timer = setInterval(look, 120);
     look();
   }
+  /** A recording is fetched once the knob has been left on it, not as it goes by. */
   function choose(id: string) {
+    chosen = id;
     words = '';
-    if (id in instrumentPacks) {
-      engine.setParameter('instrument', id);
-    } else {
-      engine.setParameter('instrument', '');
-      engine.setParameter('tone', id);
-    }
+    clearTimeout(resting);
+    resting = undefined;
+    if (!(id in instrumentPacks)) use(id);
+    else resting = setTimeout(() => { resting = undefined; use(id); }, 350);
+  }
+  function use(id: string) {
+    const recorded = id in instrumentPacks;
+    engine.setParameter('instrument', recorded ? id : '');
+    if (!recorded) engine.setParameter('tone', id);
     watch();
   }
   $effect(() => {
@@ -57,7 +64,7 @@
     return () => clearInterval(timer);
   });
 
-  const nameOf = (id: string) => keys.find((k) => k.id === id)?.name ?? id;
+  const nameOf = (id: string) => sounds.find((k) => k.id === id)?.name ?? id;
 </script>
 
 <Plate
@@ -75,9 +82,9 @@
   <div class="face">
     <div class="left">
       <Needle analyser={engine.getAnalyserNode()} label="Level out" {powered} />
-      <Readout {powered} label="Playing">{words || nameOf(pressed)}</Readout>
+      <Readout {powered} label="Playing">{words || nameOf(chosen)}</Readout>
     </div>
-    <PushKeys options={keys} value={pressed} label="Sound" onChange={choose} />
+    <Selector options={sounds} value={chosen} label="Sound" size={74} onChange={choose} />
     <div class="dials">
       <Dial value={attack} min={0.001} max={1} label="Attack" unit=" s" size={60} onChange={(v) => engine.setParameter('attack', v)} />
       <Dial value={release} min={0.01} max={3} label="Release" unit=" s" size={60} onChange={(v) => engine.setParameter('release', v)} />
@@ -88,7 +95,7 @@
 </Plate>
 
 <style>
-  .face { display: grid; grid-template-columns: 178px 1fr; gap: 0 18px; align-content: space-between; align-items: center; height: 100%; padding: 6px 0 10px; }
-  .left { display: grid; gap: 13px; }
-  .dials { grid-column: 1 / -1; display: flex; justify-content: space-between; }
+  .face { display: grid; grid-template-columns: 146px 1fr; gap: 0 10px; justify-items: center; align-content: space-between; align-items: center; height: 100%; padding: 6px 0 10px; }
+  .left { display: grid; gap: 13px; width: 100%; }
+  .dials { grid-column: 1 / -1; width: 100%; display: flex; justify-content: space-between; }
 </style>

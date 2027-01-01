@@ -1,13 +1,13 @@
 <script lang="ts">
   import { NOTE_NAMES } from '$lib/music/theory.js';
   import { rms } from '$lib/rack/level.js';
-  import { Dial, follow, Plate, PushButton, type MachineProps } from '$lib/ui/machine/index.js';
+  import { Dial, follow, Plate, PushButton, Selector, whole, type MachineProps } from '$lib/ui/machine/index.js';
   import { SCALE_NAMES, type DuetEngine } from './engine.js';
   import { duetManifest as manifest } from './manifest.js';
 
   let { engine, powered, wake, ...mount }: MachineProps<DuetEngine> = $props();
 
-  const scale = $derived(SCALE_NAMES.indexOf(engine.getParameter<string>('scale')));
+  const scale = $derived(engine.getParameter<string>('scale'));
   const root = $derived(engine.getParameter<number>('root'));
   const octave = $derived(engine.getParameter<number>('octave'));
   const intonation = $derived(engine.getParameter<number>('intonation'));
@@ -15,7 +15,10 @@
   const level = $derived(engine.getParameter<number>('level'));
 
   /** Short enough to print around the knob. */
-  const SCALE_PRINT = ['Chrom', 'Hijaz', 'Bayati', 'Rast', 'Phr dom', 'Phryg', 'H min'];
+  const SHORT: Record<string, string> = { 'Phrygian Dom.': 'Phryg. dom.', 'Harm. Minor': 'H. minor' };
+  const scales = SCALE_NAMES.map((id) => ({ id, name: SHORT[id] ?? id, says: id }));
+  const roots = NOTE_NAMES.map((name, id) => ({ id, name }));
+  const octaves = whole(2, 5);
 
   const STRINGS = [0, 1, 2] as const;
 
@@ -375,11 +378,9 @@
       {/each}
     </div>
     <div class="dials">
-      <div class="scale">
-        <Dial value={scale} min={0} max={SCALE_NAMES.length - 1} step={1} format={(v) => SCALE_NAMES[v]} print={(v) => SCALE_PRINT[v]} label="Scale" size={64} onChange={(v) => engine.setParameter('scale', SCALE_NAMES[v])} />
-      </div>
-      <Dial value={root} min={0} max={11} step={1} format={(v) => NOTE_NAMES[v]} print={(v) => (NOTE_NAMES[v].length > 1 ? '' : NOTE_NAMES[v])} label="Root" size={64} onChange={(v) => engine.setParameter('root', v)} />
-      <Dial value={octave} min={2} max={5} step={1} label="Octave" size={64} onChange={(v) => engine.setParameter('octave', v)} />
+      <Selector options={scales} value={scale} label="Scale" onChange={(v) => engine.setParameter('scale', v)} />
+      <Selector options={roots} value={root} label="Root" onChange={(v) => engine.setParameter('root', v)} />
+      <Selector options={octaves} value={octave} label="Octave" onChange={(v) => engine.setParameter('octave', v)} />
       <Dial value={intonation} min={0} max={1} label="Tune" size={64} onChange={(v) => engine.setParameter('intonation', v)} />
       <Dial value={vibrato} min={0} max={1} label="Vibrato" size={64} onChange={(v) => engine.setParameter('vibrato', v)} />
       <Dial value={level} min={0} max={1} label="Level" size={64} metal="steel" onChange={(v) => engine.setParameter('level', v)} />
@@ -484,8 +485,7 @@
   .note.left { translate: calc(-100% - 16px) -50%; }
 
   .play { margin-right: auto; }
-  .dials { display: flex; justify-content: space-between; }
-  .scale { padding: 0 42px 0 50px; }
+  .dials { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 7px; }
 
   /* ── Fullscreen surface ─────────────────────────────────────────────────── */
 

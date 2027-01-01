@@ -8,12 +8,12 @@ export const hexQwerty: Starter = {
   modules: [
     { type: 'hex-qwerty', params: { octave: 3 } },
     { type: 'sampler', params: { tone: 'warm-pad', attack: 0.02, release: 1, brightness: 0.35, volume: 0.7 } },
-    { type: 'halo', params: { decay: 5, mix: 0.35, damping: 0.5, shimmer: 0, shimmer_amount: 0.5 } },
+    { type: 'shimmer', params: { decay: 5, mix: 0.35, damping: 0.5, octave: 0, octave_amount: 0.5 } },
     { type: 'output', params: { volume: 0.3 } },
   ],
   connections: [
     { from: { key: 'hex-qwerty', port: 'note_data' }, to: { key: 'sampler', port: 'note_data' } },
-    { from: { key: 'sampler', port: 'audio_out' }, to: { key: 'halo', port: 'audio_in' } },
-    { from: { key: 'halo', port: 'audio_out' }, to: { key: 'output', port: 'audio_in' } },
+    { from: { key: 'sampler', port: 'audio_out' }, to: { key: 'shimmer', port: 'audio_in' } },
+    { from: { key: 'shimmer', port: 'audio_out' }, to: { key: 'output', port: 'audio_in' } },
   ],
 };

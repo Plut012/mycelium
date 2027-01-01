@@ -3,6 +3,7 @@
   import { FEEL } from '$lib/rack/motion.js';
   import { catchMark, dialMarks, marksPassed, placeOf, printed, valueAt, type Taper } from '$lib/rack/scale.js';
   import { knock, Moving } from './moving.svelte.js';
+  import Tag from './Tag.svelte';
 
   type Props = {
     value: number;
@@ -10,11 +11,9 @@
     max: number;
     label: string;
     unit?: string;
-    /** It clicks from one step to the next, with nothing between. */
-    step?: number;
     /** How the range is spread around it. `log` suits pitch and speed. */
     taper?: Taper;
-    /** A value in words, such as a note. */
+    /** A value in words. */
     format?: (value: number) => string;
     /** What is printed beside a mark, if not that. An empty one leaves a short mark. */
     print?: (value: number) => string;
@@ -23,22 +22,21 @@
     metal?: 'brass' | 'steel';
   };
   let {
-    value, min, max, label, unit = '', step, taper = 'even', format, print = format, onChange, size = 76, metal = 'brass',
+    value, min, max, label, unit = '', taper = 'even', format, print = format, onChange, size = 76, metal = 'brass',
   }: Props = $props();
 
   const SWING = 135; // degrees either side of straight up
   const CATCH = 0.014; // of the whole turn
 
   const marks = $derived(
-    dialMarks(min, max, step, taper).map((m) => {
+    dialMarks(min, max, taper).map((m) => {
       const text = m.long ? (print ?? ((v: number) => printed(v, max, taper)))(m.value) : '';
       return { ...m, text, long: !!text };
     }),
   );
   const place = (v: number) => placeOf(v, min, max, taper);
-  const angleAt = (at: number) => at * 2 * SWING - SWING;
-  const angleOf = (v: number) => angleAt(place(v));
-  const plain = (v: number) => (step ? String(v) : taper === 'log' ? String(+v.toPrecision(3)) : v.toFixed(max > 5 ? 1 : 2));
+  const angleOf = (v: number) => place(v) * 2 * SWING - SWING;
+  const plain = (v: number) => (taper === 'log' ? String(+v.toPrecision(3)) : v.toFixed(max > 5 ? 1 : 2));
   const reading = $derived(format?.(value) ?? plain(value) + unit);
   const half = $derived(size * 0.75);
 
@@ -49,14 +47,9 @@
 
   /** Turn it to somewhere between 0 and 1. */
   function set(at: number) {
-    const raw = valueAt(at, min, max, taper);
-    const next = step
-      ? min + Math.round((raw - min) / step) * step
-      : catchMark(raw, marks, (mark) => Math.abs(place(mark) - at) <= CATCH);
-    // Between two steps it leans with the hand, then clicks over
-    if (step && held) pointer.send(angleAt(place(next) + (at - place(next)) * 0.4));
+    const next = catchMark(valueAt(at, min, max, taper), marks, (mark) => Math.abs(place(mark) - at) <= CATCH);
     if (next === value) return;
-    if (marksPassed(next, marks) !== marksPassed(value, marks)) knock(step ? 10 : 4);
+    if (marksPassed(next, marks) !== marksPassed(value, marks)) knock(4);
     onChange(next);
   }
   function down(e: PointerEvent) {
@@ -73,12 +66,11 @@
   function up(e: PointerEvent) {
     if (!turn.end(e)) return;
     held = false;
-    pointer.send(angleOf(value));
     if (e.pointerType === 'mouse') document.exitPointerLock?.();
   }
   function key(e: KeyboardEvent) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    const next = keyTurn(e.key, place(value), step ? step / (max - min) : 1 / 20);
+    const next = keyTurn(e.key, place(value), 1 / 20);
     if (next === null) return;
     set(next);
     e.preventDefault();
@@ -124,7 +116,7 @@
     <i class="skirt" style:transform="rotate({pointer.at}deg)"><b></b></i>
     <i class="cap"></i>
     <i class="notch" style:transform="rotate({pointer.at}deg)"></i>
-    <span class="tag" class:held>{reading}</span>
+    <Tag {held}>{reading}</Tag>
   </div>
   <span class="label">{label}</span>
 </div>
@@ -218,25 +210,4 @@
     letter-spacing: 0.12em;
     text-transform: uppercase;
   }
-  /* A paper tag above the hand. It keeps its size when the wall is far away. */
-  .tag {
-    position: absolute;
-    z-index: 3;
-    left: 50%;
-    bottom: 100%;
-    padding: 2px 9px;
-    border-radius: 5px;
-    border: 2px solid #17142b;
-    background: #fff4d6;
-    color: #17142b;
-    font-size: 15px;
-    font-weight: 600;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-    pointer-events: none;
-    visibility: hidden;
-    transform-origin: 50% 100%;
-    transform: translateX(-50%) scale(max(1, calc(1 / var(--rack-zoom, 1))));
-  }
-  .tag.held, .body:focus-visible .tag { visibility: visible; }
 </style>

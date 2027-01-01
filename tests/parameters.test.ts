@@ -114,7 +114,7 @@ describe('Rack', () => {
 
 describe('note cables', () => {
   it.each([
-    ['bloom', 'note_in', { activeNotes: [60, 64] }, 'note_out'],
+    ['arpeggiator', 'note_in', { activeNotes: [60, 64] }, 'note_out'],
   ])('%s passes silence on when its input is unplugged', (id, input, held, output) => {
     const entry = moduleRegistry.get(id)!;
     const rack = new Rack({} as AudioContext);

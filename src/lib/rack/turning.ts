@@ -20,14 +20,14 @@ export class Turn {
   }
 
   /** The value after this move, or null if this pointer isn't turning the knob. */
-  move(pointer: TurnPointer, min: number, max: number): number | null {
+  move(pointer: TurnPointer, min: number, max: number, sweep = SWEEP): number | null {
     const { held } = this;
     if (held?.id !== pointer.pointerId) return null;
     // A locked mouse only reports movement; for a finger, browsers disagree about
     // the units of movementY, so go by where it is
     held.travel += pointer.pointerType === 'mouse' ? pointer.movementY : pointer.clientY - held.y;
     held.y = pointer.clientY;
-    const value = held.from - (held.travel * (max - min)) / SWEEP;
+    const value = held.from - (held.travel * (max - min)) / sweep;
     return Math.max(min, Math.min(max, value));
   }
 

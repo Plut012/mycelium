@@ -14,13 +14,21 @@ export const FEEL = {
   knob: { stiffness: 1100, damping: 58 },
   /** Swings up in about a third of a second and overshoots slightly. */
   needle: { stiffness: 150, damping: 17, stops: { min: -0.02, max: 1.06, bounce: 0.2 } },
-  /** Light: snaps across and ticks against its stop. */
+  /** A little switch. Light: snaps across and ticks against its stop. */
   bat: { stiffness: 1500, damping: 30, stops: { min: -1, max: 1, bounce: 0.3 } },
-  /** Heavy: takes its time, lands with a knock. */
-  lever: { stiffness: 420, damping: 11, stops: { min: -1, max: 1, bounce: 0.36 } },
-  /** A footswitch under a boot: a stiff spring and a hard floor. 1 is pressed. */
-  stomp: { stiffness: 900, damping: 30, stops: { min: 0, max: 1, bounce: 0.25 } },
-  /** A wah's treadle: heavy, and stiff enough to stay where it's parked. */
+  /** The big switch on the front. A heavy arm over a strong spring: it lands hard. */
+  paddle: { stiffness: 720, damping: 18, stops: { min: -1, max: 1, bounce: 0.34 } },
+  /** Copper blades swinging into their jaws. Takes its time, lands with a knock. */
+  knife: { stiffness: 420, damping: 11, stops: { min: -1, max: 1, bounce: 0.36 } },
+  /** A sheet metal cover on a weak spring. 1 is open. */
+  guard: { stiffness: 260, damping: 13, stops: { min: 0, max: 1, bounce: 0.42 } },
+  /** A knob that clunks: once it gives, it drops into the next setting and rings there. */
+  selector: { stiffness: 2100, damping: 47 },
+  /** A ribbed wheel. It clicks from number to number, lightly. */
+  wheel: { stiffness: 1300, damping: 58 },
+  /** A big push button: a stiff spring and a hard floor. 1 is pressed. */
+  button: { stiffness: 900, damping: 30, stops: { min: 0, max: 1, bounce: 0.25 } },
+  /** A wah's rocking plate: heavy, and stiff enough to stay where it's parked. */
   treadle: { stiffness: 320, damping: 27 },
   /** A whole machine, drawn onto its pegs. */
   machine: { stiffness: 520, damping: 36 },

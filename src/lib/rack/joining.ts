@@ -11,7 +11,7 @@ export function portOf({ moduleId, portId }: PortRef): PortDefinition | undefine
   return manifest && [...manifest.outputs, ...manifest.inputs].find((p) => p.id === portId);
 }
 
-/** What a jack is called, such as "Halo in". */
+/** What a jack is called, such as "Echo in". */
 export function nameOf(port: PortRef): string {
   const machine = modules.value.find((m) => m.id === port.moduleId)?.manifest.name;
   return `${machine} ${portOf(port)?.name.replace(/^Audio | CV$/, '').toLowerCase()}`;

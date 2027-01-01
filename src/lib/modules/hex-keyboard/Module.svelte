@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import type { NoteSpore } from '$lib/music/notes.js';
   import { hexesAt } from '$lib/music/hexes.js';
-  import { Dial, HexField, Plate, PushButton, Readout, type MachineProps } from '$lib/ui/machine/index.js';
+  import { Dial, HexField, Plate, PushButton, Readout, Selector, whole, type MachineProps } from '$lib/ui/machine/index.js';
   import type { HexKeyboardEngine } from './engine.js';
   import { hexKeyboardManifest as manifest } from './manifest.js';
 
@@ -10,6 +10,7 @@
 
   const octave = $derived(engine.getParameter<number>('octave'));
   const velocity = $derived(engine.getParameter<number>('velocity'));
+  const octaves = whole(1, 7);
 
   const setOctave = (v: number) => engine.setParameter('octave', v);
 
@@ -82,7 +83,7 @@
   {/snippet}
   <div class="face">
     <div class="dials">
-      <Dial value={octave} min={1} max={7} step={1} label="Octave" size={58} onChange={setOctave} />
+      <Selector options={octaves} value={octave} label="Octave" size={58} onChange={setOctave} />
       <Dial value={velocity} min={0} max={1} label="Velocity" size={58} metal="steel" onChange={(v) => engine.setParameter('velocity', v)} />
     </div>
     {@render keys('Hexagon keys')}
@@ -107,7 +108,7 @@
 <style>
   .face { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 20px; height: 100%; padding: 4px 0 8px; }
   .face > :global(.hexes) { min-height: 0; }
-  .dials { display: grid; align-content: space-between; justify-items: center; padding-top: 16px; }
+  .dials { display: grid; align-content: space-between; justify-items: center; }
   .foot { display: flex; align-items: center; gap: 28px; margin-right: auto; }
   .foot > :global(output) { min-width: 190px; }
 

@@ -12,17 +12,17 @@
     id: 'shimmer', name: 'Shimmer', description: '',
     modules: [
       { type: 'duet', params: { root: 2, octave: 3, level: 0.8 } },
-      { type: 'halo', params: { decay: 8, mix: 0.55, damping: 0.3, shimmer: 0, shimmer_amount: 0.6 } },
+      { type: 'shimmer', params: { decay: 8, mix: 0.55, damping: 0.3, octave: 0, octave_amount: 0.6 } },
       { type: 'output', params: { volume: 0.8 } },
     ],
     connections: [
-      { from: { key: 'duet', port: 'audio_out' }, to: { key: 'halo', port: 'audio_in' } },
-      { from: { key: 'halo', port: 'audio_out' }, to: { key: 'output', port: 'audio_in' } },
+      { from: { key: 'duet', port: 'audio_out' }, to: { key: 'shimmer', port: 'audio_in' } },
+      { from: { key: 'shimmer', port: 'audio_out' }, to: { key: 'output', port: 'audio_in' } },
     ],
   }));
   void switchMains(false); // it waits for someone to switch it on
   const duet = modules.value.find((m) => m.type === 'duet')!;
-  const halo = modules.value.find((m) => m.type === 'halo')!;
+  const shimmer = modules.value.find((m) => m.type === 'shimmer')!;
 
   const CABLE = 'var(--cable-0)';
 
@@ -49,7 +49,7 @@
   <Mains />
   <div class="machines">
     <Stand instance={duet} plugs={new Map([['audio_out', CABLE]])} />
-    <Stand instance={halo} plugs={new Map([['audio_in', CABLE]])} />
+    <Stand instance={shimmer} plugs={new Map([['audio_in', CABLE]])} />
   </div>
   {#if cable}<PatchCable {...cable} colour={CABLE} />{/if}
 </div>

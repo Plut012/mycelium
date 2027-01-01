@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Dial, Needle, Plate, PushKeys, type MachineProps } from '$lib/ui/machine/index.js';
+  import { Dial, Needle, Plate, Selector, type MachineProps } from '$lib/ui/machine/index.js';
   import type { LFOEngine } from './engine.js';
   import { lfoManifest as manifest } from './manifest.js';
 
@@ -30,14 +30,14 @@
 >
   <div class="face">
     <Needle analyser={engine.getAnalyserNode()} label="Swing" shows="swing" {powered} />
-    <PushKeys options={waves} value={waveform} label="Waveform" onChange={(w) => engine.setParameter('waveform', w)} />
+    <Selector options={waves} value={waveform} label="Wave" size={56} onChange={(w) => engine.setParameter('waveform', w)} />
     <Dial value={rate} min={0.01} max={20} taper="log" label="Rate" unit=" Hz" size={82} onChange={(v) => engine.setParameter('rate', v)} />
     <Dial value={depth} min={0} max={1} label="Depth" size={66} onChange={(v) => engine.setParameter('depth', v)} />
   </div>
 </Plate>
 
 <style>
-  .face { display: grid; grid-template-columns: 158px 1fr; gap: 0 18px; align-content: space-between; align-items: center; justify-items: center; height: 100%; padding: 4px 0 2px; }
-  .face > :global(figure), .face > :global(.keys) { width: 100%; }
+  .face { display: grid; grid-template-columns: 136px 1fr; gap: 0 4px; align-content: space-between; align-items: center; justify-items: center; height: 100%; padding: 4px 0 2px; }
+  .face > :global(figure) { width: 100%; }
   .face > :global(.dial) { align-self: end; }
 </style>

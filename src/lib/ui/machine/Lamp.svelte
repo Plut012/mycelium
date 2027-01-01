@@ -1,17 +1,17 @@
 <script lang="ts">
-  type Props = { lit: boolean; label: string; colour?: 'red' | 'green' | 'amber' };
-  let { lit, label, colour = 'red' }: Props = $props();
+  type Props = { lit: boolean; label: string; colour?: 'red' | 'green' | 'amber'; size?: number };
+  let { lit, label, colour = 'red', size = 26 }: Props = $props();
 </script>
 
-<span class="lamp {colour}" class:lit role="img" aria-label="{label} lamp, {lit ? 'on' : 'off'}"></span>
+<span class="lamp {colour}" class:lit style:--lamp="{size}px" role="img" aria-label="{label} lamp, {lit ? 'on' : 'off'}"></span>
 
 <style>
   .lamp {
     --dark: #5a0f1c; --glass: #ff4a35; --hot: #ffd9b8;
     display: block;
     flex: none;
-    width: 26px;
-    height: 26px;
+    width: var(--lamp);
+    height: var(--lamp);
     border-radius: 50%;
     border: 2px solid #17142b;
     background:

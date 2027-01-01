@@ -14,7 +14,8 @@ import type { ParamValue } from '$lib/engine/Parameter.js';
 import type { ModuleInstance, Connection, Patch, PortRef, RackState } from '$lib/engine/Rack.js';
 import { archivedModules, joinAcross } from '$lib/modules/archived.js';
 import { moduleRegistry } from '$lib/modules/registry.js';
-import type { Cell } from '$lib/rack/grid.js';
+import { asToday } from '$lib/modules/renamed.js';
+import { isFree, nearestFree, type Cell } from '$lib/rack/grid.js';
 import { activeTheme, rememberTheme, setTheme } from '$lib/store/theme.js';
 import type { Starter } from '$lib/starters/types.js';
 
@@ -247,19 +248,34 @@ export function clearRack(name: string): void {
  * Open a saved or shared rack in place of this one. Returns the names of modules
  * it used that are no longer here; the rest opens without them.
  */
-export function openRack(state: RackState): string[] {
+export function openRack(saved: RackState): string[] {
+  const state = asToday(saved);
   become({ modules: [], connections: [] }); // machines with the same ids start afresh too
   const gone = state.modules.filter((m) => !moduleRegistry.has(m.type)).map((m) => archivedModules[m.type]?.name ?? m.type);
   become({ modules: state.modules, connections: joinAcross(state) });
   // Modules had other sizes before version 4, so those positions could overlap now
-  if (state.version !== 4) {
-    tidyUp(rack!);
-    syncFromRack();
-  }
+  if (state.version !== 4) tidyUp(rack!);
+  else makeRoom(rack!, state.modules);
+  syncFromRack();
   rackState.name = state.name;
   setTheme(state.theme);
   tell({ kind: 'opened' });
   return [...new Set(gone)];
+}
+
+/** Machines that have another size since they were saved step aside for what's there. */
+function makeRoom({ modules, connections }: Rack, saved: RackState['modules']): void {
+  const sizes = new Map(saved.map((m) => [m.id, m.size]));
+  const changed = (m: ModuleInstance) => m.size.w !== sizes.get(m.id)?.w || m.size.h !== sizes.get(m.id)?.h;
+  const all = [...modules.values()];
+  const settled = all.filter((m) => !changed(m));
+  for (const machine of all.filter(changed)) {
+    if (!isFree(machine.position, machine.size, settled)) {
+      machine.position = nearestFree(machine.position, machine.size, settled);
+      for (const c of connections) if (c.from.moduleId === machine.id || c.to.moduleId === machine.id) delete c.pegs;
+    }
+    settled.push(machine);
+  }
 }
 
 /** A starter as a rack to open. With no version it is arranged as it opens. */

@@ -32,16 +32,11 @@ const roundStep = (rough: number) => {
 const tidy = (value: number) => +value.toFixed(6);
 
 /**
- * The marks around a dial. One with steps gets a mark for every step. Any other
- * gets round numbers, with shorter marks between, and a number at each end.
+ * The marks around a dial: round numbers, with shorter marks between, and a number
+ * at each end.
  */
-export function dialMarks(min: number, max: number, step?: number, taper: Taper = 'even'): Mark[] {
+export function dialMarks(min: number, max: number, taper: Taper = 'even'): Mark[] {
   const range = max - min;
-  if (step) {
-    const count = Math.round(range / step);
-    return Array.from({ length: count + 1 }, (_, i) => ({ value: tidy(min + i * step), long: true }));
-  }
-
   if (taper === 'log') {
     const marks: Mark[] = [];
     for (let power = 10 ** Math.floor(Math.log10(min)); power <= max; power *= 10) {

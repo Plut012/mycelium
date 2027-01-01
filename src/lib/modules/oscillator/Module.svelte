@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Dial, Plate, PushKeys, Scope, type MachineProps } from '$lib/ui/machine/index.js';
+  import { Dial, Plate, Scope, Selector, type MachineProps } from '$lib/ui/machine/index.js';
   import type { OscillatorEngine } from './engine.js';
   import { oscillatorManifest as manifest } from './manifest.js';
 
@@ -30,16 +30,17 @@
 >
   <div class="face">
     <div class="scope"><Scope analyser={engine.getAnalyserNode()} label="The wave it's making" {powered} /></div>
-    <PushKeys options={waves} value={waveform} label="Waveform" columns={4} onChange={(w) => engine.setParameter('waveform', w)} />
     <div class="dials">
       <Dial value={frequency} min={20} max={20000} taper="log" label="Pitch" unit=" Hz" size={88} onChange={(v) => engine.setParameter('frequency', v)} />
-      <Dial value={detune} min={-100} max={100} label="Detune" unit=" ct" size={58} metal="steel" onChange={(v) => engine.setParameter('detune', v)} />
+      <Selector options={waves} value={waveform} label="Wave" size={58} onChange={(w) => engine.setParameter('waveform', w)} />
+      <Dial value={detune} min={-100} max={100} label="Detune" unit=" ct" size={54} metal="steel" onChange={(v) => engine.setParameter('detune', v)} />
     </div>
   </div>
 </Plate>
 
 <style>
-  .face { display: flex; flex-direction: column; justify-content: space-between; height: 100%; padding: 6px 0 6px; }
-  .scope { height: 88px; margin: 0 5px; }
-  .dials { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 18px 0 22px; }
+  .face { display: flex; flex-direction: column; justify-content: space-between; height: 100%; padding: 4px 0 0; }
+  .scope { height: 74px; margin: 0 5px; }
+  .dials { display: grid; grid-template-columns: 138px 1fr; align-items: center; justify-items: center; align-content: space-between; flex: 1; margin-top: 8px; }
+  .dials > :global(:first-child) { grid-row: 1 / 3; }
 </style>

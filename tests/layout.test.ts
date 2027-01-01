@@ -55,8 +55,8 @@ describe('arrange', () => {
   });
 
   it('gives a wide keyboard a row to itself', () => {
-    const items = [item('keys', 'source', 16, 5), item('voice', 'source', 4, 5), item('halo'), item('out', 'output', 2)];
-    const places = arrange(items, chain('keys', 'voice', 'halo', 'out'));
+    const items = [item('keys', 'source', 16, 5), item('voice', 'source', 4, 5), item('shimmer'), item('out', 'output', 2)];
+    const places = arrange(items, chain('keys', 'voice', 'shimmer', 'out'));
     expect(places.get('voice')).toEqual({ x: 0, y: 7 });
     expect(places.get('out')).toEqual({ x: 9, y: 7 });
   });
@@ -86,12 +86,12 @@ describe('arrange', () => {
   });
 
   it('keeps note processors and pitch control on the path', () => {
-    const items = [item('out', 'output'), item('osc', 'source'), item('bloom', 'modulation'), item('voice', 'source'), item('keys', 'source')];
+    const items = [item('out', 'output'), item('osc', 'source'), item('arp', 'modulation'), item('voice', 'source'), item('keys', 'source')];
     const places = arrange(items, [
-      { from: 'keys', to: 'bloom', kind: 'spore' }, { from: 'bloom', to: 'voice', kind: 'spore' },
+      { from: 'keys', to: 'arp', kind: 'spore' }, { from: 'arp', to: 'voice', kind: 'spore' },
       link('keys~osc'), link('voice>out'), link('osc>out'),
     ]);
-    const columns = ['keys', 'bloom', 'voice', 'out'].map((id) => places.get(id)!.x);
+    const columns = ['keys', 'arp', 'voice', 'out'].map((id) => places.get(id)!.x);
     expect(columns).toEqual([0, 4, 8, 12]);
     expect(places.get('osc')!.x).toBe(4);
   });
@@ -103,9 +103,9 @@ describe('arrange', () => {
   });
 
   it('copes with loops, cutting them where they run back', () => {
-    const items = [item('out', 'output'), item('delay'), item('mix', 'utility'), item('in', 'source')];
-    const places = arrange(items, [...chain('in', 'mix', 'delay', 'mix'), link('mix>out'), link('in>in')]);
-    expect(read(items, places)).toEqual(['in', 'mix', 'delay', 'out']);
+    const items = [item('out', 'output'), item('echo'), item('mix', 'utility'), item('in', 'source')];
+    const places = arrange(items, [...chain('in', 'mix', 'echo', 'mix'), link('mix>out'), link('in>in')]);
+    expect(read(items, places)).toEqual(['in', 'mix', 'echo', 'out']);
     // Nothing but loops, including modulators that only modulate each other
     const ring = [item('a'), item('b'), item('x', 'modulation'), item('y', 'modulation')];
     const rings = arrange(ring, [...chain('a', 'b', 'a'), link('x~y'), link('y~x')]);
