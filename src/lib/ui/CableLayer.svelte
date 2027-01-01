@@ -95,12 +95,11 @@
   });
 
   function onpointerdown(e: PointerEvent) {
-    press = {
-      x: e.clientX,
-      y: e.clientY,
-      mouse: e.pointerType === 'mouse',
-      onControl: !!controlAt(e.target),
-    };
+    const mouse = e.pointerType === 'mouse';
+    // Phones hand a finger's press and click to a control nearby, so ask what it
+    // really landed on
+    const under = mouse ? e.target : document.elementFromPoint(e.clientX, e.clientY);
+    press = { x: e.clientX, y: e.clientY, mouse, onControl: !!controlAt(under) };
     if (!canvas) return;
     looseEnd = toRack(canvas, e.clientX, e.clientY);
     const held = heldControlAt(e.target);
@@ -114,13 +113,19 @@
   function onclick(e: MouseEvent) {
     // detail is 0 for clicks made by keyboard or screen reader
     if (!canvas || !visible || !press || e.detail === 0) return;
-    if (press.onControl || controlAt(e.target) || patching.pending) return;
-    // Phones nudge a tap's click towards nearby buttons, so go by where the
-    // finger landed. A finger that slid makes no click at all.
+    if (press.onControl || patching.pending) return;
     const travel = Math.hypot(e.clientX - press.x, e.clientY - press.y);
-    if (press.mouse && travel > CLICK_SLOP) return;
+    const control = controlAt(e.target);
+    if (press.mouse && (control || travel > CLICK_SLOP)) return;
+    // A finger that slid makes no click at all
     const reach = CABLE_REACH / scaleOf(canvas);
-    patching.select(nearestCable(cables, toRack(canvas, press.x, press.y), reach));
+    const cable = nearestCable(cables, toRack(canvas, press.x, press.y), reach);
+    if (control) {
+      if (!cable) return; // it was near enough to mean the control
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    patching.select(cable);
   }
 
   $effect(() => {
