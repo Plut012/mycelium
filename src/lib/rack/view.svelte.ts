@@ -119,6 +119,8 @@ export const view = {
   get cramped() {
     return ready() && Math.min(viewport.width, viewport.height) < PHONE && zoomToFit(wall()) < PLAYABLE;
   },
+  /** Whether a phone is so far back that its controls are too small for a finger. */
+  get far() { return zoom < PLAYABLE && view.cramped; },
 
   /** Back to 100%, at the top left. */
   reset(): void {

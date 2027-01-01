@@ -5,6 +5,7 @@
   import { FEEL } from '$lib/rack/motion.js';
   import { moving } from '$lib/rack/moving.svelte.js';
   import { patching } from '$lib/rack/patching.svelte.js';
+  import { view } from '$lib/rack/view.svelte.js';
   import { audioState, getPlugs, removeModule, switchMains } from '$lib/store/rack.svelte.js';
   import { moduleDrag } from './gestures.js';
   import { knock, Moving } from './machine/moving.svelte.js';
@@ -44,6 +45,7 @@
 <div
   class="module-wrapper"
   class:lifted
+  class:far={view.far}
   style:left="{x.at * CELL}px"
   style:top="{y.at * CELL}px"
   style:width="{instance.size.w * CELL}px"
@@ -86,6 +88,10 @@
   .lifted :global([data-drag-handle]) { cursor: grabbing; }
   .lifted .shadow { transform: translate(34px, 46px); opacity: 0.62; }
   .lifted .body { transform: translate(-5px, -7px) scale(1.012); }
+
+  /* From across the room a machine can be moved, patched and come closer to. A tap
+     meant for that shouldn't land on a knob. */
+  .far .body :global(:is(button, [role='slider'], [role='switch'], [role='application'], [data-control]):not([data-port-jack])) { pointer-events: none; }
 
   /* Full-screen play views cover the cables too, where the browser has no real full screen */
   .module-wrapper:has(:global([data-play-view])) { z-index: 120; }
