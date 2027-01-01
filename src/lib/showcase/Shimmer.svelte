@@ -1,14 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { audioState, loadStarter, modules, switchMains } from '$lib/store/rack.svelte.js';
+  import { loadStarter, modules, switchMains } from '$lib/store/rack.svelte.js';
   import type { DuetEngine } from '$lib/modules/duet/engine.js';
-  import DuetModule from '$lib/modules/duet/Module.svelte';
-  import type { HaloEngine } from '$lib/modules/halo/engine.js';
-  import HaloModule from '$lib/modules/halo/Module.svelte';
   import type { Span } from '$lib/rack/cable.js';
-  import { CELL } from '$lib/rack/grid.js';
-  import { BatSwitch, Lamp } from '$lib/ui/machine/index.js';
   import PatchCable from '$lib/ui/PatchCable.svelte';
+  import Mains from './Mains.svelte';
+  import Stand from './Stand.svelte';
 
   // A real patch: the two machines you see, and an Output that only listens
   loadStarter({
@@ -26,19 +23,8 @@
   void switchMains(false); // it waits for someone to switch it on
   const duet = modules.value.find((m) => m.type === 'duet')!;
   const halo = modules.value.find((m) => m.type === 'halo')!;
-  const on = $derived(audioState.value === 'running');
 
   const CABLE = 'var(--cable-0)';
-  const mounted = (moduleId: string, port: string) => ({
-    moduleId, powered: on, wake: () => void switchMains(true), plugs: new Map([[port, CABLE]]), onPortConnect: () => {},
-  });
-
-  // A machine too wide for the screen is drawn smaller
-  let width = $state(innerWidth);
-  const frame = ({ size }: typeof duet) => {
-    const scale = Math.min(1, (width - 36) / (size.w * CELL));
-    return `width:${size.w * CELL}px;height:${size.h * CELL}px;zoom:${scale};--rack-zoom:${scale}`;
-  };
 
   let stage: HTMLElement;
   let cable = $state.raw<Span | null>(null);
@@ -59,17 +45,11 @@
   });
 </script>
 
-<svelte:window bind:innerWidth={width} />
-
 <div class="stage" bind:this={stage}>
-  <div class="mains">
-    <Lamp lit={on} label="Mains" colour="amber" />
-    <BatSwitch {on} label="Mains" onChange={switchMains} />
-    <span>Mains</span>
-  </div>
+  <Mains />
   <div class="machines">
-    <div class="machine" style={frame(duet)}><DuetModule engine={duet.engine as DuetEngine} {...mounted(duet.id, 'audio_out')} /></div>
-    <div class="machine" style={frame(halo)}><HaloModule engine={halo.engine as HaloEngine} {...mounted(halo.id, 'audio_in')} /></div>
+    <Stand instance={duet} plugs={new Map([['audio_out', CABLE]])} />
+    <Stand instance={halo} plugs={new Map([['audio_in', CABLE]])} />
   </div>
   {#if cable}<PatchCable {...cable} colour={CABLE} />{/if}
 </div>
@@ -77,10 +57,4 @@
 <style>
   .stage { position: relative; display: grid; gap: 26px; justify-items: center; }
   .machines { display: flex; flex-wrap: wrap; gap: 40px; justify-content: center; align-items: flex-start; }
-  .machine { flex: none; border-radius: 16px; box-shadow: 14px 18px 0 -2px rgb(var(--board-shadow) / 0.5); }
-  .mains {
-    display: flex; align-items: center; gap: 12px;
-    padding: 6px 20px 6px 16px; border-radius: 12px; background: var(--ink); color: var(--paper); font-weight: 600;
-  }
-  .mains > :global(.switch) { width: 40px; }
 </style>

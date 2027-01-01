@@ -5,7 +5,7 @@ export type Mic = 'asking' | 'live' | 'refused';
 
 /**
  * Captures microphone/line input via getUserMedia.
- * Requesting mic permission happens on create(); the user may deny it.
+ * It asks for permission once the mains are on; the user may deny it.
  * If denied, the output is silent — no crash.
  */
 export class AudioInputEngine extends ModuleEngine {
@@ -26,7 +26,12 @@ export class AudioInputEngine extends ModuleEngine {
 
     this.registerOutputNode('audio_out', this.gainNode);
 
-    // Request mic permission asynchronously — output stays silent until granted
+    if (ctx.state === 'running') this.ask(ctx);
+    else ctx.addEventListener('statechange', () => this.ask(ctx), { once: true });
+  }
+
+  private ask(ctx: AudioContext): void {
+    if (!this.gainNode) return; // removed before the mains came on
     navigator.mediaDevices
       .getUserMedia({ audio: true, video: false })
       .then((stream) => {

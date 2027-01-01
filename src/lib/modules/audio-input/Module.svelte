@@ -17,6 +17,7 @@
 <Plate
   {manifest}
   {...mount}
+  stacked
   paint="#f7e0b0"
   print="#17142b"
   shapes={[
@@ -36,5 +37,5 @@
 <style>
   .face { display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 100%; padding: 2px 0 4px; }
   .face > :global(figure) { width: 160px; }
-  .mic { order: -1; display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+  .mic { order: -1; height: 32px; display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
 </style>
