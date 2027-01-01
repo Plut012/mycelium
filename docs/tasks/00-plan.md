@@ -13,7 +13,7 @@ reload the page. It works if it comes back sounding and looking the same.
 ## 2. Building a path feels organised
 - [x] [03 Layout and starters](03-layout-and-starters.md): signal reads left to right; three starters replace the presets; the visuals become replaceable. Needs 01.
 - [x] [12 The wall](12-the-wall.md): the peg wall, both boards, and the starters' machines in the new look. Needs 03.
-- [ ] [13 Every machine](13-every-machine.md): the other modules get the new look; the old one goes. Needs 12.
+- [x] [13 Every machine](13-every-machine.md): the other modules get the new look; the old one goes. Needs 12.
 
 **Play gate: the look.** Play all three starters, then build a patch of pedals. It
 works if it feels like a wall of real machines you own.

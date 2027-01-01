@@ -20,13 +20,13 @@ A travelling music studio in a browser: build a signal path, give it a face, pla
 - **Themes are CSS custom property maps.** A theme is a board, navy or cream. It sets custom properties on the rack container; components inherit them through the CSS cascade. No prop drilling, no theme context. See `src/lib/themes/types.ts` for the contract.
 - **Grid-based layout.** Modules snap to a 72px grid. Positions are grid coordinates (col, row), not pixels. Modules declare `gridWidth`/`gridHeight` in their manifest. No overlapping — collision detection enforced. The wall has no edges.
 - **No core changes for extensions.** Adding a module or theme must never require modifying engine code or other modules, beyond its line in the registry.
-- **Patch cables hang in front.** A parabola that closely matches a catenary; longer cables droop more, up to a limit.
+- **Patch cables hang in front.** A parabola that closely matches a catenary; longer cables droop more, up to a limit. Tidy dresses those that would cross dials over pegs.
 - **URL-encoded sharing.** Rack state compresses into a URL hash. No backend needed to share a patch.
 
 ## Module Creation Checklist
 1. `manifest.ts` — id, name, category, ports, parameters, `gridWidth`, `gridHeight`
 2. `engine.ts` — extends `ModuleEngine`, creates AudioNodes in `create()`, handles values in `applyParameter()`, cleans up in `destroy()`
-3. `Module.svelte` — takes `MachineProps`, starts from `engine.getParameter()`, and draws a `Plate` with its own enamel. The plate adds the jacks
+3. `Module.svelte` — takes `MachineProps`, starts from `engine.getParameter()`, and draws a `Plate` with its own enamel. The plate adds the jacks. A pedal gives its plate a `tread`, with a `Stomp` in it
 4. Add to `src/lib/modules/registry.ts`
 5. Run `npm test` and `npm run check`
 6. Try it: module appears in browser, snaps to grid, connects, produces/processes signal

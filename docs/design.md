@@ -40,6 +40,18 @@ they're switched on. It's glamorous and a bit funny, and the sound is serious.
   for notes.
 - Cables hang in front of everything, each in its own colour. While a hand is on
   a control, any cable crossing it fades **(proposed)**.
+- Tidy dresses long cables over steel pegs in the board's holes, so they run
+  between machines and not across their dials **(proposed)**.
+
+## Pedals
+
+A pedal is a stomp box: one thick casting in its own paint, without the steel edge
+and screws of a bench machine. Knobs go at the top, the name across the middle, and a
+heavy footswitch beneath. A jewel is lit while it's engaged. All are six holes tall,
+so they line up. They carry no joke: there's no room for one.
+
+King of Tone and Bluesbreaker are two sides of one pedal. They share a layout, and
+differ in paint, metal and what runs across the middle: a crown, or broken glass.
 
 ## Look
 
@@ -48,6 +60,8 @@ they're switched on. It's glamorous and a bit funny, and the sound is serious.
 - **Line:** ink `#17142b` around everything, about 2px.
 - **Paint:** each machine has its own enamel in three or four flat shapes cut at
   bold angles, and its own pattern. X-Factor is a blue slash; Halo is sun rays.
+  Where it can, the pattern says what the machine does: Delay's stripes fade,
+  Squeezer closes in from both sides.
 - **Lettering** is ink on pale enamel and cream on dark, and reads at 4.5:1 or
   better on every shape it crosses.
 - **Type:** Jost for lettering, like engraved Futura. Yellowtail for the chrome
@@ -62,6 +76,7 @@ they're switched on. It's glamorous and a bit funny, and the sound is serious.
 | Enamel | teal `#36a898`, pink `#f09bbd`, cream `#f7e0b0`, mustard `#e9a92b`, orange `#e37a3a`, oxblood `#8c2f2b`, blue `#3f49ae`, plum `#7b3a68`, olive `#9aa53c`, tin `#c3d0d4` |
 | Metal | brass `#d9a94f`, steel `#b9bcc4` |
 | Meters | lit `#ffd98a`, hot zone `#b3202a` |
+| Screens | glass `#2b1626`, line `#ffe2a0` |
 | Lamps | red `#ff4a35`, amber `#ffae2e`, green `#35d68c` |
 
 ## Motion and sound
@@ -83,4 +98,5 @@ Reduced-motion settings are respected.
 ## What this changes
 
 Machines are much bigger than the old panels: Halo went from 3 × 5 cells to 6 × 7.
-A phone shows one or two at a time, with a button for the whole wall.
+A phone shows one or two at a time, with a button in the header for the whole wall.
+From that far back its controls don't answer, so a double tap always comes closer.

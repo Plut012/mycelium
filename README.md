@@ -15,7 +15,7 @@ See [the vision](docs/vision.md) for where it's going and
 Needs Node 20 or newer. Also: `npm run build`, `npm run check` (types) and
 `npm test`.
 
-To see and feel a few machines on their own, open `/showcase`.
+To see and feel every machine on its own, open `/showcase`.
 
 With Docker: `docker build -t mycelium . && docker run -p 8080:80 mycelium`
 
@@ -32,7 +32,7 @@ With Docker: `docker build -t mycelium . && docker run -p 8080:80 mycelium`
 
 An empty rack offers three instruments to start from: Duet and Hex Keys for a
 phone, Hex Qwerty for a laptop. Play on the front of each machine, or fill the
-screen with Duet's or Hex Keys' PLAY button. Hex Qwerty also plays from your
+screen with Duet's or Hex Keys' PLAY button, or Monitor's FULL. Hex Qwerty also plays from your
 keyboard.
 
 Machines hang on a peg wall, navy or cream. Drag one by its paint to move it; on
@@ -40,8 +40,9 @@ a phone, hold it first. Drag the bare wall to look around. On a phone, tap a
 machine twice to come closer.
 
 To patch, click one port and then another. To unplug, click a cable, then its ×
-or press Delete. Tidy arranges the rack so signal reads left to right. Save,
-Load, New and Share are in the header too; saves stay in this browser.
+or press Delete. Tidy arranges the rack so signal reads left to right, and
+hangs long cables over pegs to keep them off the dials. Save, Load, New and Share are
+in the header too; saves stay in this browser.
 
 ## Adding a module
 

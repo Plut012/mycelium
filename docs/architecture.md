@@ -69,23 +69,26 @@ When a note cable is unplugged its note-offs can't arrive, so the rack calls
 `Rack` holds the modules and connections and keeps the Web Audio graph matching
 them. The store wraps it and exposes copies to Svelte. Positions are grid cells of
 72px, not pixels, with overlap refused. The wall has no edges, so positions can be
-negative. Each cable has one of four colours and keeps it.
+negative. Each cable has one of four colours and keeps it. One that Tidy has dressed
+over pegs also remembers which. Moving the machine at either end takes it off them.
 
 ## Machines
 
 A machine is a `Plate` with parts on it, from `src/lib/ui/machine/`. The plate
-fills its footprint and draws a jack for every port in the manifest. Parts only
-draw; the engine holds the values. The wall passes each one:
+fills its footprint and draws a jack for every port in the manifest. Give it a
+`tread` and it's a stomp box instead, with that under its name. Parts only draw;
+the engine holds the values. The wall passes each one:
 
 - `powered`: whether the mains are on. Lamps and meters are dark without it.
 - `wake()`: turns the mains on. Call it when someone plays.
 - `moduleId`, `plugs`, `onPortConnect`: for the plate's jacks. Pass them straight on.
 
-Needles and strings share one clock, `machine/clock.ts`. It slows when nothing
-moves and stops when nothing is listening. Don't start a frame loop of your own.
+Needles, strings and screens share one clock, `machine/clock.ts`. It slows when
+nothing moves and stops when nothing is listening; `followInView` also rests what is
+off the screen. Don't start a frame loop of your own.
 
-Modules not yet rebuilt (task 13) still use `ModulePanel` and its parts, listed in
-`ui/index.ts`. They read the `oldPanels` colours in `themes/shared.ts`.
+A `Needle` reads an analyser, or anything else through a `gauge`: its own scale and a
+function that says where to point.
 
 ## Behaviour and looks
 
@@ -98,10 +101,11 @@ restyled or replaced without changing how the rack works.
 | `patching.svelte.ts` | Waiting port, selected cable, where ports are | `CableLayer` |
 | `cable.ts` | How a cable hangs, which is nearest a point, what it crosses | `PatchCable` |
 | `shortcuts.ts` | What Delete, Backspace and Escape do | `CableLayer` |
-| `turning.ts` | How far a drag turns a knob, and which finger is turning it | `Dial`, `Knob` |
-| `scale.ts` | What is printed around a dial, and where it catches | `Dial` |
+| `turning.ts` | How far a drag or a key turns something, and which finger is turning it | `Dial`, `Treadle` |
+| `scale.ts` | How a range is spread around a dial, what is printed, and where it catches | `Dial` |
 | `motion.ts` | How heavy each kind of part feels | `ui/machine/` |
 | `level.ts` | Where a needle points for a sound | `Needle` |
+| `trace.ts` | Holding a wave still to look at | `Scope` |
 | `view.svelte.ts` | Zoom, pan, pinch, double tap; the whole wall or one machine | `RackCanvas` |
 | `moving.svelte.ts` | Lifting a module, and where it would land | `RackModule`, `RackCanvas` |
 | `grid.ts` | Cell size, overlap, gaps | |
@@ -124,7 +128,7 @@ keep. None of them is a class name.
 | `data-module-id` | On a module: two taps here come closer to it |
 | `data-drag-handle` | Pulling this moves the module. Controls inside it don't. A finger must hold it first; a slide pans |
 | `data-port-jack`, with `data-module-id` and `data-port-id` | A cable can end here |
-| `data-control` | Answers the pointer itself, so clicks never pick a cable |
+| `data-control` | Answers the pointer itself, so clicks never pick a cable. When a phone is too far back to use it, taps go to the machine instead |
 | `data-play-view` | A full-screen play surface: the rack drops its zoom and lets it cover everything |
 | `role="slider"`, `"switch"`, `"application"` | A finger here is using something, so others don't move the wall, and cables across it fade |
 
@@ -142,8 +146,8 @@ that answer the pointer, such as playing surfaces, `data-control`.
 A save is overwritten only by the rack holding its id. New racks, starters and
 opened share links get a fresh id, so they can't replace one. So does a save that
 uses modules that no longer exist: the rest opens, a notice names what's missing,
-and the original keeps everything. Racks from before version 3 had smaller modules,
-so they are tidied as they open. `savedAt` is missing on older saves; they still
+and the original keeps everything. Racks from before version 4 had modules of other
+sizes, so they are tidied as they open. `savedAt` is missing on older saves; they still
 open and are listed last.
 
 ## Layout and starters
@@ -151,10 +155,14 @@ open and are listed last.
 `arrange()` places modules by how far they are along the signal path. Notes, sound
 and control from a source make the path; modulators that only send control hang
 beneath their first target. Loops are cut where they run back towards a source.
-Rows wrap at 19 cells, as evenly as they can, with a gap of one cell around each
-module. It is pure, and runs only when the user presses Tidy or opens a starter or
-an old rack. Whatever opens, the view shows all of it, or on a small screen its
+A path wraps into whichever rows can be seen largest on a laptop, with a gap around
+each module. It is pure, and runs only when the user presses Tidy or opens a starter
+or an old rack. Whatever opens, the view shows all of it, or on a phone its
 instrument.
+
+Jacks are along the bottom edge, so a cable that goes back to the left, or up from a
+modulator, would hang across dials. `arrange()` gives those cables pegs to lie over,
+in the aisles between rows and beside stacks, where no machine is.
 
 A starter lists modules, settings and cables, but no positions. To change what an
 empty rack offers, edit `src/lib/starters/`.
