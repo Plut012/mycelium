@@ -1,5 +1,5 @@
 import type { Component } from 'svelte';
-import FreezeLever from './FreezeLever.svelte';
+import Shimmer from './Shimmer.svelte';
 
 export interface Exhibit {
   id: string;
@@ -12,9 +12,9 @@ export interface Exhibit {
 /** Every exhibit, in the order they're listed. Described in docs/showcase.md. */
 export const exhibits: Exhibit[] = [
   {
-    id: 'freeze',
-    title: 'The Freeze lever',
-    notice: 'Hold the string (or keys A to K), pull the lever, let go. The needle keeps moving because the sound does.',
-    view: FreezeLever,
+    id: 'shimmer',
+    title: 'The Shimmer switch',
+    notice: "Bow a string, let go, and throw Halo's Shimmer switch while the tail rings. The lamp says it's on. The needle falls only as the sound does.",
+    view: Shimmer,
   },
 ];

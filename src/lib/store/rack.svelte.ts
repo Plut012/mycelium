@@ -10,7 +10,7 @@ import { get } from 'svelte/store';
 import { newId } from '$lib/engine/id.js';
 import { arrange } from '$lib/engine/layout.js';
 import { Rack } from '$lib/engine/Rack.js';
-import { archivedModules } from '$lib/modules/archived.js';
+import { archivedModules, joinAcross } from '$lib/modules/archived.js';
 import { moduleRegistry } from '$lib/modules/registry.js';
 import { notice } from '$lib/rack/notice.svelte.js';
 import { getAllSaves, getSave, putSave, removeSave } from '$lib/rack/storage.js';
@@ -253,7 +253,7 @@ function restore(state: RackState): void {
     }
   }
 
-  for (const saved of state.connections) {
+  for (const saved of joinAcross(state)) {
     try {
       rack.connect(saved.from, saved.to, saved.colour);
     } catch (e) {
@@ -267,7 +267,7 @@ function restore(state: RackState): void {
   kept = contents(rack.serialize());
 
   if (gone.length) {
-    const names = [...new Set(gone)].map((type) => archivedModules[type] ?? type).join(', ');
+    const names = [...new Set(gone)].map((type) => archivedModules[type]?.name ?? type).join(', ');
     notice.say({
       text: `“${state.name}” uses modules that are no longer here: ${names}. The rest is open. Saving makes a copy and leaves the original alone.`,
       stays: true,

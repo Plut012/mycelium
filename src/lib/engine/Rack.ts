@@ -252,17 +252,12 @@ export class Rack {
     const modules: RackState["modules"] = [];
 
     for (const instance of this.modules.values()) {
-      const parameters = instance.engine.getParameters();
-      for (const param of instance.manifest.parameters) {
-        if (param.momentary) delete parameters[param.id];
-      }
-
       modules.push({
         id: instance.id,
         type: instance.type,
         position: { ...instance.position },
         size: { ...instance.size },
-        parameters,
+        parameters: instance.engine.getParameters(),
       });
     }
 

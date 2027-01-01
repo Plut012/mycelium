@@ -268,6 +268,47 @@ describe('modules that are gone', () => {
   });
 });
 
+describe('an archived module in the middle of a chain', () => {
+  const end = (moduleId: string, portId: string) => ({ moduleId, portId });
+  const cable = (from: string, to: string, colour?: number) => ({
+    id: `${from}>${to}`, colour,
+    from: end(from, from.startsWith('f') ? 'audio_out' : 'out'),
+    to: end(to, to.startsWith('f') ? 'audio_in' : 'in'),
+  });
+  const rack = (ids: string[], connections: RackState['connections']): RackState => ({
+    version: 2, id: 'chain', name: 'Chain', theme: 'navy', connections,
+    modules: ids.map((id, i) => ({
+      id, type: id.startsWith('f') ? 'freeze' : id.startsWith('k') ? 'keyboard' : 'fake',
+      position: { x: i, y: 0 }, size: { w: 2, h: 4 }, parameters: {},
+    })),
+  });
+  const open = async (state: RackState) => {
+    stored.set(state.id, state);
+    await saves.load(state.id);
+    return store.connections.value.map((c) => `${c.from.moduleId}.${c.from.portId}>${c.to.moduleId}.${c.to.portId}`).sort();
+  };
+
+  it('has its neighbours joined, so the chain still sounds, and is named as missing', async () => {
+    expect(await open(rack(['a', 'f1', 'b'], [cable('a', 'f1', 2), cable('f1', 'b', 3)]))).toEqual(['a.out>b.in']);
+    expect(store.connections.value[0].colour).toBe(2);
+    expect(notice.current?.text).toMatch(/“Chain”.*: Freeze\./);
+    expect(rackId.value).not.toBe('chain'); // the original keeps its Freeze
+  });
+
+  it('joins across several in a row, and every branch', async () => {
+    expect(await open(rack(['a', 'z', 'f1', 'f2', 'b', 'c'], [
+      cable('a', 'f1'), cable('z', 'f1'), cable('f1', 'f2'), cable('f2', 'b'), cable('f2', 'c'),
+    ]))).toEqual(['a.out>b.in', 'a.out>c.in', 'z.out>b.in', 'z.out>c.in']);
+  });
+
+  it('joins nothing when it had one cable, looped back, or was never in the path', async () => {
+    expect(await open(rack(['a', 'f1'], [cable('a', 'f1')]))).toEqual([]);
+    expect(await open(rack(['a', 'f1'], [cable('a', 'f1'), cable('f1', 'a')]))).toEqual([]);
+    expect(await open(rack(['f1', 'f2'], [cable('f1', 'f2'), cable('f2', 'f1')]))).toEqual([]);
+    expect(await open(rack(['a', 'k', 'b'], [cable('a', 'k'), cable('k', 'b')]))).toEqual([]);
+  });
+});
+
 describe('sharing', () => {
   it('copies a link', async () => {
     add();

@@ -122,11 +122,6 @@ import { xFactorManifest } from './x-factor/manifest.js';
 import { XFactorEngine } from './x-factor/engine.js';
 import XFactorModule from './x-factor/Module.svelte';
 
-// ── Tin: Freeze ───────────────────────────────────────────────────────────────
-import { freezeManifest } from './freeze/manifest.js';
-import { FreezeEngine } from './freeze/engine.js';
-import FreezeModule from './freeze/Module.svelte';
-
 // ── Tin: Halo ─────────────────────────────────────────────────────────────────
 import { haloManifest } from './halo/manifest.js';
 import { HaloEngine } from './halo/engine.js';
@@ -341,14 +336,6 @@ export const moduleRegistry = new Map<string, RegistryEntry>([
       manifest: xFactorManifest,
       createEngine: () => new XFactorEngine(),
       component: XFactorModule,
-    },
-  ],
-  [
-    'freeze',
-    {
-      manifest: freezeManifest,
-      createEngine: () => new FreezeEngine(),
-      component: FreezeModule,
     },
   ],
   [

@@ -5,7 +5,7 @@
   import { applyTheme, themes } from '$lib/themes/index.js';
   import { activeTheme } from '$lib/store/theme.js';
 
-  // Each exhibit has its own link: /showcase#freeze
+  // Each exhibit has its own link: /showcase#shimmer
   const exhibit = $derived(exhibits.find((e) => `#${e.id}` === page.url.hash) ?? exhibits[0]);
 
   let board: HTMLElement | undefined = $state();
@@ -36,5 +36,4 @@
   a, button { padding: 6px 14px; border: 0; border-radius: 8px; background: var(--ink); color: var(--paper); font: inherit; text-decoration: none; cursor: pointer; }
   button[aria-pressed='true'], a[aria-current='true'] { background: var(--paper); color: var(--ink); }
   button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); }
-  @media (max-width: 860px) { main { padding-bottom: 116px; } }
 </style>

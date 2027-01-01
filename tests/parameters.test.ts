@@ -71,18 +71,16 @@ describe('Rack', () => {
     parameters: [
       { id: 'level', name: 'Level', type: 'continuous', min: 0, max: 1, default: 0.5 },
       { id: 'shape', name: 'Shape', type: 'select', steps: ['a', 'b'], default: 'a' },
-      { id: 'hold', name: 'Hold', type: 'toggle', default: 0, momentary: true },
     ],
   };
   function rackWithChanges(): Rack {
     const rack = new Rack({} as AudioContext);
     const { engine } = rack.addModule(new FakeEngine(), manifest, { x: 0, y: 0 });
     engine.setParameter('level', 0.9);
-    engine.setParameter('hold', 1);
     return rack;
   }
 
-  it('saves current values, and not momentary ones', () => {
+  it('saves current values', () => {
     const state = rackWithChanges().serialize();
     expect(state.version).toBe(3);
     expect(state.modules[0].parameters).toEqual({ level: 0.9, shape: 'a' });
