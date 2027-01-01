@@ -31,7 +31,7 @@ Match this (`Dial.svelte`).
    - **(proposed)** The Dial's shadow, and a collar nicked at each setting, so it looks
      like it clunks. Printed settings stay where they are and as readable.
 2. **In/Out switch** (`MainSwitch.svelte`). The paddle is a flat white wedge, like a
-   lampshade; halfway it is a white lid. Down, it covers "Out".
+   lampshade; halfway it is a white lid. Down, its edge runs into "Out".
    - **(proposed)** A thick tapered chrome shaft ending in a fat bakelite or ball grip,
      in a deep slot with a knurled collar; the shadow lengthens as it comes toward you
      (`knobs`, the middle lever; `vibe-woman`, the red-ball lever).
