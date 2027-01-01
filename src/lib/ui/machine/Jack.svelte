@@ -62,14 +62,14 @@
   .spore .nut::after { inset: 2.5px; background: linear-gradient(135deg, #fff3c4, #d9a94f 45%, #94662a); }
   .control .hole, .spore .hole { inset: 4px; }
   /* With a cable in the hand, those that can take it light up and the rest go quiet */
-  .jack { transition: opacity 0.16s; }
+  .jack { --near: max(1, calc(0.8 / var(--rack-zoom, 1))); transition: opacity 0.16s; } /* still seen from far away */
   .quiet { opacity: 0.28; }
   .ready button::before, .caught button::before {
-    content: ''; position: absolute; inset: -17px; border-radius: 50%;
+    content: ''; position: absolute; inset: calc(-17px * var(--near)); border-radius: 50%;
     background: radial-gradient(circle, #ffd98a 36%, rgb(255 174 46 / 0.85) 48%, rgb(255 174 46 / 0.35) 60%, transparent 70%);
     animation: ready 1.1s ease-in-out infinite alternate;
   }
-  .caught button::before { inset: -26px; background: radial-gradient(circle, #fff6d8 40%, #ffc968 50%, rgb(255 174 46 / 0.5) 60%, transparent 70%); animation: none; }
+  .caught button::before { inset: calc(-26px * var(--near)); background: radial-gradient(circle, #fff6d8 40%, #ffc968 50%, rgb(255 174 46 / 0.5) 60%, transparent 70%); animation: none; }
   @keyframes ready { from { opacity: 0.6; transform: scale(0.94); } to { opacity: 1; transform: scale(1.06); } }
   @media (prefers-reduced-motion: reduce) { .jack { transition: none; } .ready button::before { animation: none; } }
   button:hover .hole, button:focus-visible .hole { outline: 3px solid var(--accent, #ffae2e); outline-offset: 1px; }

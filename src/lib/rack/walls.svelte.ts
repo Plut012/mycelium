@@ -60,7 +60,7 @@ const entryOf = ({ id, name, savedAt = 0 }: RackState): WallEntry => ({ id, name
 
 /** A name no other wall has: "Duet", then "Duet 2". */
 function freeName(name: string): string {
-  const taken = new Set([...stored, ...parked.map((p) => entryOf(p.state))].filter((w) => w.id !== id).map((w) => w.name));
+  const taken = new Set([...stored, ...parked.map((p) => entryOf(p.state))].map((w) => w.name));
   const stem = name.replace(/ \d+$/, '');
   let free = name;
   for (let n = 2; taken.has(free); n++) free = `${stem} ${n}`;
@@ -292,6 +292,7 @@ export const walls = {
   /** A link is a copy: it gets a wall of its own. */
   openLink: (hash: string) => change("That link doesn't hold a wall.", async () => {
     const state = await fromHash(hash);
+    await refresh().catch(() => {}); // other tabs may have taken its name
     return () => adopt(state, false);
   }),
 

@@ -157,6 +157,8 @@ export const view = {
     minZoom = Math.min(MIN_ZOOM, at);
     if (!overview) before = { zoom, x, y, on: looking };
     centre(box, at);
+    // Nowhere much to go back to, if it all but showed everything already
+    if (before && !before.on && Math.abs(before.zoom / at - 1) < 0.05 && Math.hypot(before.x - x, before.y - y) < 40) before = null;
     overview = true;
     looking = null;
     glide();

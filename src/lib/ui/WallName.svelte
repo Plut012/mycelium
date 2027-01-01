@@ -21,6 +21,7 @@
   }
   async function key(e: KeyboardEvent) {
     if (e.key !== 'Enter' && e.key !== 'Escape') return;
+    e.preventDefault(); // or the same press would click the name, once it has the focus
     e.stopPropagation();
     done(e.key === 'Enter');
     await tick();

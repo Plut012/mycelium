@@ -189,8 +189,9 @@ describe('a link', () => {
     await settled();
     expect(stored.get(had)?.modules[0].parameters.level).toBe(0.8);
     expect(names()).toEqual(['Wall', 'Wall 2']);
-    await again.walls.startNew();
-    expect(names()).toEqual(['Wall', 'Wall 2']);
+    await again.walls.openLink(hash); // pasted into the same page
+    await settled();
+    expect(names()).toEqual(['Wall', 'Wall 2', 'Wall 3']);
   });
 
   it('that is broken says so, and opens what you had', async () => {
