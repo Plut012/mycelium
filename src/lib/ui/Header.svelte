@@ -72,7 +72,11 @@
 
   {#if view.cramped}
     <!-- On a phone: one machine at a time, or all of them. Up here it can't cover a control -->
-    <button class="look" onclick={() => (view.overview && view.lastLook ? view.lookAt(view.lastLook.id) : view.showAll())}>
+    <button
+      class="look"
+      title={view.overview && view.lastLook ? `Back to ${view.lastLook.manifest.name}` : 'See every machine'}
+      onclick={() => (view.overview && view.lastLook ? view.lookAt(view.lastLook.id) : view.showAll())}
+    >
       {view.overview && view.lastLook ? 'Back' : 'Whole wall'}
     </button>
   {/if}

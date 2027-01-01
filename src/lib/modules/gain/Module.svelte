@@ -22,7 +22,7 @@
 >
   <div class="face">
     <Needle analyser={engine.getAnalyserNode()} label="Out" {powered} />
-    <Dial value={gain} min={0} max={2} label="Gain" size={84} onChange={(v) => { gain = v; engine.setParameter('gain', v); }} />
+    <Dial value={gain} min={0} max={2} label="Gain" size={78} onChange={(v) => { gain = v; engine.setParameter('gain', v); }} />
   </div>
 </Plate>
 

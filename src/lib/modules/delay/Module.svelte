@@ -31,12 +31,12 @@
         <Dial value={mix} min={0} max={1} label="Mix" size={54} metal="steel" onChange={(v) => { mix = v; engine.setParameter('mix', v); }} />
       </div>
     </div>
-    <Dial value={delayTime} min={0} max={2} label="Time" unit=" s" size={92} onChange={(v) => { delayTime = v; engine.setParameter('delayTime', v); }} />
+    <Dial value={delayTime} min={0} max={2} label="Time" unit=" s" size={86} onChange={(v) => { delayTime = v; engine.setParameter('delayTime', v); }} />
   </div>
 </Plate>
 
 <style>
   .face { display: flex; align-items: center; justify-content: space-between; height: 100%; padding-bottom: 4px; }
-  .left { display: grid; gap: 16px; width: 164px; }
+  .left { display: grid; gap: 16px; width: 176px; }
   .pair { display: flex; justify-content: space-between; }
 </style>

@@ -80,7 +80,7 @@
 
 <style>
   .face { display: flex; justify-content: space-between; height: 100%; }
-  .left { display: flex; flex-direction: column; justify-content: space-between; width: 346px; }
+  .left { display: flex; flex-direction: column; justify-content: space-between; width: 346px; padding-top: 4px; }
   .dials, .time { display: flex; align-items: center; justify-content: space-between; }
   .time > :global(.keys) { width: 136px; }
   .time > :global(output) { width: 84px; }
