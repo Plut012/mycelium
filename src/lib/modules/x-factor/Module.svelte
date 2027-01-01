@@ -1,127 +1,35 @@
 <script lang="ts">
-  import { Knob, ModulePanel, PortJack, SignalDisplay } from '$lib/ui';
+  import { Dial, Lamp, Needle, Plate, type MachineProps } from '$lib/ui/machine/index.js';
   import type { XFactorEngine } from './engine.js';
+  import { xFactorManifest as manifest } from './manifest.js';
 
-  type Props = {
-    engine: XFactorEngine;
-    connectedPorts?: Set<string>;
-    onPortConnect?: (portId: string) => void;
-    moduleId?: string;
-  };
-
-  let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
+  let { engine, powered, ...mount }: MachineProps<XFactorEngine> = $props();
 
   let x = $state(engine.getParameter<number>('x'));
-  let driftValue = $state(0);
-
-  function setX(v: number) {
-    x = v;
-    engine.setParameter('x', v);
-  }
-
-  // Wandering needle: follow the engine's drift walk target
-  $effect(() => {
-    const timer = setInterval(() => {
-      driftValue = engine.getDriftTarget();
-    }, 150);
-    return () => clearInterval(timer);
-  });
 </script>
 
-<ModulePanel title="X-Factor" gridWidth={3} gridHeight={4}>
-  <div class="x-knob">
-    <Knob value={x} min={0} max={1} label="X" onChange={setX} />
-  </div>
-
-  <!-- Drift needle — the wandering control voltage, made visible -->
-  <div class="drift-meter" data-drift={driftValue.toFixed(3)}>
-    <div class="drift-scale">
-      <div class="drift-needle" style:left="{50 + driftValue * 48}%"></div>
+<Plate
+  {manifest}
+  {...mount}
+  maker="Wear & drift"
+  paint="#3f49ae"
+  print="#fdf1d2"
+  shapes={[
+    { points: '0,100 0,40 100,0 100,46', fill: '#4a52b6' },
+    { points: '0,100 100,46 100,100', fill: '#2c317f' },
+  ]}
+>
+  <div class="face">
+    <Dial value={x} min={0} max={1} label="Wear" size={126} onChange={(v) => { x = v; engine.setParameter('x', v); }} />
+    <div class="side">
+      <Needle analyser={engine.getDriftAnalyser()} label="Drift" shows="swing" {powered} />
+      <div class="power"><Lamp lit={powered} label="Power" colour="amber" /> Power</div>
     </div>
-    <span class="drift-label">DRIFT</span>
   </div>
-
-  <SignalDisplay analyserNode={engine.getAnalyserNode()} />
-
-  <div class="ports-row">
-    <PortJack
-      id="audio_in"
-      type="audio"
-      direction="input"
-      label="IN"
-      connected={connectedPorts.has('audio_in')}
-      onConnect={() => onPortConnect?.('audio_in')}
-      {moduleId}
-    />
-    <PortJack
-      id="drift_out"
-      type="control"
-      direction="output"
-      label="DRIFT"
-      connected={connectedPorts.has('drift_out')}
-      onConnect={() => onPortConnect?.('drift_out')}
-      {moduleId}
-    />
-    <PortJack
-      id="audio_out"
-      type="audio"
-      direction="output"
-      label="OUT"
-      connected={connectedPorts.has('audio_out')}
-      onConnect={() => onPortConnect?.('audio_out')}
-      {moduleId}
-    />
-  </div>
-</ModulePanel>
+</Plate>
 
 <style>
-  .x-knob {
-    display: flex;
-    justify-content: center;
-    /* X-Factor is the Tin's other big performance knob, a peer of Time */
-    --knob-size: 64px;
-  }
-
-  .drift-meter {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    width: 100%;
-  }
-
-  .drift-scale {
-    position: relative;
-    width: 70%;
-    height: 6px;
-    background: rgba(26, 18, 16, 0.7);
-    border: 1px solid var(--port-stroke, #5a4a3a);
-    border-radius: 3px;
-  }
-
-  .drift-needle {
-    position: absolute;
-    top: -2px;
-    width: 2px;
-    height: 8px;
-    background: var(--knob-indicator, #7fba5c);
-    box-shadow: 0 0 4px var(--knob-indicator, #7fba5c);
-    transition: left 0.15s linear;
-  }
-
-  .drift-label {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 7px;
-    letter-spacing: 0.1em;
-    color: var(--label-color, #a89880);
-    opacity: 0.6;
-  }
-
-  .ports-row {
-    display: flex;
-    justify-content: space-between;
-    width: 100%;
-    padding: 0 4px;
-    margin-top: auto;
-  }
+  .face { display: flex; align-items: center; justify-content: space-between; height: 100%; }
+  .side { display: grid; gap: 26px; width: 176px; }
+  .power { display: flex; align-items: center; gap: 12px; padding-left: 4px; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
 </style>

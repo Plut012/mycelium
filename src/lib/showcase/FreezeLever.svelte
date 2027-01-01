@@ -1,15 +1,17 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { audioState, loadStarter, modules, toggleAudio } from '$lib/store/rack.svelte.js';
+  import { audioState, loadStarter, modules, switchMains } from '$lib/store/rack.svelte.js';
   import { duet } from '$lib/starters/duet.js';
   import type { DuetEngine } from '$lib/modules/duet/engine.js';
   import type { FreezeEngine } from '$lib/modules/freeze/engine.js';
   import type { HaloEngine } from '$lib/modules/halo/engine.js';
-  import { cablePoints, type Span } from '$lib/rack/cable.js';
+  import type { Span } from '$lib/rack/cable.js';
   import { rms } from '$lib/rack/level.js';
+  import FreezeModule from '$lib/modules/freeze/Module.svelte';
+  import HaloModule from '$lib/modules/halo/Module.svelte';
+  import { CELL } from '$lib/rack/grid.js';
   import { BatSwitch, Lamp } from '$lib/ui/machine/index.js';
-  import FreezeMachine from './FreezeMachine.svelte';
-  import HaloMachine from './HaloMachine.svelte';
+  import PatchCable from '$lib/ui/PatchCable.svelte';
 
   // The same patch the app opens with, not a copy of it
   loadStarter(duet);
@@ -18,28 +20,28 @@
   const freeze = engine<FreezeEngine>('freeze');
   const halo = engine<HaloEngine>('halo');
 
-  let on = $state(false);
-  async function power(next: boolean) {
-    on = next;
-    if ((audioState.value === 'running') !== next) await toggleAudio();
-  }
+  const on = $derived(audioState.value === 'running');
+  void switchMains(false); // it waits for someone to switch it on
 
-  // ── The cable ──
+  // ── The machines, and the cable between them ──
+  const CABLE = 'var(--cable-0)';
+  const mounted = (id: string, port: string) => ({
+    moduleId: id, powered: on, wake: () => void switchMains(true), plugs: new Map([[port, CABLE]]), onPortConnect: () => {},
+  });
+  const size = (type: string) => {
+    const { w, h } = modules.value.find((m) => m.type === type)!.size;
+    return `--w:${w * CELL}px;--h:${h * CELL}px`;
+  };
+
   let stage: HTMLElement;
-  let out: HTMLElement | undefined = $state();
-  let into: HTMLElement | undefined = $state();
-  let cable = $state('');
+  let cable = $state.raw<Span | null>(null);
   function hang() {
-    if (!out || !into) return;
     const from = stage.getBoundingClientRect();
-    const centre = (el: HTMLElement) => {
-      const r = el.getBoundingClientRect();
+    const centre = (module: string, port: string) => {
+      const r = stage.querySelector(`[data-module-id=${module}][data-port-id=${port}]`)!.getBoundingClientRect();
       return { x: r.left + r.width / 2 - from.left, y: r.top + r.height / 2 - from.top };
     };
-    const span: Span = { from: centre(out), to: centre(into) };
-    // One above the other, a deep sag would hang across the machine below
-    const stacked = Math.abs(span.to.x - span.from.x) > Math.abs(span.to.y - span.from.y) && span.to.x < span.from.x;
-    cable = cablePoints(span, stacked ? 0.03 : 0.3).map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    cable = { from: centre('freeze', 'audio_out'), to: centre('halo', 'audio_in') };
   }
 
   // ── The string ──
@@ -66,7 +68,7 @@
   function down(e: PointerEvent) {
     pointer = e.pointerId;
     wire.setPointerCapture(e.pointerId);
-    if (!on) void power(true);
+    void switchMains(true);
     bow(along(e), true);
   }
   function move(e: PointerEvent) { if (pointer === e.pointerId) bow(along(e), false); }
@@ -75,7 +77,7 @@
     const i = KEYS.indexOf(e.key.toLowerCase());
     if (i < 0 || e.repeat || e.ctrlKey || e.metaKey) return;
     key = e.key.toLowerCase();
-    if (!on) void power(true);
+    void switchMains(true);
     bow((i + 0.5) / KEYS.length, true);
   }
   function keyup(e: KeyboardEvent) { if (e.key.toLowerCase() === key) { key = null; rest(); } }
@@ -106,20 +108,15 @@
 
 <div class="stage" bind:this={stage}>
   <div class="mains">
-    <Lamp lit={on && audioState.value === 'running'} label="Mains" colour="amber" />
-    <BatSwitch {on} label="Mains" onChange={power} />
+    <Lamp lit={on} label="Mains" colour="amber" />
+    <BatSwitch {on} label="Mains" onChange={switchMains} />
     <span>Mains</span>
   </div>
   <div class="machines">
-    <FreezeMachine engine={freeze} powered={on} bind:out />
-    <HaloMachine engine={halo} powered={on} bind:in_={into} />
+    <div class="machine" style={size('freeze')}><FreezeModule engine={freeze} {...mounted('freeze', 'audio_out')} /></div>
+    <div class="machine" style={size('halo')}><HaloModule engine={halo} {...mounted('halo', 'audio_in')} /></div>
   </div>
-  <svg class="cable" aria-hidden="true">
-    <polyline points={cable} class="fall" />
-    <polyline points={cable} class="line" />
-    <polyline points={cable} class="cloth" />
-    <polyline points={cable} class="braid" />
-  </svg>
+  {#if cable}<PatchCable x1={cable.from.x} y1={cable.from.y} x2={cable.to.x} y2={cable.to.y} colour={CABLE} />{/if}
   <div class="rail"><div
     class="string"
     bind:this={wire}
@@ -141,7 +138,7 @@
 <style>
   .stage { position: relative; display: grid; gap: 26px; justify-items: center; }
   .machines { display: flex; flex-wrap: wrap; gap: 46px; justify-content: center; align-items: center; }
-  .machines > :global(.plate) { width: min(388px, calc(100vw - 24px)); }
+  .machine { width: var(--w); height: var(--h); border-radius: 16px; box-shadow: 14px 18px 0 -2px rgb(var(--board-shadow) / 0.5); }
   .mains {
     display: flex; align-items: center; gap: 12px; justify-self: end;
     padding: 8px 20px 8px 18px; border-radius: 14px; border: 2px solid #17142b;
@@ -149,16 +146,10 @@
     font: 600 12px 'Jost Variable', sans-serif; letter-spacing: 0.16em; text-transform: uppercase;
   }
   .mains > :global(.switch) { width: 46px; }
-  .cable { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 5; }
-  polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-  .fall { stroke: rgb(18 14 52 / 0.38); stroke-width: 10; transform: translate(12px, 16px); }
-  .line { stroke: #17142b; stroke-width: 12; }
-  .cloth { stroke: #f08bb4; stroke-width: 8; }
-  .braid { stroke: #b6487c; stroke-width: 8; stroke-dasharray: 2 7; stroke-linecap: butt; }
   .rail {
     width: min(880px, calc(100vw - 24px)); padding: 0 34px; border-radius: 14px; border: 2px solid #17142b;
     background: linear-gradient(#a33a31 0 46%, #8c2f2b 46%);
-    box-shadow: inset 2px 2px 0 rgb(255 220 180 / 0.3), 12px 14px 0 rgb(18 14 52 / 0.4);
+    box-shadow: inset 2px 2px 0 rgb(255 220 180 / 0.3), 12px 14px 0 rgb(var(--board-shadow) / 0.5);
   }
   .string { position: relative; height: 84px; touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; }
   .string svg { position: absolute; left: 0; top: 22px; width: 100%; height: 40px; overflow: visible; }

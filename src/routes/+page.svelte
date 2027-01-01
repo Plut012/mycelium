@@ -1,7 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { view } from '$lib/rack/view.svelte.js';
   import { loadFromURL } from '$lib/store/rack.svelte.js';
-  import { activeTheme, applyThemeToElement } from '$lib/store/theme.js';
+  import { activeTheme } from '$lib/store/theme.js';
+  import { applyTheme } from '$lib/themes/index.js';
   import Header from '$lib/ui/Header.svelte';
   import ModuleBrowser from '$lib/ui/ModuleBrowser.svelte';
   import NoticeBar from '$lib/ui/NoticeBar.svelte';
@@ -16,12 +18,12 @@
   let browserOpen = $state(!touchFirst.current && !narrow.current);
 
   $effect(() => {
-    if (workspace) applyThemeToElement($activeTheme, workspace);
+    if (workspace) applyTheme($activeTheme, workspace);
   });
 
   // A share link carries a whole rack after the #
   onMount(() => {
-    if (location.hash.length > 1) loadFromURL(location.hash);
+    if (location.hash.length > 1) loadFromURL(location.hash).then(view.open);
   });
 </script>
 
@@ -38,19 +40,19 @@
 
 <style>
   :global(*, *::before, *::after) { box-sizing: border-box; }
-  :global(body) { margin: 0; padding: 0; overflow: hidden; background: #050c05; }
+  :global(body) { margin: 0; padding: 0; overflow: hidden; background: #17142b; }
 
   .workspace {
     display: flex;
     flex-direction: column;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     overflow: hidden;
-    background: var(--rack-bg, radial-gradient(ellipse at center, #0d1a0d 0%, #080f08 60%, #050c05 100%));
-    font-family: var(--label-font, 'Courier New', monospace);
-    color: var(--label-color, #a89880);
+    color: var(--paper);
+    font: 500 15px 'Jost Variable', 'Futura', sans-serif;
   }
-  .main { display: flex; flex: 1; overflow: hidden; }
+  .main { display: flex; flex: 1; min-height: 0; overflow: hidden; }
   @media (max-width: 640px) {
     .main { flex-direction: column-reverse; } /* the module list goes underneath */
   }

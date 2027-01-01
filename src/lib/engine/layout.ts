@@ -3,6 +3,7 @@
  * things go, and gives the same answer for the same patch every time.
  */
 
+import { GAP } from '$lib/rack/grid.js';
 import type { ModuleCategory } from './Module.js';
 
 interface Item {
@@ -21,12 +22,13 @@ interface Link {
 type Column = Item[];
 
 /** Rows wrap at this many cells, unless a single module is wider. */
-const ROW_WIDTH = 18;
+const ROW_WIDTH = 19;
 
 /**
  * A cell for every module. Sources go left and outputs right, by distance along
  * the signal path. Modulators sit beneath what they modulate. Separate patches
- * get rows of their own, and modules with no cables share the last.
+ * get rows of their own, and modules with no cables share the last. A gap around
+ * each leaves room for cables to hang.
  */
 export function arrange(modules: Item[], connections: Link[]): Map<string, { x: number; y: number }> {
   const byId = new Map(modules.map((m) => [m.id, m]));
@@ -45,18 +47,18 @@ export function arrange(modules: Item[], connections: Link[]): Map<string, { x: 
         let below = y;
         for (const { id, size } of column) {
           placed.set(id, { x, y: below });
-          below += size.h;
+          below += size.h + GAP;
         }
-        x += widthOf(column);
+        x += widthOf(column) + GAP;
       }
-      y += Math.max(...row.map(heightOf));
+      y += Math.max(...row.map(heightOf)) + GAP;
     }
   }
   return placed;
 }
 
 const widthOf = (column: Column) => Math.max(...column.map((m) => m.size.w));
-const heightOf = (column: Column) => column.reduce((sum, m) => sum + m.size.h, 0);
+const heightOf = (column: Column) => column.reduce((sum, m) => sum + m.size.h + GAP, -GAP);
 
 /** Modules grouped by whether any cable joins them, however indirectly. */
 function connected(modules: Item[], links: Link[]): Item[][] {
@@ -170,12 +172,12 @@ function wrap(columns: Column[]): Column[][] {
     let used = Infinity;
     for (const column of columns) {
       const w = widthOf(column);
-      if (used + w > width) {
+      if (used + GAP + w > width) {
         rows.push([]);
-        used = 0;
+        used = -GAP;
       }
       rows.at(-1)!.push(column);
-      used += w;
+      used += GAP + w;
     }
     return rows;
   };

@@ -1,28 +1,45 @@
 import { describe, expect, it } from 'vitest';
-import { cableMiddle, cablePoints, distanceToCable, nearestCable } from '$lib/rack/cable.js';
+import { cableMiddle, cablePoints, crosses, distanceToCable, nearestCable } from '$lib/rack/cable.js';
 
 const span = { from: { x: 0, y: 0 }, to: { x: 100, y: 0 } };
 
 describe('cable', () => {
   it('starts and ends at its ports and hangs between them', () => {
-    const points = cablePoints(span, 0.4);
+    const points = cablePoints(span);
     expect(points[0]).toEqual(span.from);
     expect(points.at(-1)).toEqual(span.to);
-    expect(cableMiddle(span, 0.4)).toEqual({ x: 50, y: 40 });
+    expect(cableMiddle(span)).toEqual({ x: 50, y: 24 });
+  });
+
+  it('hangs lower the longer it is, up to a limit', () => {
+    const sag = (length: number) => cableMiddle({ from: { x: 0, y: 0 }, to: { x: length, y: 0 } }).y;
+    expect(sag(300)).toBeGreaterThan(sag(100));
+    expect(sag(4000)).toBe(sag(2000));
+    expect(sag(4000)).toBeLessThan(150);
+  });
+
+  it('knows what it hangs across', () => {
+    const long = { from: { x: 0, y: 0 }, to: { x: 2000, y: 0 } };
+    const at = (x: number, y: number, size = 10) => ({ left: x, top: y, right: x + size, bottom: y + size });
+    const { x, y } = cableMiddle(long);
+    expect(crosses(long, at(x - 5, y - 5))).toBe(true);
+    expect(crosses(long, at(x - 40, y - 5))).toBe(true); // between two of its points
+    expect(crosses(long, at(x, 0))).toBe(false); // above it, where a straight line would run
+    expect(crosses(long, at(x, y + 20))).toBe(false);
   });
 
   it('measures distance to the curve, not to a straight line', () => {
-    expect(distanceToCable({ x: 50, y: 40 }, span, 0.4)).toBeCloseTo(0, 1);
-    expect(distanceToCable({ x: 50, y: 0 }, span, 0.4)).toBeGreaterThan(20);
+    expect(distanceToCable({ x: 50, y: 24 }, span)).toBeCloseTo(0, 1);
+    expect(distanceToCable({ x: 50, y: 0 }, span)).toBeGreaterThan(15);
     expect(distanceToCable({ x: 3, y: 4 }, { from: { x: 0, y: 0 }, to: { x: 0, y: 0 } })).toBe(5);
   });
 
   it('picks the nearest of several cables within reach', () => {
     const lower = { from: { x: 0, y: 12 }, to: { x: 100, y: 12 } };
     const cables = [{ id: 'upper', ...span }, { id: 'lower', ...lower }];
-    expect(nearestCable(cables, { x: 50, y: 41 }, 10)).toBe('upper');
-    expect(nearestCable(cables, { x: 50, y: 49 }, 10)).toBe('lower');
-    expect(nearestCable(cables, { x: 50, y: 70 }, 10)).toBeNull();
+    expect(nearestCable(cables, { x: 50, y: 25 }, 10)).toBe('upper');
+    expect(nearestCable(cables, { x: 50, y: 34 }, 10)).toBe('lower');
+    expect(nearestCable(cables, { x: 50, y: 60 }, 10)).toBeNull();
     expect(nearestCable([], { x: 0, y: 0 }, 10)).toBeNull();
   });
 });

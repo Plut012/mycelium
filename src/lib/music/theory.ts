@@ -58,7 +58,8 @@ export function identifyChord(notes: number[]): string | null {
   if (intervals.has(0) && intervals.has(5) && intervals.has(7)) return `${rootName}sus4`;
   if (intervals.has(0) && intervals.has(2) && intervals.has(7)) return `${rootName}sus2`;
 
-  // Dyads (intervals)
+  // Dyads (intervals), which a third note would make untrue
+  if (intervals.size > 2) return null;
   if (intervals.has(0) && intervals.has(7))  return `${rootName}5`;
   if (intervals.has(0) && intervals.has(4))  return `${rootName} (maj 3rd)`;
   if (intervals.has(0) && intervals.has(3))  return `${rootName} (min 3rd)`;

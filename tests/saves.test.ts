@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { get } from 'svelte/store';
 import type { RackState } from '$lib/engine/Rack.js';
 import type { Starter } from '$lib/starters/types.js';
 import { stored } from './fakes.js';
@@ -13,6 +14,7 @@ const { notice } = await import('$lib/rack/notice.svelte.js');
 const store = await import('$lib/store/rack.svelte.js');
 const { addModule, modules, newRack, rackId, rackName } = store;
 
+const { activeTheme } = await import('$lib/store/theme.js');
 const { view } = await import('$lib/rack/view.svelte.js');
 
 const starter: Starter = {
@@ -105,7 +107,7 @@ describe('saves', () => {
     await saves.open('load');
     expect(saves.list.map((s) => [s.name, s.savedAt > 0])).toEqual([['Newer', true], ['Untitled Rack', false]]);
     await saves.load('old');
-    expect(modules.value[0].position).toEqual({ x: 1, y: 2 });
+    expect(modules.value).toHaveLength(1);
   });
 
   it('needs a name, and trims it', async () => {
@@ -195,15 +197,50 @@ describe('starters', () => {
     add();
     await saves.save('Mine');
     const mine = rackId.value;
-    view.resize(216, 900);
+    view.resize(276, 900);
     await saves.openStarter(starter);
-    expect(modules.value.map((m) => m.position)).toEqual([{ x: 0, y: 0 }, { x: 3, y: 0 }]);
+    expect(modules.value.map((m) => m.position)).toEqual([{ x: 0, y: 0 }, { x: 4, y: 0 }]);
     expect(modules.value.map((m) => m.engine.getParameter('level'))).toEqual([0.5, 0.2]);
     expect(store.connections.value).toHaveLength(1);
     expect(rackId.value).not.toBe(mine);
-    expect(view.zoom).toBe(0.5);
+    expect(view.zoom).toBeCloseTo(276 / (7 * 72 + 48));
     await saves.startNew();
     expect(view.zoom).toBe(1);
+  });
+});
+
+describe('racks from before the wall', () => {
+  const box = (i: number) => ({ id: `m${i}`, type: 'fake', position: { x: i, y: 0 }, size: { w: 1, h: 1 }, parameters: {} });
+  const before: RackState = {
+    version: 2, id: 'before', name: 'Before', theme: 'tiffany-peacock', modules: [box(0), box(1), box(2)], connections: [],
+  };
+
+  it('are tidied as they open, on the default board, with nothing to save', async () => {
+    stored.set('before', before);
+    await saves.load('before');
+    expect(modules.value.map((m) => m.position.x)).toEqual([0, 4, 8]);
+    expect(store.hasUnsavedChanges()).toBe(false);
+    expect(get(activeTheme).id).toBe('navy');
+  });
+
+  it('newer ones keep their places, their board and their cables\' colours', async () => {
+    const a = addModule('fake', { x: -3, y: 2 })!;
+    const b = addModule('fake', { x: 20, y: 9 })!;
+    const ends = (from: typeof a, to: typeof b) => [{ moduleId: from.id, portId: 'out' }, { moduleId: to.id, portId: 'in' }] as const;
+    const first = store.connectPorts(...ends(a, b))!;
+    store.connectPorts(...ends(b, a));
+    store.disconnectPorts(first.id);
+    const colours = () => store.connections.value.map((c) => c.colour);
+    expect(colours()).toEqual([1]);
+    store.setRackTheme('cream');
+    await saves.save('Now');
+    const id = rackId.value;
+    newRack();
+    store.setRackTheme('navy');
+    await saves.load(id);
+    expect(modules.value.map((m) => m.position)).toEqual([{ x: -3, y: 2 }, { x: 20, y: 9 }]);
+    expect(colours()).toEqual([1]);
+    expect(get(activeTheme).id).toBe('cream');
   });
 });
 

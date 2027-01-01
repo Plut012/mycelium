@@ -9,8 +9,8 @@ export const outputManifest: ModuleManifest = {
     { id: 'audio_in', name: 'In', type: 'audio', direction: 'input' },
   ],
   outputs: [],
-  gridWidth: 2,
-  gridHeight: 4,
+  gridWidth: 5,
+  gridHeight: 6,
   parameters: [
     {
       id: 'volume',

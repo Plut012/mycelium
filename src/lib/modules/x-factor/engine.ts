@@ -109,7 +109,7 @@ export class XFactorEngine extends ModuleEngine {
 
   private driftSource: ConstantSourceNode | null = null;
   private driftTimer: ReturnType<typeof setTimeout> | null = null;
-  private driftTarget = 0;
+  private driftTap: AnalyserNode | null = null;
 
   private x = 0.3;
   private destroyed = false;
@@ -146,6 +146,9 @@ export class XFactorEngine extends ModuleEngine {
     this.driftSource = ctx.createConstantSource();
     this.driftSource.offset.value = 0;
     this.driftSource.start();
+    this.driftTap = ctx.createAnalyser();
+    this.driftTap.fftSize = 32;
+    this.driftSource.connect(this.driftTap);
     this.scheduleDrift();
 
     this.registerInputNode('audio_in', this.input);
@@ -156,8 +159,8 @@ export class XFactorEngine extends ModuleEngine {
   private scheduleDrift(): void {
     if (!this.ctx || !this.driftSource) return;
     const interval = 0.5 + Math.random() * 1.5; // seconds to next wander
-    this.driftTarget = (Math.random() * 2 - 1) * this.x;
-    this.driftSource.offset.setTargetAtTime(this.driftTarget, this.ctx.currentTime, interval / 3);
+    const target = (Math.random() * 2 - 1) * this.x;
+    this.driftSource.offset.setTargetAtTime(target, this.ctx.currentTime, interval / 3);
     this.driftTimer = setTimeout(() => this.scheduleDrift(), interval * 1000);
   }
 
@@ -172,9 +175,9 @@ export class XFactorEngine extends ModuleEngine {
     this.scheduleDrift();
   }
 
-  /** Current drift walk target — for the UI's wandering needle. */
-  getDriftTarget(): number {
-    return this.driftTarget;
+  /** Listens to the drift signal itself, for a needle that wanders with it. */
+  getDriftAnalyser(): AnalyserNode | null {
+    return this.driftTap;
   }
 
   getAnalyserNode(): AnalyserNode | null {
@@ -188,6 +191,7 @@ export class XFactorEngine extends ModuleEngine {
       try { this.driftSource.stop(); } catch { /* already stopped */ }
       this.driftSource.disconnect();
       this.driftSource = null;
+      this.driftTap = null;
     }
     if (this.worklet) { this.worklet.disconnect(); this.worklet = null; }
     if (this.input) { this.input.disconnect(); this.input = null; }

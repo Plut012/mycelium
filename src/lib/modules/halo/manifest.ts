@@ -6,8 +6,8 @@ export const haloManifest: ModuleManifest = {
   category: 'effect',
   description:
     'The Tin\'s reverb — a lush algorithmic tail everything sustains into, with a Shimmer toggle that feeds the tail back an octave up.',
-  gridWidth: 3,
-  gridHeight: 5,
+  gridWidth: 6,
+  gridHeight: 7,
   inputs: [
     { id: 'audio_in', name: 'Audio In', type: 'audio', direction: 'input' },
   ],

@@ -115,46 +115,41 @@
 
 <style>
   dialog {
+    width: min(440px, calc(100vw - 32px));
     padding: 0;
-    width: min(420px, calc(100vw - 32px));
-    background: #241a15;
-    color: var(--label-color, #a89880);
-    border: 1px solid var(--port-stroke, #5a4a3a);
-    border-radius: 6px;
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 13px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--ink);
+    color: var(--paper);
+    font: 500 16px 'Jost Variable', sans-serif;
+    box-shadow: 0 0 0 2px #8b8fa1;
   }
-  dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
+  dialog::backdrop { background: rgb(18 14 52 / 0.55); }
 
-  .content { padding: 20px; }
-  h2 { margin: 0 0 16px; font-size: 14px; color: var(--module-title-color, #c8b89a); }
+  .content { padding: 22px; }
+  h2 { margin: 0 0 16px; font-size: 21px; font-weight: 600; }
   p { margin: 12px 0; line-height: 1.4; }
-  .error { color: #f08070; }
+  .error { color: #ff9a8a; }
 
-  label { display: flex; flex-direction: column; gap: 6px; }
+  label { display: grid; gap: 6px; }
 
-  input, button {
-    font: inherit;
-    color: var(--module-title-color, #c8b89a);
-    background: rgba(26, 18, 16, 0.8);
-    border: 1px solid var(--port-stroke, #5a4a3a);
-    border-radius: 3px;
-    padding: 9px 12px;
-  }
-  /* Below 16px, iPhones zoom the page when the field is focused */
-  input { font-size: 16px; }
+  input, button { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 9px; background: var(--ink-raised); color: inherit; font: inherit; }
+  input { background: #fff7e2; color: var(--ink); }
   button { cursor: pointer; }
-  button:disabled { opacity: 0.4; cursor: default; }
-  .primary { border-color: var(--knob-indicator, #7fba5c); color: var(--knob-indicator, #7fba5c); }
-  .danger { border-color: #c04040; color: #f08070; }
+  button:hover:not(:disabled) { background: #3a3559; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .primary { background: var(--paper); color: var(--ink); }
+  .primary:hover:not(:disabled) { background: #fff0cf; }
+  .danger { background: #a3262b; color: #fff; }
+  .danger:hover:not(:disabled) { background: #bb3338; }
 
-  .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 18px; }
 
-  ul { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow-y: auto; }
+  ul { list-style: none; margin: 0 -4px; padding: 4px; max-height: 50vh; overflow-y: auto; }
   li { display: flex; align-items: stretch; gap: 6px; margin-bottom: 6px; }
-  .open { flex: 1; min-width: 0; text-align: left; display: flex; flex-direction: column; gap: 3px; }
+  .open { flex: 1; min-width: 0; display: grid; gap: 1px; text-align: left; }
   .name, .question { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .question { flex: 1; align-self: center; }
-  .name { width: 100%; }
-  .date { font-size: 11px; opacity: 0.8; }
+  .date { font-size: 14px; opacity: 0.8; }
 </style>

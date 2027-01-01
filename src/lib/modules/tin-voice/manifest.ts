@@ -6,8 +6,8 @@ export const tinVoiceManifest: ModuleManifest = {
   category: 'source',
   description:
     'The Tin\'s polyphonic voice — sine pad, kalimba, flute, saw, bell. Sub-octave toggle for weight; drift input for X-Factor warmth.',
-  gridWidth: 4,
-  gridHeight: 5,
+  gridWidth: 6,
+  gridHeight: 6,
   inputs: [
     { id: 'note_in', name: 'Notes', type: 'spore', direction: 'input' },
     { id: 'drift_in', name: 'Drift', type: 'control', direction: 'input' },

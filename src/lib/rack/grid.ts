@@ -1,11 +1,13 @@
-/** The rack's grid. Positions and sizes are in cells, never pixels. */
+/** The wall's grid: one peg hole per cell. Positions and sizes are in cells, never pixels. */
 
 /** Pixels per cell at 100% zoom. */
 export const CELL = 72;
 
-/** The grid is never smaller than this, and grows to hold what's on it. */
-const MIN_COLS = 24;
-const MIN_ROWS = 16;
+/** New modules fill rows this wide, or as wide as what is already there. */
+const ROW_CELLS = 24;
+
+/** Cells left empty between modules that nobody has placed by hand. */
+export const GAP = 1;
 
 export interface Cell { x: number; y: number }
 export interface Size { w: number; h: number }
@@ -19,28 +21,14 @@ export function isFree(at: Cell, size: Size, others: Placed[], exceptId?: string
     at.y < p.y + s.h && at.y + size.h > p.y);
 }
 
-/** Cells needed to hold everything, counted from the top left corner. */
-export function gridSize(placed: Placed[]): Size {
-  return {
-    w: Math.max(MIN_COLS, ...placed.map((m) => m.position.x + m.size.w)),
-    h: Math.max(MIN_ROWS, ...placed.map((m) => m.position.y + m.size.h)),
-  };
-}
-
-/** The nearest place to this one that is inside the grid. */
-export function keepInside(at: Cell, size: Size, grid: Size): Cell {
-  return {
-    x: Math.max(0, Math.min(grid.w - size.w, at.x)),
-    y: Math.max(0, Math.min(grid.h - size.h, at.y)),
-  };
-}
-
-/** The first gap that fits, reading left to right and then down. */
+/** The first place that fits with a gap around it, reading left to right and then down. */
 export function findGap(size: Size, others: Placed[]): Cell {
-  const { w } = gridSize(others);
+  const grow = (s: Size) => ({ w: s.w + GAP, h: s.h + GAP });
+  const width = Math.max(ROW_CELLS, ...others.map((m) => m.position.x + m.size.w));
+  const padded = others.map((m) => ({ ...m, size: grow(m.size) }));
   for (let y = 0; ; y++) { // ends below the lowest module at the latest
-    for (let x = 0; x <= w - size.w; x++) {
-      if (isFree({ x, y }, size, others)) return { x, y };
+    for (let x = 0; x <= width - size.w; x++) {
+      if (isFree({ x, y }, grow(size), padded)) return { x, y };
     }
   }
 }

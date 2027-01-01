@@ -1,259 +1,93 @@
 <script lang="ts">
-  import { Knob, ModulePanel, PortJack, SignalDisplay } from '$lib/ui';
-  import type { SamplerEngine, TonePreset, ToneSource } from './engine.js';
   import { instrumentPacks } from '$lib/instruments/index.js';
+  import { Dial, Needle, Plate, PushKeys, Readout, type MachineProps } from '$lib/ui/machine/index.js';
+  import type { SamplerEngine } from './engine.js';
+  import { samplerManifest as manifest } from './manifest.js';
 
-  type Props = {
-    engine: SamplerEngine;
-    connectedPorts?: Set<string>;
-    onPortConnect?: (portId: string) => void;
-    moduleId?: string;
-  };
+  let { engine, powered, ...mount }: MachineProps<SamplerEngine> = $props();
 
-  let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
-
-  let tone = $state<ToneSource>(engine.getCurrentTone());
   let attack = $state(engine.getParameter<number>('attack'));
   let release = $state(engine.getParameter<number>('release'));
   let brightness = $state(engine.getParameter<number>('brightness'));
   let volume = $state(engine.getParameter<number>('volume'));
-  let loading = $state(false);
-  let loadProgress = $state(0);
-  let loadError = $state<string | null>(null);
-  let loadedInstruments = $state<Set<string>>(new Set());
 
-  const synthPresets: { value: TonePreset; label: string }[] = [
-    { value: 'warm-pad', label: 'PAD' },
-    { value: 'nylon',    label: 'NYL' },
-    { value: 'bell',     label: 'BEL' },
-    { value: 'soft-keys', label: 'KEY' },
+  const tones = [
+    { id: 'warm-pad', name: 'Pad' },
+    { id: 'nylon', name: 'Nylon' },
+    { id: 'bell', name: 'Bell' },
+    { id: 'soft-keys', name: 'Keys' },
   ];
+  const packs = Object.values(instrumentPacks).map(({ id, name }) => ({ id, name: name.split(' ').pop()! }));
+  const keys = tones.flatMap((tone, i) => (packs[i] ? [tone, packs[i]] : [tone])); // built in left, recorded right
 
-  function setTone(t: ToneSource) {
-    tone = t;
-    engine.setParameter('instrument', '');
-    engine.setParameter('tone', t);
-  }
+  // ── What is sounding, and what is on its way ──
 
-  function setAttack(v: number) { attack = v; engine.setParameter('attack', v); }
-  function setRelease(v: number) { release = v; engine.setParameter('release', v); }
-  function setBrightness(v: number) { brightness = v; engine.setParameter('brightness', v); }
-  function setVolume(v: number) { volume = v; engine.setParameter('volume', v); }
+  let pressed = $state(engine.getCurrentTone());
+  let words = $state('');
+  let timer: ReturnType<typeof setInterval> | undefined;
 
-  function handlePortConnect(portId: string) { onPortConnect?.(portId); }
-
-  const instruments = Object.values(instrumentPacks).map(p => ({
-    id: p.id,
-    label: p.name.split(' ').pop()?.toUpperCase().slice(0, 5) ?? p.id.toUpperCase().slice(0, 5),
-    name: p.name,
-  }));
-
-  // Poll loading state
-  let pollFrame = 0;
-  function pollLoading() {
-    tone = engine.getCurrentTone();
-    loading = engine.isInstrumentLoading();
-    loadProgress = engine.getLoadProgress();
+  /** The key for a recording stays down while it loads, and pops up if it can't. */
+  function look() {
+    const loading = engine.isInstrumentLoading();
+    pressed = loading ? engine.getParameter<string>('instrument') : engine.getCurrentTone();
     const failed = engine.takeLoadError();
-    if (failed) {
-      loadError = failed;
-      setTimeout(() => { loadError = null; }, 3000);
-    }
-    const ids = engine.getLoadedInstrumentIds();
-    if (ids.length > 0) {
-      loadedInstruments = new Set(ids);
-    }
-    pollFrame = requestAnimationFrame(pollLoading);
+    if (failed) words = "Can't load it";
+    else if (loading) words = `Loading ${Math.round(engine.getLoadProgress() * 100)}%`;
+    else if (!words.startsWith("Can't")) words = '';
+    if (!loading) clearInterval(timer);
   }
-
+  function watch() {
+    clearInterval(timer);
+    timer = setInterval(look, 120);
+    look();
+  }
+  function choose(id: string) {
+    words = '';
+    if (id in instrumentPacks) {
+      engine.setParameter('instrument', id);
+    } else {
+      engine.setParameter('instrument', '');
+      engine.setParameter('tone', id);
+    }
+    watch();
+  }
   $effect(() => {
-    pollFrame = requestAnimationFrame(pollLoading);
-    return () => cancelAnimationFrame(pollFrame);
+    watch(); // a save may still be loading its instrument
+    return () => clearInterval(timer);
   });
 
-  function chooseInstrument(id: string) {
-    loadError = null;
-    engine.setParameter('instrument', id);
-  }
+  const nameOf = (id: string) => keys.find((k) => k.id === id)?.name ?? id;
 </script>
 
-<ModulePanel title="Sampler" gridWidth={4} gridHeight={5}>
-  <!-- Synth presets -->
-  <div class="tone-row">
-    {#each synthPresets as preset}
-      <button
-        class="tone-btn"
-        class:active={tone === preset.value}
-        onclick={() => setTone(preset.value)}
-        title={preset.value}
-      >
-        {preset.label}
-      </button>
-    {/each}
-  </div>
-
-  <!-- Instrument samples -->
-  {#if loading}
-    <div class="instrument-row">
-      <div class="load-bar">
-        <div class="load-fill" style:width="{loadProgress * 100}%"></div>
-        <span class="load-label">Loading {Math.round(loadProgress * 100)}%</span>
-      </div>
+<Plate
+  {manifest}
+  {...mount}
+  maker="Borrowed voices"
+  paint="#7b3a68"
+  print="#fdf1d2"
+  shapes={[
+    { points: '0,0 58,0 0,48', fill: '#8a4676' },
+    { points: '100,8 100,64 34,100 0,100 0,76', fill: '#672d5a' },
+    { points: '100,64 100,100 34,100', fill: '#4c2147' },
+  ]}
+>
+  <div class="face">
+    <div class="left">
+      <Needle analyser={engine.getAnalyserNode()} label="Level out" {powered} />
+      <Readout {powered} label="Playing">{words || nameOf(pressed)}</Readout>
     </div>
-  {:else if loadError}
-    <div class="instrument-row">
-      <span class="load-error">{loadError}</span>
+    <PushKeys options={keys} value={pressed} label="Sound" onChange={choose} />
+    <div class="dials">
+      <Dial value={attack} min={0.001} max={1} label="Attack" unit=" s" size={60} onChange={(v) => { attack = v; engine.setParameter('attack', v); }} />
+      <Dial value={release} min={0.01} max={3} label="Release" unit=" s" size={60} onChange={(v) => { release = v; engine.setParameter('release', v); }} />
+      <Dial value={brightness} min={0} max={1} label="Bright" size={60} onChange={(v) => { brightness = v; engine.setParameter('brightness', v); }} />
+      <Dial value={volume} min={0} max={1} label="Volume" size={60} metal="steel" onChange={(v) => { volume = v; engine.setParameter('volume', v); }} />
     </div>
-  {:else}
-    <div class="tone-row">
-      {#each instruments as inst}
-        <button
-          class="tone-btn instrument"
-          class:active={tone === inst.id}
-          class:loaded={loadedInstruments.has(inst.id)}
-          onclick={() => chooseInstrument(inst.id)}
-          title={loadedInstruments.has(inst.id) ? `${inst.name} (loaded)` : `Load ${inst.name}`}
-        >
-          {inst.label}
-        </button>
-      {/each}
-    </div>
-  {/if}
-
-  <!-- Knobs -->
-  <div class="knobs-row">
-    <Knob value={attack} min={0.001} max={1} label="ATK" unit="s" onChange={setAttack} />
-    <Knob value={release} min={0.01} max={3} label="REL" unit="s" onChange={setRelease} />
   </div>
-
-  <div class="knobs-row">
-    <Knob value={brightness} min={0} max={1} label="BRT" onChange={setBrightness} />
-    <Knob value={volume} min={0} max={1} label="VOL" onChange={setVolume} />
-  </div>
-
-  <SignalDisplay analyserNode={engine.getAnalyserNode()} />
-
-  <div class="ports-row">
-    <PortJack
-      id="note_data"
-      type="spore"
-      direction="input"
-      label="NOTES"
-      connected={connectedPorts.has('note_data')}
-      onConnect={() => handlePortConnect('note_data')}
-      moduleId={moduleId}
-    />
-    <PortJack
-      id="audio_out"
-      type="audio"
-      direction="output"
-      label="OUT"
-      connected={connectedPorts.has('audio_out')}
-      onConnect={() => handlePortConnect('audio_out')}
-      moduleId={moduleId}
-    />
-  </div>
-</ModulePanel>
+</Plate>
 
 <style>
-  .tone-row {
-    display: flex;
-    gap: 3px;
-    justify-content: center;
-  }
-
-  .tone-btn {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 9px;
-    color: var(--label-color, #a89880);
-    background: rgba(26, 18, 16, 0.6);
-    border: 1px solid var(--port-stroke, #5a4a3a);
-    border-radius: var(--control-radius, 2px);
-    padding: 2px 5px;
-    cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    transition: border-color 0.1s, color 0.1s, background 0.1s;
-  }
-
-  .tone-btn.active {
-    border-color: var(--spore-glow, #b490ff);
-    color: var(--spore-glow, #b490ff);
-    background: rgba(180, 144, 255, 0.1);
-  }
-
-  .tone-btn:hover:not(.active) {
-    border-color: var(--label-color, #a89880);
-  }
-
-  .instrument-row {
-    display: flex;
-    justify-content: center;
-    width: 100%;
-    padding: 0 4px;
-  }
-
-  .tone-btn.loaded {
-    border-style: solid;
-    opacity: 0.8;
-  }
-
-  .tone-btn.loaded:not(.active) {
-    border-color: var(--port-stroke, #5a4a3a);
-  }
-
-  .load-error {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 8px;
-    color: #ff6b6b;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    text-align: center;
-  }
-
-  .load-bar {
-    width: 100%;
-    height: 20px;
-    background: rgba(26, 18, 16, 0.8);
-    border: 1px solid var(--port-stroke, #5a4a3a);
-    border-radius: var(--control-radius, 2px);
-    position: relative;
-    overflow: hidden;
-  }
-
-  .load-fill {
-    position: absolute;
-    top: 0;
-    left: 0;
-    height: 100%;
-    background: rgba(127, 186, 92, 0.3);
-    transition: width 0.15s;
-  }
-
-  .load-label {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 8px;
-    color: var(--knob-indicator, #7fba5c);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-  }
-
-  .knobs-row {
-    display: flex;
-    gap: 8px;
-    justify-content: center;
-  }
-
-  .ports-row {
-    display: flex;
-    justify-content: space-between;
-    width: 100%;
-    padding: 0 4px;
-    margin-top: auto;
-  }
+  .face { display: grid; grid-template-columns: 178px 1fr; gap: 0 18px; align-content: space-between; align-items: center; height: 100%; padding: 6px 0 10px; }
+  .left { display: grid; gap: 13px; }
+  .dials { grid-column: 1 / -1; display: flex; justify-content: space-between; }
 </style>

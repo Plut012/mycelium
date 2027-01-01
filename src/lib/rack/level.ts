@@ -19,3 +19,10 @@ export function vuMark(vu: number): number {
 export function needleFor(level: number): number {
   return level / ZERO_VU / FULL_SCALE;
 }
+
+/** Where a slow control signal stands. */
+export function mean(samples: ArrayLike<number>): number {
+  let sum = 0;
+  for (let i = 0; i < samples.length; i++) sum += samples[i];
+  return samples.length ? sum / samples.length : 0;
+}

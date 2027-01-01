@@ -22,7 +22,7 @@
 <style>
   .region {
     position: fixed;
-    top: 56px;
+    top: 66px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 150;
@@ -33,22 +33,16 @@
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-    background: rgba(0, 0, 0, 0.92);
-    border: 1px solid var(--port-glow, #7fba5c);
-    border-radius: 4px;
-    font-size: 13px;
-    color: var(--module-title-color, #c8b89a);
+    gap: 8px 14px;
+    padding: 8px 8px 8px 16px;
+    border-radius: 10px;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 0 0 2px var(--ink), 8px 10px 0 rgb(18 14 52 / 0.35);
+    line-height: 1.35;
   }
-  input, button {
-    font: inherit;
-    color: inherit;
-    background: transparent;
-    border: 1px solid var(--port-stroke, #5a4a3a);
-    border-radius: 3px;
-    padding: 6px 10px;
-  }
-  input { grid-area: 2 / 1 / 3 / -1; font-size: 16px; min-width: 0; }
-  button { cursor: pointer; }
+  input { grid-area: 2 / 1 / 3 / -1; min-width: 0; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 7px; background: #fff; color: inherit; font: inherit; font-size: 16px; }
+  button { width: 36px; height: 36px; border: 0; border-radius: 7px; background: none; color: inherit; font: inherit; font-size: 20px; cursor: pointer; }
+  button:hover { background: rgb(23 20 43 / 0.12); }
+  button:focus-visible { outline: 3px solid var(--ink); outline-offset: -2px; }
 </style>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { arrange } from '$lib/engine/layout.js';
+import { GAP } from '$lib/rack/grid.js';
 import type { ModuleCategory } from '$lib/engine/Module.js';
 
 type Items = Parameters<typeof arrange>[0];
@@ -13,6 +14,9 @@ const link = (s: string) => {
   return { from, to, kind };
 };
 const chain = (...ids: string[]) => ids.slice(1).map((id, i) => link(`${ids[i]}>${id}`));
+
+/** Each thing with its gap, so `overlaps` finds anything too close. */
+const spaced = (items: Items) => items.map((m) => ({ ...m, size: { w: m.size.w + GAP, h: m.size.h + GAP } }));
 
 /** Module ids, row by row, left to right. */
 function read(items: Items, places: ReturnType<typeof arrange>): string[] {
@@ -35,7 +39,7 @@ describe('arrange', () => {
     const places = arrange(items, chain('in', 'fuzz', 'wah', 'out'));
     expect(read(items, places)).toEqual(['in', 'fuzz', 'wah', 'out']);
     expect([...places.values()].every((p) => p.y === 0)).toBe(true);
-    expect(places.get('out')).toEqual({ x: 9, y: 0 });
+    expect(places.get('out')).toEqual({ x: 12, y: 0 });
   });
 
   it('wraps a long chain into even rows', () => {
@@ -43,14 +47,14 @@ describe('arrange', () => {
     const items = ids.map((id) => item(id, id === 'keys' ? 'source' : id === 'out' ? 'output' : 'effect', 4, 5));
     const places = arrange([...items].reverse(), chain(...ids));
     expect(read(items, places)).toEqual(ids);
-    expect(ids.map((id) => places.get(id)!.y)).toEqual([0, 0, 0, 0, 5, 5, 5, 5]);
+    expect(ids.map((id) => places.get(id)!.y)).toEqual([0, 0, 0, 0, 6, 6, 6, 6]);
   });
 
   it('gives a wide keyboard a row to itself', () => {
-    const items = [item('keys', 'source', 12, 5), item('voice', 'source', 4, 5), item('halo'), item('out', 'output', 2)];
+    const items = [item('keys', 'source', 16, 5), item('voice', 'source', 4, 5), item('halo'), item('out', 'output', 2)];
     const places = arrange(items, chain('keys', 'voice', 'halo', 'out'));
-    expect(places.get('voice')).toEqual({ x: 0, y: 5 });
-    expect(places.get('out')).toEqual({ x: 7, y: 5 });
+    expect(places.get('voice')).toEqual({ x: 0, y: 6 });
+    expect(places.get('out')).toEqual({ x: 9, y: 6 });
   });
 
   it('puts modulators beneath what they modulate', () => {
@@ -63,7 +67,7 @@ describe('arrange', () => {
     ]);
     const { x } = places.get('filter')!;
     expect(['lfo', 'slow', 'env'].map((id) => places.get(id)!.x)).toEqual([x, x, x]);
-    expect(places.get('lfo')!.y).toBe(5);
+    expect(places.get('lfo')!.y).toBe(6);
     expect(overlaps(items, places)).toEqual([]);
   });
 
@@ -74,8 +78,8 @@ describe('arrange', () => {
       link('keys~osc'), link('voice>out'), link('osc>out'),
     ]);
     const columns = ['keys', 'bloom', 'voice', 'out'].map((id) => places.get(id)!.x);
-    expect(columns).toEqual([0, 3, 6, 9]);
-    expect(places.get('osc')!.x).toBe(3);
+    expect(columns).toEqual([0, 4, 8, 12]);
+    expect(places.get('osc')!.x).toBe(4);
   });
 
   it('ends with the output, even when a side branch is longer', () => {
@@ -115,7 +119,7 @@ describe('arrange', () => {
       })) : [];
       const places = arrange(items, links);
       expect(places.size).toBe(items.length);
-      expect(overlaps(items, places)).toEqual([]);
+      expect(overlaps(spaced(items), places)).toEqual([]);
       for (const { x, y } of places.values()) expect(Math.min(x, y)).toBeGreaterThanOrEqual(0);
       expect(arrange(items, links)).toEqual(places);
     }

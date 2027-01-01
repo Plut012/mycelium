@@ -18,6 +18,8 @@ export const FEEL = {
   bat: { stiffness: 1500, damping: 30, stops: { min: -1, max: 1, bounce: 0.3 } },
   /** Heavy: takes its time, lands with a knock. */
   lever: { stiffness: 420, damping: 11, stops: { min: -1, max: 1, bounce: 0.36 } },
+  /** A whole machine, drawn onto its pegs. */
+  machine: { stiffness: 520, damping: 36 },
 } satisfies Record<string, Feel>;
 
 const STEP = 1 / 480;
@@ -53,19 +55,4 @@ export class Spring {
   get settled(): boolean {
     return Math.abs(this.target - this.position) < 0.0005 && Math.abs(this.velocity) < 0.005;
   }
-}
-
-/** Evenly spaced resting places across a range, ends included. */
-export function detents(min: number, max: number, count = 11): number[] {
-  return Array.from({ length: count }, (_, i) => min + ((max - min) * i) / (count - 1));
-}
-
-/** Pull a value into a detent when it is close to one. Anything between stays reachable. */
-export function catchDetent(value: number, marks: number[], grip: number): number {
-  return marks.find((m) => Math.abs(m - value) <= grip) ?? value;
-}
-
-/** How many detents lie at or below a value. When this changes, one was crossed. */
-export function detentsPassed(value: number, marks: number[]): number {
-  return marks.filter((m) => m <= value + 1e-9).length;
 }

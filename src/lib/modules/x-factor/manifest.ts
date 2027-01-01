@@ -6,8 +6,8 @@ export const xFactorManifest: ModuleManifest = {
   category: 'effect',
   description:
     'The Tin\'s personality knob — one control from pristine digital to broken 1970s tape. Saturation, wow/flutter, hiss, rolloff; drift output for Tin Voice.',
-  gridWidth: 3,
-  gridHeight: 4,
+  gridWidth: 6,
+  gridHeight: 5,
   inputs: [
     { id: 'audio_in', name: 'Audio In', type: 'audio', direction: 'input' },
   ],

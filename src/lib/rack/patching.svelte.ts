@@ -26,7 +26,7 @@ export interface Patching {
   /** Reported by whatever draws the ports, whenever one may have moved. */
   setPortPosition(port: PortRef, at: Point): void;
   /** Where a cable starts and stops, or null until both ports have been drawn. */
-  ends(connection: Connection): { from: Point; to: Point } | null;
+  ends(connection: Pick<Connection, 'from' | 'to'>): { from: Point; to: Point } | null;
 }
 
 const positions = new SvelteMap<string, Point>();

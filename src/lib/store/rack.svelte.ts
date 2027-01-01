@@ -6,6 +6,7 @@
  * handles UI reactivity, and what saving, opening and starting anew mean.
  */
 
+import { get } from 'svelte/store';
 import { newId } from '$lib/engine/id.js';
 import { arrange } from '$lib/engine/layout.js';
 import { Rack } from '$lib/engine/Rack.js';
@@ -13,8 +14,7 @@ import { archivedModules } from '$lib/modules/archived.js';
 import { moduleRegistry } from '$lib/modules/registry.js';
 import { notice } from '$lib/rack/notice.svelte.js';
 import { getAllSaves, getSave, putSave, removeSave } from '$lib/rack/storage.js';
-import { setTheme } from '$lib/store/theme.js';
-import { themes } from '$lib/themes/index.js';
+import { activeTheme, rememberTheme, setTheme } from '$lib/store/theme.js';
 import type { Starter } from '$lib/starters/types.js';
 import type { ModuleInstance, Connection, PortRef, RackState } from '$lib/engine/Rack.js';
 
@@ -40,16 +40,10 @@ function initAudio(): void {
   rackState.id = rack.id;
 }
 
-export async function toggleAudio(): Promise<void> {
-  if (!audioContext) {
-    initAudio();
-    return;
-  }
-  if (audioContext.state === 'running') {
-    await audioContext.suspend();
-  } else if (audioContext.state === 'suspended') {
-    await audioContext.resume();
-  }
+/** The mains switch: every machine on the wall, on or off. */
+export async function switchMains(on: boolean): Promise<void> {
+  if (on) initAudio();
+  else if (audioContext?.state === 'running') await audioContext.suspend();
 }
 
 // ── Reactive state ────────────────────────────────────────────────────────────
@@ -63,7 +57,7 @@ const rackState = $state({
   connections: [] as Connection[],
   id: '',
   name: UNTITLED,
-  themeId: 'ancient-forest',
+  themeId: get(activeTheme).id,
 });
 
 // Export readonly accessors
@@ -170,13 +164,14 @@ export function disconnectPorts(connectionId: string): void {
 
 // ── Derived helpers ───────────────────────────────────────────────────────────
 
-export function getConnectedPorts(moduleId: string): Set<string> {
-  const portIds = new Set<string>();
-  for (const conn of rackState.connections) {
-    if (conn.from.moduleId === moduleId) portIds.add(conn.from.portId);
-    if (conn.to.moduleId === moduleId) portIds.add(conn.to.portId);
+/** A module's ports that have a cable in them, and the colour of the newest. */
+export function getPlugs(moduleId: string): Map<string, number> {
+  const plugs = new Map<string, number>();
+  for (const { from, to, colour } of rackState.connections) {
+    if (from.moduleId === moduleId) plugs.set(from.portId, colour);
+    if (to.moduleId === moduleId) plugs.set(to.portId, colour);
   }
-  return portIds;
+  return plugs;
 }
 
 // ── Persistence ───────────────────────────────────────────────────────────────
@@ -246,10 +241,7 @@ function restore(state: RackState): void {
   // Saving over the original would lose the parts that can't be opened
   rack.id = gone.length ? newId() : state.id;
   rack.name = state.name;
-  if (themes.some((t) => t.id === state.theme)) {
-    rack.theme = state.theme;
-    setTheme(state.theme);
-  }
+  rack.theme = setTheme(state.theme);
 
   for (const saved of state.modules) {
     const entry = moduleRegistry.get(saved.type);
@@ -263,14 +255,16 @@ function restore(state: RackState): void {
 
   for (const saved of state.connections) {
     try {
-      rack.connect(saved.from, saved.to);
+      rack.connect(saved.from, saved.to, saved.colour);
     } catch (e) {
       console.warn('Could not restore connection:', saved, e);
     }
   }
 
+  // Modules were smaller before version 3, so those positions would overlap now
+  if (state.version === 3) syncFromRack();
+  else arrangeRack();
   kept = contents(rack.serialize());
-  syncFromRack();
 
   if (gone.length) {
     const names = [...new Set(gone)].map((type) => archivedModules[type] ?? type).join(', ');
@@ -286,6 +280,7 @@ export function loadStarter(starter: Starter): void {
   initAudio();
   const ids = new Map(starter.modules.map((m) => [m.key ?? m.type, newId()]));
   const port = (end: { key: string; port: string }) => ({ moduleId: ids.get(end.key)!, portId: end.port });
+  // With no version it is arranged as it opens, like any rack without positions
   restore({
     id: newId(),
     name: starter.name,
@@ -295,8 +290,6 @@ export function loadStarter(starter: Starter): void {
     })),
     connections: starter.connections.map(({ from, to }) => ({ id: newId(), from: port(from), to: port(to) })),
   });
-  arrangeRack();
-  kept = contents(rack!.serialize()); // nothing to lose until it's changed
 }
 
 export async function loadRack(id: string): Promise<void> {
@@ -321,6 +314,7 @@ export async function loadFromURL(hash: string): Promise<void> {
 
 export function setRackTheme(themeId: string): void {
   setTheme(themeId);
+  rememberTheme(themeId);
   rackState.themeId = themeId;
   if (rack) rack.theme = themeId;
 }

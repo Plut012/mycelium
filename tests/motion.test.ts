@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { catchDetent, detents, detentsPassed, FEEL, Spring } from '$lib/rack/motion.js';
-import { needleFor, rms, vuMark } from '$lib/rack/level.js';
+import { FEEL, Spring } from '$lib/rack/motion.js';
+import { mean, needleFor, rms, vuMark } from '$lib/rack/level.js';
 
 /** Positions over time after a part is sent from one place to another. */
 function travel(spring: Spring, to: number, seconds = 2): number[] {
@@ -48,22 +48,12 @@ describe('moving parts', () => {
   });
 });
 
-describe('detents', () => {
-  const marks = detents(1, 20, 20);
-  it('catch a value that is close, and leave the rest alone', () => {
-    expect(catchDetent(5.1, marks, 0.2)).toBe(5);
-    expect(catchDetent(5.5, marks, 0.2)).toBe(5.5);
-  });
-  it('are counted as they pass', () => {
-    expect(detentsPassed(5, marks) - detentsPassed(4.9, marks)).toBe(1);
-  });
-});
-
 describe('the VU meter', () => {
   it('reads 0 VU for a -18 dBFS tone', () => {
     const level = 10 ** (-18 / 20);
     const tone = Float32Array.from({ length: 4800 }, (_, i) => level * Math.SQRT2 * Math.sin(i * 0.1309));
     expect(needleFor(rms(tone))).toBeCloseTo(vuMark(0), 2);
   });
+  it('reads where a slow signal stands', () => expect(mean([0.2, 0.4])).toBeCloseTo(0.3));
   it('rests at silence', () => expect(needleFor(rms(new Float32Array(64)))).toBe(0));
 });

@@ -1,39 +1,77 @@
 <script lang="ts">
   import { FEEL, Spring } from '$lib/rack/motion.js';
-  import { needleFor, rms, vuMark } from '$lib/rack/level.js';
+  import { mean, needleFor, rms, vuMark } from '$lib/rack/level.js';
+  import { follow } from './clock.js';
 
-  type Props = { analyser: AnalyserNode | null; label: string; powered: boolean };
-  let { analyser, label, powered }: Props = $props();
+  type Props = {
+    analyser: AnalyserNode | null;
+    label: string;
+    powered: boolean;
+    /** How loud a sound is, or where a control signal stands between -1 and 1. */
+    shows?: 'level' | 'swing';
+  };
+  let { analyser, label, powered, shows = 'level' }: Props = $props();
 
   const SWING = 47;
   const angle = (at: number) => -SWING + at * 2 * SWING;
   const around = (at: number, r: number) => {
     const a = ((angle(at) - 90) * Math.PI) / 180;
-    return `${(100 + r * Math.cos(a)).toFixed(2)} ${(122 + r * Math.sin(a)).toFixed(2)}`;
+    return { x: +(100 + r * Math.cos(a)).toFixed(2), y: +(122 + r * Math.sin(a)).toFixed(2) };
   };
-  const marks = [-20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3];
-  const named = new Set([-20, -10, -5, -3, 0, 3]);
+  const arc = (from: number, to: number) => {
+    const a = around(from, 78);
+    const b = around(to, 78);
+    return `M${a.x} ${a.y} A78 78 0 0 1 ${b.x} ${b.y}`;
+  };
 
+  interface Tick { at: number; text?: string; hot?: boolean }
+  const named = new Set([-20, -10, -5, -3, 0, 3]);
+  const LEVEL: Tick[] = [-20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3].map((vu) => ({
+    at: vuMark(vu), text: named.has(vu) ? String(Math.abs(vu)) : undefined, hot: vu >= 0,
+  }));
+  const swingText: Record<number, string> = { 0: '−', 5: '0', 10: '+' };
+  const DRIFT: Tick[] = Array.from({ length: 11 }, (_, i) => ({ at: i / 10, text: swingText[i] }));
+  const ticks = $derived(shows === 'level' ? LEVEL : DRIFT);
+
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const feel = calm ? { ...FEEL.needle, damping: 2 * Math.sqrt(FEEL.needle.stiffness) } : FEEL.needle;
+  const spring = new Spring(0, feel);
+
+  let figure: HTMLElement;
   let needle: SVGGElement;
+  let seen = $state(true); // one that is off the screen needn't move
 
   $effect(() => {
-    const spring = new Spring(0, FEEL.needle);
-    const samples = new Float32Array(analyser?.fftSize ?? 0);
+    const watch = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; });
+    watch.observe(figure);
+    return () => watch.disconnect();
+  });
+
+  const draw = () => needle.setAttribute('transform', `rotate(${angle(spring.position).toFixed(2)} 100 122)`);
+
+  $effect(() => {
+    draw();
+    if (!seen) return;
     const source = powered ? analyser : null;
-    let last = performance.now();
-    let frame = requestAnimationFrame(function draw(now) {
-      if (source) source.getFloatTimeDomainData(samples);
-      spring.target = source ? Math.min(1.2, needleFor(rms(samples))) : 0;
-      spring.step(Math.max(0, now - last) / 1000);
-      last = now;
-      needle.setAttribute('transform', `rotate(${angle(spring.position)} 100 122)`);
-      frame = requestAnimationFrame(draw);
+    const samples = new Float32Array(source?.fftSize ?? 0);
+    const stop = follow((seconds) => {
+      source?.getFloatTimeDomainData(samples);
+      if (!source) spring.target = 0;
+      else if (shows === 'level') spring.target = Math.min(1.2, needleFor(rms(samples)));
+      else spring.target = 0.5 + mean(samples) / 2;
+      if (spring.settled) {
+        if (!source) stop(); // at rest until the mains come back
+        return false;
+      }
+      spring.step(seconds);
+      draw();
+      return true;
     });
-    return () => cancelAnimationFrame(frame);
+    return stop;
   });
 </script>
 
-<figure class:powered>
+<figure class:powered bind:this={figure}>
   <svg viewBox="0 0 200 112" role="img" aria-label="{label} meter">
     <defs>
       <radialGradient id="meter-light" cx=".5" cy="1" r="1"><stop offset="0" stop-color="#fff3c9" /><stop offset="1" stop-color="#ffd98a" /></radialGradient>
@@ -47,14 +85,14 @@
     <g clip-path="url(#meter-window)">
       <rect width="200" height="112" fill="#a89a7c" />
       <rect class="light" width="200" height="112" fill="url(#meter-light)" />
-      <path d="M{around(0, 78)} A78 78 0 0 1 {around(vuMark(0), 78)}" class="arc" />
-      <path d="M{around(vuMark(0), 78)} A78 78 0 0 1 {around(1, 78)}" class="arc hot" />
-      {#each marks as vu}
-        <path d="M{around(vuMark(vu), 78)} L{around(vuMark(vu), named.has(vu) ? 87 : 83)}" class="tick" class:hot={vu >= 0} />
-        {#if named.has(vu)}
-          {@const [x, y] = around(vuMark(vu), 94).split(' ')}
-          <text {x} y={+y + 3} class:hot={vu >= 0}>{Math.abs(vu)}</text>
-        {/if}
+      <path d={arc(0, shows === 'level' ? vuMark(0) : 1)} class="arc" />
+      {#if shows === 'level'}<path d={arc(vuMark(0), 1)} class="arc hot" />{/if}
+      {#each ticks as { at, text, hot }}
+        {@const a = around(at, 78)}
+        {@const b = around(at, text ? 87 : 83)}
+        {@const t = around(at, 94)}
+        <path d="M{a.x} {a.y} L{b.x} {b.y}" class="tick" class:hot />
+        {#if text}<text x={t.x} y={t.y + 3} class:hot>{text}</text>{/if}
       {/each}
       <text x="100" y="74" class="name">{label}</text>
       <g bind:this={needle}>
@@ -80,8 +118,9 @@
   .arc.hot { stroke: #b3202a; stroke-width: 5; }
   .tick { stroke: #17142b; stroke-width: 1.6; }
   .tick.hot { stroke: #b3202a; }
-  text { fill: #17142b; font: 600 9px 'Jost Variable', sans-serif; text-anchor: middle; }
+  text { fill: #17142b; font: 600 10px 'Jost Variable', sans-serif; text-anchor: middle; }
   text.hot { fill: #b3202a; }
-  .name { font-size: 9.5px; letter-spacing: 0.16em; text-transform: uppercase; }
+  figure:not(.powered) text.hot { fill: #6b0f18; }
+  .name { letter-spacing: 0.14em; text-transform: uppercase; }
   .needle-shade { stroke: rgb(60 30 0 / 0.25); stroke-width: 2; }
 </style>

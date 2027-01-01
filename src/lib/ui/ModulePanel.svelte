@@ -26,6 +26,7 @@
 
 <style>
   .module-panel {
+    margin: 4px;
     background: var(--panel-bg, linear-gradient(135deg, #2a1f1a, #3d2e24));
     border: var(--panel-border, 1px solid #5a4a3a);
     border-radius: var(--panel-radius, 6px);

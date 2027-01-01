@@ -10,7 +10,8 @@ export function placeModule(typeId: string): void {
   const manifest = moduleRegistry.get(typeId)?.manifest;
   if (!manifest) return;
   const size = { w: manifest.gridWidth ?? 3, h: manifest.gridHeight ?? 4 };
-  addModule(typeId, findGap(size, modules.value));
+  const added = addModule(typeId, findGap(size, modules.value));
+  if (added) view.reveal(added.id);
 }
 
 /** Arrange the whole rack so signal reads left to right, and show all of it. */

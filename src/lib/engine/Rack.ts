@@ -25,11 +25,19 @@ export interface Connection {
   id: string;
   from: PortRef;
   to: PortRef;
+  /** Which of the cable colours it has, from 0. */
+  colour: number;
 }
 
+/** How many colours cables come in. A theme gives each one, as `--cable-0` and on. */
+export const CABLE_COLOURS = 4;
+
 export interface RackState {
-  /** Absent on older saves, which only ever stored default parameters. */
-  version?: 2;
+  /**
+   * 3: positions suit today's module sizes, and cables keep their colour. Racks
+   * from before are tidied as they open. Absent on the oldest saves.
+   */
+  version?: 2 | 3;
   id: string;
   name: string;
   /** When it was saved, in ms since 1970. Absent on older saves and in links. */
@@ -45,6 +53,7 @@ export interface RackState {
     id: string;
     from: PortRef;
     to: PortRef;
+    colour?: number;
   }[];
   theme: string;
 }
@@ -102,7 +111,7 @@ export class Rack {
     this.audioContext = audioContext ?? new AudioContext();
     this.id = newId();
     this.name = "Untitled Rack";
-    this.theme = "ancient-forest";
+    this.theme = "navy";
   }
 
   // ── Module management ───────────────────────────────────────────────────
@@ -155,7 +164,7 @@ export class Rack {
   /** Active spore listeners keyed by connection id, for cleanup on disconnect. */
   private sporeCleanup = new Map<string, () => void>();
 
-  connect(from: PortRef, to: PortRef): Connection {
+  connect(from: PortRef, to: PortRef, colour = this.nextColour()): Connection {
     const srcModule = this.modules.get(from.moduleId);
     const dstModule = this.modules.get(to.moduleId);
 
@@ -180,6 +189,7 @@ export class Rack {
       id: newId(),
       from,
       to,
+      colour: Math.abs(Math.trunc(colour)) % CABLE_COLOURS || 0,
     };
 
     if (isSpore) {
@@ -202,6 +212,13 @@ export class Rack {
 
     this.connections.push(connection);
     return connection;
+  }
+
+  /** The colour fewest cables have, so neighbours are easy to tell apart. */
+  private nextColour(): number {
+    const used = new Array<number>(CABLE_COLOURS).fill(0);
+    for (const c of this.connections) used[c.colour]++;
+    return used.indexOf(Math.min(...used));
   }
 
   disconnect(connectionId: string): void {
@@ -250,7 +267,7 @@ export class Rack {
     }
 
     return {
-      version: 2,
+      version: 3,
       id: this.id,
       name: this.name,
       modules,
@@ -258,6 +275,7 @@ export class Rack {
         id: c.id,
         from: { ...c.from },
         to: { ...c.to },
+        colour: c.colour,
       })),
       theme: this.theme,
     };

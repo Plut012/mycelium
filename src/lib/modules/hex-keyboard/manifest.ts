@@ -11,7 +11,7 @@ export const hexKeyboardManifest: ModuleManifest = {
   outputs: [
     { id: 'cv_out',    name: 'CV',    type: 'control', direction: 'output' },
     { id: 'gate_out',  name: 'Gate',  type: 'control', direction: 'output' },
-    { id: 'note_data', name: 'Spore', type: 'spore',   direction: 'output' },
+    { id: 'note_data', name: 'Notes', type: 'spore',   direction: 'output' },
   ],
   parameters: [
     {

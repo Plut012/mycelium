@@ -1,77 +1,40 @@
 <script lang="ts">
-  import { Knob, ModulePanel, PortJack, Toggle } from '$lib/ui';
+  import { Dial, Lamp, Lever, Needle, Plate, type MachineProps } from '$lib/ui/machine/index.js';
   import type { FreezeEngine } from './engine.js';
+  import { freezeManifest as manifest } from './manifest.js';
 
-  type Props = {
-    engine: FreezeEngine;
-    connectedPorts?: Set<string>;
-    onPortConnect?: (portId: string) => void;
-    moduleId?: string;
-  };
-
-  let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
+  let { engine, powered, ...mount }: MachineProps<FreezeEngine> = $props();
 
   let frozen = $state(engine.getParameter<number>('freeze') > 0.5);
-  let bedLevel = $state(engine.getParameter<number>('bed_level'));
-
-  function setFrozen(v: boolean) {
-    frozen = v;
-    engine.setParameter('freeze', v ? 1 : 0);
-  }
-
-  function setBedLevel(v: number) {
-    bedLevel = v;
-    engine.setParameter('bed_level', v);
-  }
+  let bed = $state(engine.getParameter<number>('bed_level'));
 </script>
 
-<ModulePanel title="Freeze" gridWidth={2} gridHeight={4}>
-  <div class="freeze-toggle" class:lit={frozen} data-frozen={frozen}>
-    <Toggle value={frozen} label="FREEZE" onChange={setFrozen} />
+<Plate
+  {manifest}
+  {...mount}
+  maker="Time holder"
+  paint="#36a898"
+  print="#17142b"
+  shapes={[
+    { points: '0,58 100,20 100,0 62,0 0,24', fill: '#5cc4ae' },
+    { points: '0,100 0,70 100,32 100,56 38,100', fill: '#f09bbd' },
+    { points: '38,100 100,56 100,100', fill: '#f7e0b0' },
+  ]}
+>
+  <div class="face">
+    <div class="left">
+      <Needle analyser={engine.getAnalyserNode()} label="Level out" {powered} />
+      <div class="low">
+        <Dial value={bed} min={0} max={1} label="Held" size={92} metal="steel" onChange={(v) => { bed = v; engine.setParameter('bed_level', v); }} />
+        <Lamp lit={powered && frozen} label="Holding" />
+      </div>
+    </div>
+    <Lever on={frozen} label="Freeze" off="Free" held="Hold" onChange={(on) => { frozen = on; engine.setParameter('freeze', on ? 1 : 0); }} />
   </div>
-
-  <Knob value={bedLevel} min={0} max={1} label="BED" onChange={setBedLevel} />
-
-  <div class="ports-row">
-    <PortJack
-      id="audio_in"
-      type="audio"
-      direction="input"
-      label="IN"
-      connected={connectedPorts.has('audio_in')}
-      onConnect={() => onPortConnect?.('audio_in')}
-      {moduleId}
-    />
-    <PortJack
-      id="audio_out"
-      type="audio"
-      direction="output"
-      label="OUT"
-      connected={connectedPorts.has('audio_out')}
-      onConnect={() => onPortConnect?.('audio_out')}
-      {moduleId}
-    />
-  </div>
-</ModulePanel>
+</Plate>
 
 <style>
-  .freeze-toggle {
-    padding: 4px 6px;
-    border-radius: var(--control-radius, 4px);
-    transition: box-shadow 0.2s, background 0.2s;
-  }
-
-  /* The captured bed glows while it sustains */
-  .freeze-toggle.lit {
-    background: color-mix(in srgb, var(--knob-indicator, #7fba5c) 8%, transparent);
-    box-shadow: 0 0 10px color-mix(in srgb, var(--knob-indicator, #7fba5c) 25%, transparent);
-  }
-
-  .ports-row {
-    display: flex;
-    justify-content: space-between;
-    width: 100%;
-    padding: 0 4px;
-    margin-top: auto;
-  }
+  .face { display: flex; align-items: center; gap: 14px; height: 100%; padding-top: 4px; }
+  .left { flex: 1; min-width: 0; }
+  .low { display: flex; align-items: center; justify-content: space-between; margin: 24px 18px 0 0; }
 </style>

@@ -6,6 +6,7 @@
 
 import { moving } from '$lib/rack/moving.svelte.js';
 import { view, type Finger } from '$lib/rack/view.svelte.js';
+import { controlAt, heldControlAt, isHandle } from './controls.js';
 
 /** Attach several listeners, and return what removes them all. */
 function listen(node: HTMLElement, handlers: Record<string, (e: any) => void>) {
@@ -25,12 +26,21 @@ export function viewGestures(node: HTMLElement) {
   const fingers = (e: TouchEvent): Finger[] =>
     Array.from(e.touches, (t) => ({ id: t.identifier, ...local(t.clientX, t.clientY) }));
 
-  /** While a finger turns a knob or treadle, other fingers don't move the rack. */
-  const turning = (e: TouchEvent) =>
-    Array.from(e.touches).some((t) => (t.target as Element).closest('[role="slider"]'));
+  /** While a finger turns a knob or plays, other fingers don't move the wall. */
+  const busy = (e: TouchEvent) => Array.from(e.touches).some((t) => heldControlAt(t.target));
+  /** The machine under an event, or null on the bare wall. */
+  const machineAt = (e: Event) =>
+    (e.target as Element).closest<HTMLElement>('[data-module-id]')?.dataset.moduleId ?? null;
 
-  const size = new ResizeObserver(() => view.resize(node.clientWidth, node.clientHeight));
+  const measure = () => view.resize(node.clientWidth, node.clientHeight);
+  const size = new ResizeObserver(measure);
   size.observe(node);
+  measure();
+
+  /** A mouse slides the wall by any bare part of it. */
+  const MOUSE = -1;
+  let sliding = false;
+  const mouse = (e: PointerEvent) => [{ id: MOUSE, ...local(e.clientX, e.clientY) }];
 
   const unlisten = listen(node, {
     wheel(e: WheelEvent) {
@@ -38,16 +48,25 @@ export function viewGestures(node: HTMLElement) {
       view.wheel(e.deltaY, local(e.clientX, e.clientY));
     },
     touchstart(e: TouchEvent) {
-      if (turning(e)) return;
-      const onRack = !(e.target as Element).closest('[data-module-id], button');
-      view.touchStart(fingers(e), onRack);
+      if (busy(e) || (e.touches.length === 1 && controlAt(e.target))) return;
+      view.touchStart(fingers(e), machineAt(e));
     },
     touchmove(e: TouchEvent) {
       e.preventDefault();
-      if (!turning(e)) view.touchMove(fingers(e));
+      if (!busy(e) && !moving.current) view.touchMove(fingers(e));
     },
     touchend: (e: TouchEvent) => view.touchEnd(fingers(e)),
     touchcancel: (e: TouchEvent) => view.touchEnd(fingers(e)),
+    pointerdown(e: PointerEvent) {
+      const bare = !controlAt(e.target) && !machineAt(e);
+      if (e.pointerType !== 'mouse' || (e.button !== 1 && !(e.button === 0 && bare))) return;
+      e.preventDefault();
+      sliding = true;
+      node.setPointerCapture(e.pointerId);
+      view.touchStart(mouse(e));
+    },
+    pointermove(e: PointerEvent) { if (sliding) view.touchMove(mouse(e)); },
+    pointerup(e: PointerEvent) { if (sliding && e.pointerType === 'mouse') { sliding = false; view.touchEnd([]); } },
   });
   return {
     destroy() {
@@ -57,15 +76,17 @@ export function viewGestures(node: HTMLElement) {
   };
 }
 
-/** Drag a module by any part of it marked `data-drag-handle`. */
+/** Lift a module by any part of it marked `data-drag-handle`. */
 export function moduleDrag(node: HTMLElement, moduleId: string) {
   const destroy = listen(node, {
     pointerdown(e: PointerEvent) {
-      if (!(e.target as Element).closest('[data-drag-handle]')) return;
+      if (e.button !== 0 || !isHandle(e.target)) return;
       e.preventDefault();
       node.setPointerCapture(e.pointerId);
-      moving.start(e, moduleId);
+      moving.press(e, moduleId);
     },
+    // Holding a finger still would open a menu over the machine being lifted
+    contextmenu(e: Event) { if (isHandle(e.target) && moving.current) e.preventDefault(); },
     pointermove: (e: PointerEvent) => moving.move(e),
     pointerup: (e: PointerEvent) => moving.drop(e),
     pointercancel: (e: PointerEvent) => moving.cancel(e),

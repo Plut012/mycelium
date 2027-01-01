@@ -23,7 +23,7 @@
   }
   function move(e: PointerEvent) {
     if (grip?.id !== e.pointerId) return;
-    const pixels = (e.clientY - grip.y) * (230 / svg.getBoundingClientRect().height);
+    const pixels = (e.clientY - grip.y) * (232 / svg.getBoundingClientRect().height);
     if (Math.abs(pixels) > 4) grip.moved = true;
     const at = Math.max(-1, Math.min(1, grip.from + pixels / TRAVEL));
     // Past the middle the spring takes over and it throws itself
@@ -57,7 +57,7 @@
   onpointercancel={up}
   onkeydown={key}
 >
-  <svg bind:this={svg} viewBox="-50 -115 100 230" aria-hidden="true">
+  <svg bind:this={svg} viewBox="-45 -115 90 232" aria-hidden="true">
     <defs>
       <linearGradient id="lever-chrome" x1="0" y1="0" x2="1" y2="0">
         <stop offset="0" stop-color="#f7f6f0" /><stop offset=".2" stop-color="#a9adbb" /><stop offset=".45" stop-color="#fff" />
@@ -80,18 +80,18 @@
     <circle r="7" fill="#8a8ea0" class="ink" />
     <circle cy={ball.y} r={ball.r} fill="url(#lever-ball)" class="ink" />
     <ellipse cx={-ball.r * 0.34} cy={ball.y - ball.r * 0.42} rx={ball.r * 0.28} ry={ball.r * 0.16} fill="#ffe9dc" transform="rotate(-32 {-ball.r * 0.34} {ball.y - ball.r * 0.42})" />
-    <text x="-34" y="-64" class:lit={!on}>{off}</text>
-    <text x="-34" y="72" class:lit={on}>{held}</text>
+    <text y="-102" class:lit={!on}>{off}</text>
+    <text y="113" class:lit={on}>{held}</text>
   </svg>
 </div>
 
 <style>
-  .lever { width: 100px; cursor: grab; touch-action: none; outline: none; }
+  .lever { width: 114px; cursor: grab; touch-action: none; outline: none; }
   .lever:active { cursor: grabbing; }
   svg { display: block; width: 100%; overflow: visible; }
   .ink { stroke: #17142b; stroke-width: 2; stroke-linejoin: round; }
   .shade { fill: rgb(18 14 52 / 0.4); }
-  .lever:focus-visible rect { stroke: #ffd257; }
-  text { fill: var(--print); opacity: 0.6; font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-anchor: end; }
-  text.lit { opacity: 1; }
+  .lever:focus-visible rect { stroke: var(--accent, #ffae2e); }
+  text { fill: var(--print); font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-anchor: middle; text-transform: uppercase; }
+  text.lit { font-weight: 700; }
 </style>

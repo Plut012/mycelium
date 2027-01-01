@@ -4,8 +4,14 @@ import '@fontsource/yellowtail';
 
 export { default as BatSwitch } from './BatSwitch.svelte';
 export { default as Dial } from './Dial.svelte';
+export { default as HexField } from './HexField.svelte';
 export { default as Jack } from './Jack.svelte';
 export { default as Lamp } from './Lamp.svelte';
 export { default as Lever } from './Lever.svelte';
 export { default as Needle } from './Needle.svelte';
 export { default as Plate } from './Plate.svelte';
+export { default as PushButton } from './PushButton.svelte';
+export { default as PushKeys } from './PushKeys.svelte';
+export { default as Readout } from './Readout.svelte';
+export { follow } from './clock.js';
+export type { MachineProps, Mount } from './types.js';

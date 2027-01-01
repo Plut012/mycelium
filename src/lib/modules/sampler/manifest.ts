@@ -5,13 +5,13 @@ export const samplerManifest: ModuleManifest = {
   name: 'Sampler',
   category: 'source',
   description: 'Polyphonic tone generator — warm synthesized tones for chord exploration.',
-  gridWidth: 4,
-  gridHeight: 5,
+  gridWidth: 6,
+  gridHeight: 6,
   inputs: [
     { id: 'note_data', name: 'Notes', type: 'spore', direction: 'input' },
   ],
   outputs: [
-    { id: 'audio_out', name: 'Output', type: 'audio', direction: 'output' },
+    { id: 'audio_out', name: 'Out', type: 'audio', direction: 'output' },
   ],
   parameters: [
     {

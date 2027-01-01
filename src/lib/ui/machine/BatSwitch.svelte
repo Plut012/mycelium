@@ -41,5 +41,5 @@
   svg { display: block; width: 100%; overflow: visible; }
   .ink { stroke: #17142b; stroke-width: 2; stroke-linejoin: round; }
   .shade { fill: rgb(18 14 52 / 0.42); }
-  .switch:focus-visible polygon { stroke: #ffd257; }
+  .switch:focus-visible polygon { stroke: var(--accent, #ffae2e); }
 </style>

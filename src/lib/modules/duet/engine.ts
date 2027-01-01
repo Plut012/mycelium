@@ -59,6 +59,8 @@ interface StringVoice {
   filters: BiquadFilterNode[];
   bandGains: GainNode[];
   envelope: GainNode;
+  /** Listens to this string alone, so its picture shakes as it really sounds */
+  tap: AnalyserNode;
   vibrato: OscillatorNode;
   vibDepth: GainNode;
   active: boolean;
@@ -150,6 +152,9 @@ export class DuetEngine extends ModuleEngine {
       bandGains.push(g);
     }
     envelope.connect(this.master!);
+    const tap = ctx.createAnalyser();
+    tap.fftSize = 1024;
+    envelope.connect(tap);
 
     const vibrato = ctx.createOscillator();
     vibrato.type = 'sine';
@@ -165,7 +170,7 @@ export class DuetEngine extends ModuleEngine {
     vibrato.start();
 
     return {
-      osc1, osc2, preGain, filters, bandGains, envelope, vibrato, vibDepth,
+      osc1, osc2, preGain, filters, bandGains, envelope, tap, vibrato, vibDepth,
       active: false, pos: 0, midi: 0, lastMoveTime: 0, lastSemis: 0, lastBend: 0,
     };
   }
@@ -297,6 +302,11 @@ export class DuetEngine extends ModuleEngine {
   }
 
   // ── UI state ─────────────────────────────────────────────────────────────
+
+  /** One string's sound, before the level knob. */
+  getStringAnalyser(index: number): AnalyserNode | null {
+    return this.strings[index]?.tap ?? null;
+  }
 
   /** Live string state for panel preview + fullscreen readouts. */
   getStringStates(): { active: boolean; pos: number; noteName: string; cents: number }[] {

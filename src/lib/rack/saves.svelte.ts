@@ -58,7 +58,7 @@ async function attempt(failure: string, action: () => Promise<void>): Promise<vo
 async function replace(next: Replacement): Promise<void> {
   await attempt(`Couldn't open “${next.name}”.`, async () => {
     await next.open();
-    rackView.showAll(); // the last rack may have left it zoomed out
+    rackView.open();
     view = null;
   });
 }

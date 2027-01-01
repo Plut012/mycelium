@@ -1,56 +1,152 @@
 <script lang="ts">
-  import { Knob, ModulePanel, PortJack } from '$lib/ui';
   import { NOTE_NAMES } from '$lib/music/theory.js';
-  import type { DuetEngine } from './engine.js';
-  import { SCALE_NAMES } from './engine.js';
+  import { rms } from '$lib/rack/level.js';
+  import { Dial, follow, Plate, PushButton, type MachineProps } from '$lib/ui/machine/index.js';
+  import { SCALE_NAMES, type DuetEngine } from './engine.js';
+  import { duetManifest as manifest } from './manifest.js';
 
-  type Props = {
-    engine: DuetEngine;
-    connectedPorts?: Set<string>;
-    onPortConnect?: (portId: string) => void;
-    moduleId?: string;
-  };
+  let { engine, powered, wake, ...mount }: MachineProps<DuetEngine> = $props();
 
-  let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
-
-  let scale = $state(engine.getParameter<string>('scale'));
+  let scale = $state(SCALE_NAMES.indexOf(engine.getParameter<string>('scale')));
   let root = $state(engine.getParameter<number>('root'));
   let octave = $state(engine.getParameter<number>('octave'));
   let intonation = $state(engine.getParameter<number>('intonation'));
   let vibrato = $state(engine.getParameter<number>('vibrato'));
   let level = $state(engine.getParameter<number>('level'));
 
-  function setParam(id: string, v: number) {
-    engine.setParameter(id, v);
-  }
-
-  // ── Live string state (panel preview + fullscreen readouts) ───────────────
+  /** Short enough to print around the knob. */
+  const SCALE_PRINT = ['Chrom', 'Hijaz', 'Bayati', 'Rast', 'Phr dom', 'Phryg', 'H min'];
 
   const STRINGS = [0, 1, 2] as const;
 
-  type StringState = { active: boolean; pos: number; noteName: string; cents: number };
-  let states = $state<StringState[]>(
-    STRINGS.map(() => ({ active: false, pos: 0, noteName: '', cents: 0 }))
-  );
-  let openStrings = $state<string[]>(['D3', 'A3', 'E4']);
+  // What the strings are tuned to, and where the scale lies on them
+  const openStrings = $derived((void root, void octave, engine.getOpenStrings()));
+  const scaleMarks = $derived((void scale, void root, engine.getScaleMarks()));
 
-  type ScaleMark = { string: number; pos: number; weight: number; quarter: boolean };
-  let scaleMarks = $state<ScaleMark[]>([]);
+  // ── The strings on the front ──────────────────────────────────────────────
+  // Along a string is pitch, highest at the right. Across it is a gentle bend.
 
-  let animFrame = 0;
-  function poll() {
-    states = engine.getStringStates();
-    openStrings = engine.getOpenStrings();
-    scaleMarks = engine.getScaleMarks();
-    animFrame = requestAnimationFrame(poll);
+  const LENGTH = 1000;
+  const ROW = 58;
+  const BEND_FREE = 12; // pixels at 100% before a bend starts
+  const PEARLS = [7, 12, 19]; // semitones up each string
+
+  interface Touch { pos: number; bend: number; y: number }
+
+  let board: HTMLElement;
+  let touches = $state<(Touch | null)[]>([null, null, null]);
+  let shake = $state([0, 0, 0]);
+  let wobble = $state(1);
+  let note = $state(['', '', '']);
+  const stringOf = new Map<number, number>(); // pointer to string
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const middle = (i: number) => (2 - i + 0.5) * ROW; // the highest string is at the top
+
+  function locate(e: PointerEvent, i?: number): { string: number; touch: Touch } {
+    const box = board.getBoundingClientRect();
+    const y = ((e.clientY - box.top) / box.height) * 3 * ROW;
+    const busy = new Set(stringOf.values());
+    const string = i ?? STRINGS.filter((s) => !busy.has(s))
+      .reduce((a, b) => (Math.abs(y - middle(b)) < Math.abs(y - middle(a)) ? b : a));
+    const across = y - middle(string);
+    return {
+      string,
+      touch: {
+        pos: Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)),
+        bend: Math.max(0, Math.min(1, (Math.abs(across) - BEND_FREE) / (ROW * 1.2))),
+        y: Math.max(-16, Math.min(16, across)),
+      },
+    };
+  }
+  function press(i: number, touch: Touch) {
+    wake();
+    touches[i] = touch;
+    engine.stringOn(i, touch.pos, touch.bend);
+    listen();
+  }
+  function slide(i: number, touch: Touch) {
+    touches[i] = touch;
+    engine.stringMove(i, touch.pos, touch.bend);
+  }
+  function rest(i: number) {
+    touches[i] = null;
+    engine.stringOff(i);
+  }
+  function boardDown(e: PointerEvent) {
+    if (stringOf.size === 3) return;
+    e.preventDefault();
+    board.setPointerCapture(e.pointerId);
+    const { string, touch } = locate(e);
+    stringOf.set(e.pointerId, string);
+    press(string, touch);
+  }
+  function boardMove(e: PointerEvent) {
+    const i = stringOf.get(e.pointerId);
+    if (i !== undefined) slide(i, locate(e, i).touch);
+  }
+  function boardUp(e: PointerEvent) {
+    const i = stringOf.get(e.pointerId);
+    if (i === undefined) return;
+    stringOf.delete(e.pointerId);
+    rest(i);
   }
 
-  $effect(() => {
-    animFrame = requestAnimationFrame(poll);
-    return () => cancelAnimationFrame(animFrame);
-  });
+  // From the keyboard: hold Space on a string, and the arrows slide
+  const keyPos = [0.5, 0.5, 0.5];
+  function stringKey(e: KeyboardEvent, i: number) {
+    const way = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    if (way) {
+      keyPos[i] = Math.max(0, Math.min(1, keyPos[i] + way / 24));
+      if (touches[i]) slide(i, { pos: keyPos[i], bend: 0, y: 0 });
+    } else if (e.key !== ' ' && e.key !== 'Enter') return;
+    else if (!e.repeat) press(i, { pos: keyPos[i], bend: 0, y: 0 });
+    e.preventDefault();
+  }
 
-  // ── Fullscreen play surface ───────────────────────────────────────────────
+  // Each string shakes as far as it really sounds, and the clock stops when none does
+  const samples = new Float32Array(1024);
+  let stop: (() => void) | undefined;
+  function listen() {
+    stop ??= follow(() => {
+      const states = engine.getStringStates();
+      shake = STRINGS.map((i) => {
+        engine.getStringAnalyser(i)?.getFloatTimeDomainData(samples);
+        return powered ? Math.min(13, rms(samples) * 60) : 0;
+      });
+      note = states.map((s) => s.noteName + (s.cents ? ` ${s.cents > 0 ? '+' : ''}${s.cents}` : ''));
+      wobble = calm ? 1 : -wobble;
+      if (touches.every((t) => !t) && shake.every((s) => s < 0.05)) {
+        shake = [0, 0, 0];
+        stop?.();
+        stop = undefined;
+      }
+      return true;
+    });
+  }
+  $effect(() => () => stop?.());
+
+  /** The sounding part runs from the finger to the bridge at the right. */
+  function wire(i: number, swing: number): string {
+    const t = touches[i];
+    const from = t ? t.pos * LENGTH : 0;
+    const y = middle(i) + (t?.y ?? 0);
+    const lead = t ? `M0 ${middle(i)} L${from} ${y}` : `M0 ${middle(i)}`;
+    return `${lead} Q${(from + LENGTH) / 2} ${(y + middle(i)) / 2 + swing * 2} ${LENGTH} ${middle(i)}`;
+  }
+  function blur(i: number): string {
+    const t = touches[i];
+    const from = t ? t.pos * LENGTH : 0;
+    const y = middle(i) + (t?.y ?? 0);
+    const mid = (y + middle(i)) / 2;
+    const x = (from + LENGTH) / 2;
+    return `M${from} ${y} Q${x} ${mid - shake[i] * 2} ${LENGTH} ${middle(i)} Q${x} ${mid + shake[i] * 2} ${from} ${y}Z`;
+  }
+
+  // ── Full screen ───────────────────────────────────────────────────────────
+
+  type StringState = { active: boolean; pos: number; noteName: string; cents: number };
+  let states = $state<StringState[]>(engine.getStringStates());
 
   let fullscreen = $state(false);
   let fullscreenEl: HTMLDivElement | undefined = $state();
@@ -85,6 +181,7 @@
     // its click event, and the touch would claim a string
     if ((e.target as HTMLElement).closest('.fs-close')) return;
     e.preventDefault();
+    wake();
     fullscreenEl.setPointerCapture(e.pointerId);
     const { x, y } = surfacePoint(e);
     // Claim the nearest free string — capture holds for the whole phrase
@@ -132,6 +229,16 @@
     fingers = STRINGS.map(() => null);
   }
 
+  // Notes and cents, only while this is on screen
+  $effect(() => {
+    if (!fullscreen) return;
+    let frame = requestAnimationFrame(function poll() {
+      states = engine.getStringStates();
+      frame = requestAnimationFrame(poll);
+    });
+    return () => cancelAnimationFrame(frame);
+  });
+
   async function openFullscreen() {
     fullscreen = true;
     await new Promise((r) => requestAnimationFrame(r));
@@ -154,7 +261,11 @@
         releaseAllPointers();
       }
     }
-    function onBlur() { releaseAllPointers(); }
+    function onBlur() {
+      releaseAllPointers();
+      stringOf.clear();
+      touches = [null, null, null];
+    }
     document.addEventListener('fullscreenchange', onFsChange);
     window.addEventListener('blur', onBlur);
     return () => {
@@ -204,59 +315,77 @@
   }
 </script>
 
-<ModulePanel title="Duet" gridWidth={4} gridHeight={4}>
-  <div class="knobs-row">
-    <div class="root-group">
-      <Knob value={root} min={0} max={11} label="ROOT" onChange={(v) => { root = Math.round(v); setParam('root', root); }} />
-      <span class="root-name">{NOTE_NAMES[root]}</span>
-    </div>
-    <Knob value={octave} min={2} max={5} label="OCT" onChange={(v) => { octave = Math.round(v); setParam('octave', octave); }} />
-    <Knob value={intonation} min={0} max={1} label="TUNE" onChange={(v) => { intonation = v; setParam('intonation', v); }} />
-  </div>
-  <div class="knobs-row">
-    <Knob value={vibrato} min={0} max={1} label="VIB" onChange={(v) => { vibrato = v; setParam('vibrato', v); }} />
-    <Knob value={level} min={0} max={1} label="LEVEL" onChange={(v) => { level = v; setParam('level', v); }} />
-  </div>
-
-  <div class="mid-row">
-    <select
-      class="scale-select"
-      title="Scale — assist and settle pull toward these tones"
-      onchange={(e) => { scale = (e.target as HTMLSelectElement).value; engine.setParameter('scale', scale); }}
+<Plate
+  {manifest}
+  {...mount}
+  maker="Three strings"
+  paint="#8c2f2b"
+  print="#fdf1d2"
+  shapes={[
+    { points: '0,0 46,0 20,100 0,100', fill: '#a33d2d' },
+    { points: '70,0 100,0 100,100 44,100', fill: '#6d2230' },
+  ]}
+>
+  {#snippet foot()}<div class="play"><PushButton label="Play" title="Play it full screen" onPress={openFullscreen} /></div>{/snippet}
+  <div class="face">
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div
+      class="board"
+      data-control
+      bind:this={board}
+      onpointerdown={boardDown}
+      onpointermove={boardMove}
+      onpointerup={boardUp}
+      onpointercancel={boardUp}
     >
-      {#each SCALE_NAMES as name}
-        <option value={name} selected={scale === name}>{name}</option>
-      {/each}
-    </select>
-
-    <!-- Mini preview: three strings, bass rightmost, live finger dots -->
-    <svg class="preview" viewBox="0 0 80 34">
+      <svg viewBox="0 0 {LENGTH} {ROW * 3}" preserveAspectRatio="none" aria-hidden="true">
+        {#each STRINGS as i}
+          <path d={blur(i)} class="blur" />
+          <path d={wire(i, shake[i] * wobble)} class="wire-ink" style:stroke-width={9 - i * 1.2} />
+          <path d={wire(i, shake[i] * wobble)} class="wire" style:stroke-width={4.6 - i * 1.1} />
+        {/each}
+      </svg>
       {#each STRINGS as i}
-        {@const x = 64 - i * 24}
-        <line x1={x} y1="2" x2={x} y2="26" class="preview-string" class:sounding={states[i].active} />
-        {#if states[i].active}
-          <circle cx={x} cy={2 + (1 - states[i].pos) * 24} r="3" class="preview-dot" />
-        {/if}
-        <text {x} y="33" text-anchor="middle" class="preview-label">{openStrings[i]}</text>
+        {@const t = touches[i]}
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+        <div
+          class="string"
+          role="application"
+          tabindex="0"
+          aria-label="String {openStrings[i]}. Hold Space to play, arrows to slide."
+          style:top="{((2 - i) * 100) / 3}%"
+          onkeydown={(e) => stringKey(e, i)}
+          onkeyup={(e) => { if (e.key === ' ' || e.key === 'Enter') rest(i); }}
+          onblur={() => { if (touches[i] && ![...stringOf.values()].includes(i)) rest(i); }}
+        >
+          <span class="open">{openStrings[i]}</span>
+          {#if scaleMarks.length}
+            {#each scaleMarks.filter((m) => m.string === i) as mark}
+              <i class="bead w{mark.weight}" class:quarter={mark.quarter} style:left="{mark.pos * 100}%"></i>
+            {/each}
+          {:else}
+            {#each PEARLS as semis}<i class="bead w{semis === 12 ? 3 : 2}" style:left="{(semis / 24) * 100}%"></i>{/each}
+          {/if}
+          {#if t}
+            <i class="finger" style:left="{t.pos * 100}%" style:margin-top="{t.y}px"></i>
+            <span class="note" class:left={t.pos > 0.8} style:left="{t.pos * 100}%">{note[i]}</span>
+          {/if}
+        </div>
       {/each}
-    </svg>
-  </div>
-
-  <div class="bottom-bar">
-    <button class="play-btn" onclick={openFullscreen} title="Open fullscreen strings">PLAY</button>
-    <div class="ports-group">
-      <PortJack
-        id="audio_out"
-        type="audio"
-        direction="output"
-        label="OUT"
-        connected={connectedPorts.has('audio_out')}
-        onConnect={() => onPortConnect?.('audio_out')}
-        {moduleId}
-      />
+    </div>
+    <div class="dials">
+      <div class="scale">
+        <Dial value={scale} min={0} max={SCALE_NAMES.length - 1} step={1} format={(v) => SCALE_NAMES[v]} print={(v) => SCALE_PRINT[v]} label="Scale" size={64} onChange={(v) => { scale = v; engine.setParameter('scale', SCALE_NAMES[v]); }} />
+      </div>
+      <Dial value={root} min={0} max={11} step={1} format={(v) => NOTE_NAMES[v]} print={(v) => (NOTE_NAMES[v].length > 1 ? '' : NOTE_NAMES[v])} label="Root" size={64} onChange={(v) => { root = v; engine.setParameter('root', v); }} />
+      <Dial value={octave} min={2} max={5} step={1} label="Octave" size={64} onChange={(v) => { octave = v; engine.setParameter('octave', v); }} />
+      <Dial value={intonation} min={0} max={1} label="Tune" size={64} onChange={(v) => { intonation = v; engine.setParameter('intonation', v); }} />
+      <Dial value={vibrato} min={0} max={1} label="Vibrato" size={64} onChange={(v) => { vibrato = v; engine.setParameter('vibrato', v); }} />
+      <Dial value={level} min={0} max={1} label="Level" size={64} metal="steel" onChange={(v) => { level = v; engine.setParameter('level', v); }} />
     </div>
   </div>
-</ModulePanel>
+</Plate>
 
 {#if fullscreen}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -320,75 +449,43 @@
 {/if}
 
 <style>
-  .knobs-row {
-    display: flex;
-    gap: 8px;
-    justify-content: center;
-    align-items: flex-start;
-  }
+  .face { display: flex; flex-direction: column; justify-content: space-between; height: 100%; padding: 4px 0 2px; }
 
-  .root-group {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1px;
-  }
-
-  .root-name {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 9px;
-    font-weight: 700;
-    color: var(--knob-indicator, #7fba5c);
-  }
-
-  .preview {
-    width: 80px;
-    height: 34px;
-    flex-shrink: 0;
-  }
-
-  .preview-string {
-    stroke: var(--port-stroke, #5a4a3a);
-    stroke-width: 1.5;
-  }
-
-  .preview-string.sounding {
-    stroke: var(--knob-indicator, #7fba5c);
-  }
-
-  .preview-dot {
-    fill: var(--knob-indicator, #7fba5c);
-  }
-
-  .preview-label {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 6px;
-    fill: var(--label-color, #a89880);
-  }
-
-  .bottom-bar {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    margin-top: auto;
-  }
-
-  .play-btn {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 9px;
-    color: var(--knob-indicator, #7fba5c);
-    background: color-mix(in srgb, var(--knob-indicator, #7fba5c) 10%, transparent);
-    border: 1px solid var(--knob-indicator, #7fba5c);
-    border-radius: var(--control-radius, 2px);
-    padding: 3px 10px;
+  .board {
+    position: relative;
+    height: 178px;
+    border: 2px solid #17142b;
+    border-radius: 10px;
+    background: linear-gradient(#2b1626, #3a1d2c);
+    box-shadow: inset 0 5px 0 rgb(0 0 0 / 0.35), 0 0 0 2.5px #b9bcc4, 0 0 0 4.5px #17142b;
     cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+    touch-action: none;
+    overflow: hidden;
   }
+  .board svg { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .board path { fill: none; vector-effect: non-scaling-stroke; }
+  .wire-ink { stroke: #17142b; }
+  .wire { stroke: #f6d27e; }
+  .board .blur { fill: rgb(246 210 126 / 0.34); }
+  .string { position: absolute; left: 0; right: 0; height: 33.33%; outline: none; }
+  .string:focus-visible { box-shadow: inset 0 0 0 3px var(--accent, #ffae2e); border-radius: 8px; }
+  .string i, .note, .open { position: absolute; top: 50%; pointer-events: none; }
+  .open { z-index: 2; left: 10px; transform: translateY(-135%); font-size: 12px; font-weight: 600; color: #e8cfa6; }
+  /* pearl set into the wood: where the scale lies */
+  .bead { width: 14px; height: 14px; margin: -7px; transform: rotate(45deg); background: #7d5566; }
+  .bead.w1 { width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; }
+  .bead.w3 { width: 19px; height: 19px; margin: -9.5px; background: #d8bfae; }
+  .bead.quarter { background: none; border: 1.5px solid #b98c96; }
+  .finger { z-index: 2; width: 20px; height: 20px; translate: -50% -50%; border-radius: 50%; border: 2px solid #17142b; background: #fff4d6; }
+  .note {
+    z-index: 3; translate: 16px -50%; padding: 1px 8px; border-radius: 5px; border: 2px solid #17142b; background: #fff4d6; color: #17142b;
+    font-size: 14px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .note.left { translate: calc(-100% - 16px) -50%; }
 
-  .ports-group {
-    margin-left: auto;
-  }
+  .play { margin-right: auto; }
+  .dials { display: flex; justify-content: space-between; }
+  .scale { padding: 0 42px 0 50px; }
 
   /* ── Fullscreen surface ─────────────────────────────────────────────────── */
 
@@ -447,27 +544,6 @@
 
   .scale-mark.lit {
     opacity: 1;
-  }
-
-  .mid-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    width: 100%;
-  }
-
-  .scale-select {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 8px;
-    color: var(--label-color, #a89880);
-    background: rgba(20, 16, 14, 0.7);
-    border: 1px solid var(--port-stroke, #5a4a3a);
-    border-radius: var(--control-radius, 2px);
-    padding: 2px 3px;
-    flex: 1;
-    min-width: 0;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
   }
 
   .fs-string {

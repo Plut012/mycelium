@@ -1,34 +1,35 @@
+/** Which board the machines hang on. */
+
 import { writable } from 'svelte/store';
-import { ancientForest, themes, applyTheme } from '$lib/themes/index.js';
-import type { Theme } from '$lib/themes/index.js';
+import { themes, type Theme } from '$lib/themes/index.js';
 
-/**
- * The currently active theme.
- * Defaults to Ancient Forest — the signature theme.
- */
-export const activeTheme = writable<Theme>(ancientForest);
+const KEY = 'mycelium-board';
 
-/**
- * Switch the active theme by id.
- * Throws if the theme id is not found in the registry.
- */
-export function setTheme(id: string): void {
-  const theme = themes.find((t) => t.id === id);
-  if (!theme) {
-    throw new Error(`Theme not found: "${id}"`);
+const find = (id: string | null) => themes.find((t) => t.id === id);
+
+/** The board someone last chose on this device. */
+function remembered(): Theme | undefined {
+  try {
+    return find(localStorage.getItem(KEY));
+  } catch {
+    return undefined; // no storage here, or it isn't allowed
   }
+}
+
+export const activeTheme = writable<Theme>(remembered() ?? themes[0]);
+
+/** Show a board. One that no longer exists gives the default. Returns the id shown. */
+export function setTheme(id: string): string {
+  const theme = find(id) ?? themes[0];
   activeTheme.set(theme);
+  return theme.id;
 }
 
-/**
- * Apply the current theme to a rack container element.
- * Call this whenever the active theme changes or the rack mounts.
- *
- * Typical usage in the rack component:
- *   $effect(() => applyThemeToElement($activeTheme, rackElement));
- */
-export function applyThemeToElement(theme: Theme, element: HTMLElement): void {
-  applyTheme(theme, element);
+/** Keep a choice for next time. Opening a save shows its board without choosing it. */
+export function rememberTheme(id: string): void {
+  try {
+    localStorage.setItem(KEY, id);
+  } catch {
+    // It lasts until the page closes
+  }
 }
-
-export type { Theme };

@@ -6,8 +6,8 @@ export const freezeManifest: ModuleManifest = {
   category: 'effect',
   description:
     'Capture the current sound into an infinite harmonic bed. Dry passes through; place several and layer beds across key changes.',
-  gridWidth: 2,
-  gridHeight: 4,
+  gridWidth: 6,
+  gridHeight: 7,
   inputs: [
     { id: 'audio_in', name: 'Audio In', type: 'audio', direction: 'input' },
   ],

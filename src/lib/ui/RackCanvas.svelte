@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { CELL, gridSize } from '$lib/rack/grid.js';
+  import { CELL } from '$lib/rack/grid.js';
   import { moving } from '$lib/rack/moving.svelte.js';
-  import { view } from '$lib/rack/view.svelte.js';
+  import { GLIDE, view } from '$lib/rack/view.svelte.js';
   import { modules } from '$lib/store/rack.svelte.js';
   import CableLayer from './CableLayer.svelte';
   import RackModule from './RackModule.svelte';
@@ -12,95 +12,99 @@
 
   let { showCables = true }: Props = $props();
 
+  let wall: HTMLElement | undefined = $state();
   let canvas: HTMLElement | undefined = $state();
 
-  const grid = $derived(gridSize(modules.value));
-  const width = $derived(grid.w * CELL);
-  const height = $derived(grid.h * CELL);
+  const hole = $derived(CELL * view.zoom);
 </script>
 
-<!-- The viewport stays put; everything on the canvas zooms and pans together. -->
-<div class="rack-viewport" use:viewGestures>
+<!--
+  The wall stays put, and its holes move with the view, so the board goes on for
+  ever. Everything on the canvas zooms and pans together.
+-->
+<div
+  class="wall"
+  class:gliding={view.gliding}
+  style:--glide="{GLIDE}ms"
+  style:--hole="{hole}px"
+  style:background-position="{view.x - hole / 2}px {view.y - hole / 2}px"
+  bind:this={wall}
+  use:viewGestures
+>
   <div
     class="rack-canvas"
     bind:this={canvas}
     style:transform="translate({view.x}px, {view.y}px) scale({view.zoom})"
     style:--rack-zoom={view.zoom}
-    style:width="{width}px"
-    style:height="{height}px"
+    style:width="{CELL}px"
+    style:height="{CELL}px"
   >
-    <svg class="grid-lines" {width} {height}>
-      {#each { length: grid.w + 1 } as _, i}
-        <line x1={i * CELL} y1={0} x2={i * CELL} y2={height} />
-      {/each}
-      {#each { length: grid.h + 1 } as _, i}
-        <line x1={0} y1={i * CELL} x2={width} y2={i * CELL} />
-      {/each}
-    </svg>
-
-    <!-- Where the dragged module would land -->
+    <!-- The pegs it would land on -->
     {#if moving.current}
       {@const { at, size, valid } = moving.current}
       <div
-        class="drag-ghost"
-        class:invalid={!valid}
+        class="landing"
+        class:blocked={!valid}
         style:left="{at.x * CELL}px"
         style:top="{at.y * CELL}px"
         style:width="{size.w * CELL}px"
         style:height="{size.h * CELL}px"
-      ></div>
+      ><i></i><i></i><i></i><i></i></div>
     {/if}
 
     {#each modules.value as instance (instance.id)}
       <RackModule {instance} />
     {/each}
 
-    <CableLayer {canvas} visible={showCables} />
+    <CableLayer {wall} {canvas} visible={showCables} />
   </div>
 
   {#if modules.value.length === 0}
     <StarterPicker />
+  {:else if view.cramped}
+    <!-- On a phone: one machine at a time, or all of them -->
+    <button class="look" onclick={() => (view.overview && view.lastLook ? view.lookAt(view.lastLook.id) : view.showAll())}>
+      {view.overview && view.lastLook ? `Back to ${view.lastLook.manifest.name}` : 'Whole wall'}
+    </button>
   {/if}
 </div>
 
 <style>
-  .rack-viewport {
+  .wall {
     flex: 1;
     position: relative;
     overflow: hidden;
     touch-action: none;
+    background: radial-gradient(
+      circle,
+      var(--board-hole) 0 7%, var(--board-rim) 7.8% 9.8%, transparent 10.6%
+    ) 0 0 / var(--hole) var(--hole) var(--board);
   }
-
   .rack-canvas {
     position: absolute;
     top: 0;
     left: 0;
     transform-origin: 0 0;
-    cursor: default;
   }
+  .gliding { transition: background-size var(--glide) ease-in-out, background-position var(--glide) ease-in-out; }
+  .gliding .rack-canvas { transition: transform var(--glide) ease-in-out; }
+  @media (prefers-reduced-motion: reduce) { .gliding, .gliding .rack-canvas { transition: none; } }
+
   /* A full-screen play view fills the screen, not the zoomed canvas, even where
      the browser has no real full screen */
   .rack-canvas:has(:global([data-play-view])) { transform: none !important; }
 
-  .grid-lines {
-    position: absolute;
-    top: 0; left: 0;
-    pointer-events: none;
-    z-index: 0;
-  }
-  .grid-lines line { stroke: var(--grid-line, rgba(90, 74, 58, 0.12)); }
+  .landing { position: absolute; z-index: 1; border-radius: 16px; background: rgb(var(--board-shadow) / 0.2); pointer-events: none; }
+  .landing i { position: absolute; width: 20px; height: 20px; margin: -10px; border-radius: 50%; border: 4px solid var(--accent); }
+  .landing i:nth-child(2n) { left: 100%; }
+  .landing i:nth-child(n + 3) { top: 100%; }
+  .blocked { background: rgb(179 32 42 / 0.28); }
+  .blocked i { border-color: #ff4a35; }
 
-  .drag-ghost {
-    position: absolute;
-    border: 2px dashed var(--port-glow, #7fba5c);
-    border-radius: var(--panel-radius, 6px);
-    background: rgba(127, 186, 92, 0.06);
-    pointer-events: none;
-    z-index: 90;
-    transition: left 0.08s, top 0.08s;
+  .look {
+    position: absolute; z-index: 2; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom));
+    min-height: 46px; padding: 0 20px; border-radius: 23px; border: 2px solid var(--paper);
+    background: var(--ink); color: var(--paper); font: inherit; font-weight: 600; cursor: pointer;
   }
-  .drag-ghost.invalid {
-    border-color: #c04040;
-    background: rgba(192, 64, 64, 0.08);
-  }
+  .look:focus-visible { outline: 3px solid var(--accent); }
 </style>

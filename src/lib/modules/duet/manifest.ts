@@ -6,8 +6,8 @@ export const duetManifest: ModuleManifest = {
   category: 'source',
   description:
     'Three violin-inspired touch strings, bass rightmost — slide for pitch, drift sideways for a gentle bend. Vibrato is yours; held notes settle into tune. Fullscreen play for phones.',
-  gridWidth: 4,
-  gridHeight: 4,
+  gridWidth: 10,
+  gridHeight: 6,
   inputs: [],
   outputs: [
     { id: 'audio_out', name: 'Audio Out', type: 'audio', direction: 'output' },
