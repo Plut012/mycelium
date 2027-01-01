@@ -58,7 +58,7 @@
   role="group"
   tabindex="0"
   aria-label={instance.manifest.name}
-  aria-description="Arrows move it. Delete puts it away."
+  {...{ 'aria-description': 'Arrows move it. Delete puts it away.' }}
   style:left="{x.at * CELL}px"
   style:top="{y.at * CELL}px"
   style:width="{instance.size.w * CELL}px"

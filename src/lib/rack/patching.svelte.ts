@@ -86,11 +86,14 @@ function pegsOf({ pegs }: Connection, index: number): Point[] | undefined {
   return pegs.map(({ x, y }) => ({ x: x * CELL - aside, y: y * CELL - PEG_TOP - aside }));
 }
 
-const all = $derived(connections.value.flatMap((connection, i): Hung[] => {
+/** Where a cable runs, once both its jacks have been drawn. */
+function hang(connection: Connection, index: number): Hung | null {
   const from = positions.get(key(connection.from));
   const to = positions.get(key(connection.to));
-  return from && to ? [{ id: connection.id, colour: connection.colour, from, to, over: pegsOf(connection, i) }] : [];
-}));
+  return from && to ? { id: connection.id, colour: connection.colour, from, to, over: pegsOf(connection, index) } : null;
+}
+
+const all = $derived(connections.value.flatMap((c, i) => hang(c, i) ?? []));
 
 const current = $derived.by((): Held | null => {
   const end = held?.from ?? held?.to;
@@ -156,16 +159,17 @@ function drop(span: Span, colour: number): void {
 }
 
 /** The wall's cables as last told, so one that comes off can be seen to fall, whatever took it. */
-let before: Hung[] = [];
+let before: Connection[] = [];
 let letGoOf: (Span & { id: string }) | null = null;
 onRackChange(({ kind }) => {
   if (kind === 'turned' || kind === 'labelled') return;
   if (kind === 'opened') falling = [];
-  else for (const cable of before) if (!cableAt(cable.id)) drop(letGoOf?.id === cable.id ? letGoOf : cable, cable.colour);
-  before = [];
-  queueMicrotask(remember);
+  else for (const cable of before) {
+    const span = letGoOf?.id === cable.id ? letGoOf : hang(cable, 0);
+    if (span && !cableAt(cable.id)) drop(span, cable.colour);
+  }
+  before = connections.value;
 });
-function remember(): void { before = all; }
 
 /** Where the cable in the hand runs. */
 function heldSpan(): Span | null {

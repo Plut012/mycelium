@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { cableMiddle, cablePoints, crosses, distanceToCable, nearestCable } from '$lib/rack/cable.js';
+import { cablePoints, crosses, distanceToCable, fallen, FALL, nearestCable, partAt, Slack, type Span } from '$lib/rack/cable.js';
 
+const cableMiddle = (s: Span) => { const points = cablePoints(s); return points[points.length >> 1]; };
 const span = { from: { x: 0, y: 0 }, to: { x: 100, y: 0 } };
 
 describe('cable', () => {
@@ -51,5 +52,41 @@ describe('cable', () => {
     expect(nearestCable(cables, { x: 50, y: 34 }, 10)).toBe('lower');
     expect(nearestCable(cables, { x: 50, y: 60 }, 10)).toBeNull();
     expect(nearestCable([], { x: 0, y: 0 }, 10)).toBeNull();
+  });
+});
+
+describe('a cable in motion', () => {
+  const long = { from: { x: 0, y: 0 }, to: { x: 1000, y: 0 } };
+
+  it('gives up the plug a hand is near, and its slack in between', () => {
+    expect(partAt(long, { x: 40, y: 20 })).toBe('from');
+    expect(partAt(long, { x: 960, y: 20 })).toBe('to');
+    expect(partAt(long, cableMiddle(long))).toBe('middle');
+    expect(partAt(span, { x: 20, y: 15 })).toBe('from'); // short ones too
+    expect(partAt(span, cableMiddle(span))).toBe('middle');
+  });
+
+  it('lags behind when its ends move, swings past, and hangs still again', () => {
+    const slack = new Slack();
+    expect(slack.follow(long)).toBe(false); // it was hung there, not moved
+    expect(slack.follow({ from: { x: 60, y: 0 }, to: { x: 1060, y: 0 } })).toBe(true);
+    expect(slack.swing.x).toBe(-60);
+    const path = Array.from({ length: 240 }, () => { slack.step(1 / 60); return slack.swing.x; });
+    expect(Math.max(...path)).toBeGreaterThan(10);
+    expect(slack.still).toBe(true);
+    slack.follow({ from: { x: 9000, y: 0 }, to: { x: 10000, y: 0 } });
+    expect(Math.abs(slack.swing.x)).toBeLessThan(400); // it isn't elastic
+  });
+
+  it('swings at its belly and never at its plugs', () => {
+    const points = cablePoints({ ...long, swing: { x: 50, y: 20 } });
+    expect([points[0], points.at(-1)]).toEqual([long.from, long.to]);
+    expect(points[16].x).toBeCloseTo(550);
+  });
+
+  it('falls right off the wall once it is let go', () => {
+    expect(fallen(span, 0)).toMatchObject(span);
+    const { from, to } = fallen(span, FALL);
+    expect(Math.min(from.y, to.y)).toBeGreaterThan(800);
   });
 });

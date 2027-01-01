@@ -41,7 +41,7 @@
       tabindex="0"
       data-cable-id={id}
       aria-label={label}
-      aria-description="Delete unplugs it. Enter shows what could go in the middle."
+      {...{ 'aria-description': 'Delete unplugs it. Enter shows what could go in the middle.' }}
     />
   {/if}
   <polyline class="fall" {points} />

@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('$lib/modules/registry.js', async () => (await import('./fakes.js')).fakeRegistry);
-vi.mock('$lib/rack/storage.js', async () => (await import('./fakes.js')).fakeStorage);
 vi.stubGlobal('AudioContext', class { state = 'running'; });
 
 import { CELL } from '$lib/rack/grid.js';
+const { drawers } = await import('$lib/rack/drawers.svelte.js');
 const { view } = await import('$lib/rack/view.svelte.js');
-const { addModule, newRack } = await import('$lib/store/rack.svelte.js');
+const { addModule, clearRack } = await import('$lib/store/rack.svelte.js');
 
 const finger = (id: number, x: number, y: number) => ({ id, x, y });
 /** The rack position showing at a point in the viewport. */
@@ -77,7 +77,7 @@ describe('view', () => {
   });
 
   it('shows every module, however big the patch, and never closer than 100%', () => {
-    newRack();
+    clearRack('Wall');
     addModule('fake', { x: 2, y: 1 }); // 3 × 4 cells
     view.resize(1000, 800);
     view.showAll();
@@ -96,18 +96,21 @@ describe('view', () => {
   });
 
   it('comes close to a machine, and back to the whole wall', () => {
-    newRack();
+    clearRack('Wall');
     const first = addModule('fake', { x: 0, y: 0 })!;
     addModule('fake', { x: 30, y: 0 });
     view.resize(390, 700);
     view.open(); // nothing here is an instrument, so it shows everything
-    expect([view.cramped, view.overview, view.lastLook]).toEqual([true, true, null]);
+    expect([view.cramped, view.overview, view.cameFrom]).toEqual([true, true, null]);
 
     view.lookAt(first.id);
     expect(view.zoom).toBe(1);
-    expect([view.overview, view.lastLook?.id]).toEqual([false, first.id]);
-    view.showAll();
-    expect([view.overview, view.lastLook?.id]).toEqual([true, first.id]);
+    expect(view.overview).toBe(false);
+    view.wholeWall();
+    expect([view.overview, view.cameFrom?.id]).toEqual([true, first.id]);
+    view.wholeWall();
+    expect([view.overview, view.zoom]).toEqual([false, 1]);
+    view.wholeWall();
 
     // Two taps on a machine do the same
     view.touchStart([finger(1, 50, 50)], first.id);
@@ -117,8 +120,40 @@ describe('view', () => {
     expect(view.zoom).toBe(1);
   });
 
+  it('goes back to exactly where it was, or closer if it was nowhere', () => {
+    clearRack('Wall');
+    addModule('fake', { x: 0, y: 0 });
+    addModule('fake', { x: 30, y: 12 });
+    view.resize(1200, 800);
+    view.open();
+    view.wholeWall({ x: 600, y: 400 }); // it opened on everything, so there's nothing to go back to
+    expect([view.zoom, view.overview]).toEqual([1, false]);
+    view.slide({ x: 123, y: -45 });
+    const was = [view.zoom, view.x, view.y];
+    view.wholeWall();
+    expect(view.zoom).toBeLessThan(0.6);
+    view.wholeWall();
+    expect([view.zoom, view.x, view.y]).toEqual(was);
+    view.wholeWall();
+    view.slide({ x: 200, y: 0 }); // not everything any more
+    view.wholeWall();
+    expect(view.overview).toBe(true);
+  });
+
+  it('keeps clear of an open drawer', () => {
+    clearRack('Wall');
+    const { id } = addModule('fake', { x: 0, y: 9 })!;
+    view.resize(1200, 800);
+    view.reset();
+    drawers.toggle('play');
+    drawers.reach = 300;
+    view.reveal(id);
+    expect(view.fromRack({ x: 0, y: 13 * CELL }).y).toBeLessThanOrEqual(500);
+    drawers.close();
+  });
+
   it('slides no further than it must to bring a module into view', () => {
-    newRack();
+    clearRack('Wall');
     addModule('fake', { x: 0, y: 0 });
     const far = addModule('fake', { x: 20, y: 0 })!;
     view.resize(800, 600);

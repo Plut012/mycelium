@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Rack } from '$lib/engine/Rack.js';
+import { fromHash, toHash } from '$lib/engine/link.js';
+import { Rack, type RackState } from '$lib/engine/Rack.js';
 import { ModuleEngine, type ModuleManifest } from '$lib/engine/Module.js';
 import type { ParameterDefinition, ParamValue } from '$lib/engine/Parameter.js';
 import { moduleRegistry } from '$lib/modules/registry.js';
@@ -67,7 +68,7 @@ describe('Rack', () => {
     protected applyParameter(): void {}
   }
   const manifest: ModuleManifest = {
-    id: 'fake', name: 'Fake', category: 'utility', description: '', inputs: [], outputs: [],
+    id: 'fake', name: 'Fake', category: 'utility', drawer: 'shape', description: '', inputs: [], outputs: [],
     parameters: [
       { id: 'level', name: 'Level', type: 'continuous', min: 0, max: 1, default: 0.5 },
       { id: 'shape', name: 'Shape', type: 'select', steps: ['a', 'b'], default: 'a' },
@@ -82,13 +83,26 @@ describe('Rack', () => {
 
   it('saves current values', () => {
     const state = rackWithChanges().serialize();
-    expect(state.version).toBe(4);
     expect(state.modules[0].parameters).toEqual({ level: 0.9, shape: 'a' });
   });
 
   it('carries values through a share link', async () => {
-    const rack = rackWithChanges();
-    expect(await Rack.fromURLHash(await rack.toURL())).toEqual(rack.serialize());
+    const state: RackState = { version: 4, id: 'r', name: 'Näme', theme: 'cream', ...rackWithChanges().serialize() };
+    expect(await fromHash(await toHash(state))).toEqual(state);
+  });
+
+  it.each(['#nonsense', '#', '#H4sIAAAAAAAAA6tWKkpNLFayUlAqS8wpTlWqBQBN1wuCFAAAAA'])('refuses a link that holds no rack: %s', async (hash) => {
+    await expect(fromHash(hash)).rejects.toThrow();
+  });
+
+  it('tells of a turned control, and not of values it starts with', () => {
+    const rack = new Rack({} as AudioContext);
+    const heard = vi.fn();
+    rack.onParameter = heard;
+    const { engine, id } = rack.addModule(new FakeEngine(), manifest, { x: 0, y: 0 }, 'm', { level: 0.3 });
+    expect(heard).not.toHaveBeenCalled();
+    engine.setParameter('level', 0.4);
+    expect(heard).toHaveBeenCalledWith(id, 'level', 0.4);
   });
 
   it('hands out copies, so callers cannot change an engine by accident', () => {

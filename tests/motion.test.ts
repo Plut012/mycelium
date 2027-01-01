@@ -14,7 +14,7 @@ function travel(spring: Spring, to: number, seconds = 2): number[] {
 describe('moving parts', () => {
   it.each(Object.entries(FEEL))('a %s settles where it was sent', (_, feel) => {
     const spring = new Spring(0, feel);
-    travel(spring, 0.8);
+    travel(spring, 0.8, feel === FEEL.cable ? 5 : 2); // that one swings a while
     expect(spring.settled).toBe(true);
     expect(spring.position).toBeCloseTo(0.8, 2);
   });

@@ -3,6 +3,7 @@
  * the git tags archive/pre-refocus, archive/pre-instruments and archive/freeze.
  */
 
+import { newId } from '$lib/engine/id.js';
 import type { RackState } from '$lib/engine/Rack.js';
 
 interface Archived {
@@ -37,7 +38,7 @@ export function joinAcross({ modules, connections }: Pick<RackState, 'modules' |
       ...cables.filter((c) => c.to.moduleId !== id && c.from.moduleId !== id),
       ...into.flatMap((a) => out
         .filter((b) => a.from.moduleId !== b.to.moduleId)
-        .map((b) => ({ ...a, to: b.to, pegs: undefined }))),
+        .map((b, i) => ({ ...a, id: i ? newId() : a.id, to: b.to, pegs: undefined }))),
     ];
   }
   return cables;

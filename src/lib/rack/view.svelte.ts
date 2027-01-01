@@ -1,6 +1,7 @@
 /** How the wall is seen: zoom and pan, and the gestures that change them. No looks. */
 
 import { connections, modules } from '$lib/store/rack.svelte.js';
+import type { ModuleInstance } from '$lib/engine/Rack.js';
 import type { Point } from './cable.js';
 import { drawers } from './drawers.svelte.js';
 import { CELL, type Placed } from './grid.js';
@@ -126,13 +127,13 @@ export const view = {
 
   get overview() { return overview; },
   /** The machine that `wholeWall` would go back to, if it was one. */
-  get cameFrom() { return modules.value.find((m) => m.id === before?.on) ?? null; },
+  get cameFrom(): ModuleInstance | null { return modules.value.find((m) => m.id === before?.on) ?? null; },
   /** Whether this is a phone, and the whole wall is too small to play on it. */
-  get cramped() {
+  get cramped(): boolean {
     return ready() && Math.min(viewport.width, viewport.height) < PHONE && zoomToFit(wall()) < PLAYABLE;
   },
   /** Whether a phone is so far back that its controls are too small for a finger. */
-  get far() { return zoom < PLAYABLE && view.cramped; },
+  get far(): boolean { return zoom < PLAYABLE && view.cramped; },
 
   /** Back to 100%, at the top left. */
   reset(): void {
@@ -162,11 +163,11 @@ export const view = {
   },
 
   /** Show everything, or if it already does, go back. `at` is where to come closer if there's nothing to go back to. */
-  wholeWall(at: Point = view.middle): void {
+  wholeWall(at?: Point): void {
     if (!overview || !ready()) return view.showAll();
     const back = before;
     if (view.cameFrom) return view.lookAt(view.cameFrom.id);
-    zoomTo(back?.zoom ?? 1, at);
+    zoomTo(back?.zoom ?? 1, at ?? view.middle);
     if (back) ({ x, y } = back);
     glide();
   },
