@@ -32,6 +32,8 @@ export interface Move extends Grip {
   into: { cable: string; in: string; out: string } | null;
 }
 
+/** How far a machine is pulled from its place before the drawer makes way, in pixels. */
+const PULL = 70;
 /** How near its middle a cable must run for a machine to go in it, as a share of its shorter side. */
 const MIDDLE = 0.32;
 
@@ -39,6 +41,8 @@ let grip = $state.raw<Grip | null>(null);
 /** The hand, in pixels from the wall's top left corner. */
 let pointer = $state.raw<Point>({ x: 0, y: 0 });
 let atDrawers = $state(false);
+/** Where it was taken out of its drawer, until it's clear of it. */
+let takenAt: Point | null = null;
 /** The machine that was let go last, and where, so it can be seen to travel from there. */
 let dropped: { moduleId: string; hand: Cell } | null = null;
 
@@ -97,6 +101,7 @@ export const moving = {
     patching.closeTray();
     pointer = at;
     atDrawers = false;
+    takenAt = null;
     grip = {
       moduleId,
       manifest: module.manifest,
@@ -109,14 +114,16 @@ export const moving = {
   take(type: string, hold: Cell, at: Point): void {
     const manifest = moduleRegistry.get(type)?.manifest;
     if (!manifest) return;
-    pointer = at;
+    pointer = takenAt = at;
     atDrawers = true;
     grip = { moduleId: null, manifest, size: sizeOf(manifest), hold };
   },
 
   moveTo(at: Point): void {
     pointer = at;
-    atDrawers = drawers.isAt(at, view.height, atDrawers);
+    const pulled = takenAt && Math.hypot(at.x - takenAt.x, at.y - takenAt.y) > PULL;
+    if (pulled) takenAt = null;
+    atDrawers = drawers.isAt(at, view.height, atDrawers && !pulled);
   },
 
   /** Let go: it bolts on where it was shown to, goes into a cable, or is put away. */
@@ -139,6 +146,7 @@ export const moving = {
     // An open drawer comes back, unless it would cover what was just hung
     const foot = view.fromRack({ x: 0, y: (at.y + move.size.h) * CELL }).y;
     if (foot > view.height - drawers.reach) drawers.close();
+    if (!moduleId && dropped) view.reveal(dropped.moduleId);
   },
 
   /** Think better of it, and leave everything as it was. */

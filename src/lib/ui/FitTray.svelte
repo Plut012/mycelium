@@ -9,8 +9,10 @@
   import StillMachine from './StillMachine.svelte';
 
   // The machines that fit the cable someone just let go of, where they let go of it
-  const PICTURE = { w: 92, h: 84 };
-  const ROWS_AT_ONCE = 4;
+  const FIRST = 4;
+  let room = $state({ w: innerWidth, h: innerHeight });
+  const roomy = $derived(room.w > 760 && room.h > 560);
+  const PICTURE = $derived(roomy ? { w: 92, h: 84 } : { w: 70, h: 64 });
 
   const tray = $derived(patching.tray);
   const machines = $derived((tray?.types ?? []).map((id) => {
@@ -22,7 +24,6 @@
   let box: HTMLElement | undefined = $state();
   let width = $state(0);
   let height = $state(0);
-  let room = $state({ w: 0, h: 0 });
   const at = $derived.by(() => {
     if (!tray) return { x: 0, y: 0 };
     const p = view.fromRack(tray.at);
@@ -34,7 +35,7 @@
   let drawn = $state(0);
   $effect(() => {
     if (!tray) return;
-    drawn = ROWS_AT_ONCE;
+    drawn = FIRST;
     let frame = requestAnimationFrame(function more() {
       drawn += 2;
       if (drawn < machines.length) frame = requestAnimationFrame(more);
@@ -56,7 +57,7 @@
   }
 </script>
 
-<svelte:window bind:innerWidth={room.w} />
+<svelte:window bind:innerWidth={room.w} bind:innerHeight={room.h} />
 
 {#if tray}
   <div class="layer">
@@ -70,7 +71,7 @@
       </Canvas>
     {/if}
     <div class="tray" role="dialog" aria-label="Machines that fit" style:left="{at.x}px" style:top="{at.y}px" bind:this={box} bind:clientWidth={width} bind:clientHeight={height}>
-      <ul>
+      <ul style:--columns={Math.min(machines.length, roomy ? 6 : 4)} style:--wide="{PICTURE.w + 16}px">
         {#each machines as { id, name, description, scale }, i (id)}
           <li>
             <button title={description} onclick={() => choose(id)}>
@@ -96,19 +97,20 @@
   }
   @keyframes arrive { from { transform: scale(0.72); opacity: 0; } }
   ul {
-    display: grid; grid-template-columns: repeat(4, auto); gap: 4px; max-height: min(372px, 52vh); margin: 0; padding: 10px; overflow-y: auto; list-style: none;
+    display: grid; grid-template-columns: repeat(var(--columns), auto); gap: 4px; max-height: 62vh; margin: 0; padding: 10px; overflow-y: auto; list-style: none;
     border: 2px solid #17142b; border-radius: 7px; background: #221e3a; scrollbar-width: thin; scrollbar-color: #d9a94f transparent; overscroll-behavior: contain;
   }
   button {
-    display: grid; justify-items: center; gap: 7px; width: 108px; padding: 8px 4px 5px; border: 0; border-radius: 8px; background: none; color: #f7e0b0; cursor: pointer;
+    display: grid; justify-items: center; gap: 7px; width: var(--wide); padding: 8px 0 5px; border: 0; border-radius: 8px; background: none; color: #f7e0b0; cursor: pointer;
     font: 600 14px/1.2 'Jost Variable', sans-serif; white-space: nowrap; outline: none; touch-action: manipulation;
   }
   button:hover { background: #363058; }
   button:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
   .picture { display: grid; place-items: center; filter: drop-shadow(4px 5px 0 rgb(6 4 20 / 0.6)); }
-  @media (max-width: 500px) {
-    ul { grid-template-columns: repeat(3, auto); }
-    button { width: 106px; }
+  @media (max-width: 760px) {
+    .tray { padding: 5px; }
+    ul { gap: 2px 0; padding: 5px 3px; }
+    button { font-size: 12.5px; }
   }
   @media (prefers-reduced-motion: reduce) { .tray { animation: none; } }
 </style>

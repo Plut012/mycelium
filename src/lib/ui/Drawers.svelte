@@ -39,6 +39,12 @@
   /** The machine on its way back in. */
   const returning = $derived(moving.current?.away && moving.current.moduleId ? moving.current.manifest.id : null);
 
+  $effect(() => {
+    const list = returning && inside?.querySelector('ul');
+    const place = list && list.querySelector<HTMLElement>('.returning');
+    if (place) list.scrollTo({ left: place.offsetLeft - (list.clientWidth - place.offsetWidth) / 2 });
+  });
+
   async function open(drawer: Drawer, byKey: boolean) {
     drawers.toggle(drawer);
     await tick();

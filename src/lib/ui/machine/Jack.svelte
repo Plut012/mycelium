@@ -65,11 +65,11 @@
   .jack { transition: opacity 0.16s; }
   .quiet { opacity: 0.28; }
   .ready button::before, .caught button::before {
-    content: ''; position: absolute; inset: -9px; border-radius: 50%;
-    background: radial-gradient(circle, rgb(255 190 70 / 0.95) 42%, rgb(255 174 46 / 0.5) 58%, transparent 72%);
+    content: ''; position: absolute; inset: -17px; border-radius: 50%;
+    background: radial-gradient(circle, #ffd98a 36%, rgb(255 174 46 / 0.85) 48%, rgb(255 174 46 / 0.35) 60%, transparent 70%);
     animation: ready 1.1s ease-in-out infinite alternate;
   }
-  .caught button::before { inset: -15px; background: radial-gradient(circle, #fff3c9 44%, rgb(255 190 70 / 0.9) 54%, transparent 72%); animation: none; }
+  .caught button::before { inset: -26px; background: radial-gradient(circle, #fff6d8 40%, #ffc968 50%, rgb(255 174 46 / 0.5) 60%, transparent 70%); animation: none; }
   @keyframes ready { from { opacity: 0.6; transform: scale(0.94); } to { opacity: 1; transform: scale(1.06); } }
   @media (prefers-reduced-motion: reduce) { .jack { transition: none; } .ready button::before { animation: none; } }
   button:hover .hole, button:focus-visible .hole { outline: 3px solid var(--accent, #ffae2e); outline-offset: 1px; }

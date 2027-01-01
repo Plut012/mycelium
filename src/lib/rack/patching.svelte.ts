@@ -349,7 +349,7 @@ export const patching = {
     const wanted = { x: at.x / CELL - side, y: at.y / CELL - size.h + 0.5 };
     tray = null;
     return together(() => {
-      const added = addModule(type, nearestFree(wanted, size, modules.value));
+      const added = addModule(type, nearestFree(wanted, size, modules.value, { gap: 1 }));
       if (!added) return null;
       if (cable) insertInto(cable, added.id);
       else if (port && end) {

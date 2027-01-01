@@ -195,7 +195,10 @@ describe('the drawers', () => {
     expect(moving.droppedFrom(modules.value[1].id)).toBeNull();
 
     moving.take('speaker', { x: 1, y: 1 }, { x: 400, y: HIGH - 100 });
-    moving.moveTo({ x: CELL * 2, y: HIGH - 250 });
+    moving.moveTo({ x: 360, y: HIGH - 130 });
+    expect(moving.current!.away).toBe(true); // not out yet
+    moving.moveTo({ x: CELL * 2, y: HIGH - 150 }); // the drawer makes way, so there's wall under it
+    expect(moving.current!.away).toBe(false);
     moving.letGo();
     expect(drawers.open).toBeNull(); // it would have covered this one
   });

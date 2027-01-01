@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { drawers } from '$lib/rack/drawers.svelte.js';
   import { CELL } from '$lib/rack/grid.js';
   import { moving } from '$lib/rack/moving.svelte.js';
   import { patching } from '$lib/rack/patching.svelte.js';
@@ -49,7 +50,7 @@
     <CableLayer {canvas} />
   </Canvas>
 
-  {#if modules.value.length === 0 && !moving.current}
+  {#if modules.value.length === 0 && !moving.current && !drawers.open}
     <StarterPicker />
   {/if}
 </div>

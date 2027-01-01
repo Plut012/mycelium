@@ -37,8 +37,9 @@ export class Moving {
   private tick = (now: number): void => {
     this.spring.step(Math.max(0, now - this.last) / 1000);
     this.last = now;
+    if (this.spring.settled) return this.place(this.spring.target);
     this.at = this.spring.position;
-    this.frame = this.spring.settled ? 0 : requestAnimationFrame(this.tick);
+    this.frame = requestAnimationFrame(this.tick);
   };
 }
 
