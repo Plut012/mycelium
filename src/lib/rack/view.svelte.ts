@@ -16,7 +16,7 @@ const MARGIN = CELL / 3;
 /** Below this, knobs are too small to turn and strings too close to play. */
 const PLAYABLE = 0.5;
 /** How close to come to a machine too wide to fit at a playable size. */
-const CLOSE = 0.7;
+const CLOSE = 0.85;
 /** How long the view takes to travel somewhere, in ms. */
 export const GLIDE = 320;
 

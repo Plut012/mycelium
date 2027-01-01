@@ -95,7 +95,7 @@
   ];
 </script>
 
-<ModulePanel title="ARP-87" gridWidth={4} gridHeight={5}>
+<ModulePanel title="ARP-87" gridWidth={6} gridHeight={5}>
   <div class="knobs-row">
     <Knob value={level} min={0} max={1} label="LEVEL" onChange={setLevel} />
     <Knob value={dampen} min={0} max={1} label="DAMP" onChange={setDampen} />

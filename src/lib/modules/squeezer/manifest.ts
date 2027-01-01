@@ -5,7 +5,7 @@ export const squeezerManifest: ModuleManifest = {
   name: 'Squeezer',
   category: 'effect',
   description: 'Ross/Dyna-style two-knob compressor — sustain and evenness at the front of the chain. Fills fuzz gates, feeds octaves.',
-  gridWidth: 3,
+  gridWidth: 4,
   gridHeight: 4,
   inputs: [
     { id: 'audio_in',   name: 'In',         type: 'audio',   direction: 'input' },

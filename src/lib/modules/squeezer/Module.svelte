@@ -45,7 +45,7 @@
   let meterPct = $derived(Math.min(1, Math.max(0, -reduction / 24)) * 100);
 </script>
 
-<ModulePanel title="Squeezer" gridWidth={3} gridHeight={4}>
+<ModulePanel title="Squeezer" gridWidth={4} gridHeight={4}>
   <div class="knobs-row">
     <Knob value={sustain} min={0} max={1} label="SUST" onChange={setSustain} />
     <Knob value={level} min={0} max={1} label="LEVEL" onChange={setLevel} />
