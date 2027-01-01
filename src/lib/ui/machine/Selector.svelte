@@ -50,7 +50,7 @@
     const at = (r: number) => ({ x: r * Math.sin(a), y: -r * Math.cos(a) });
     const side = name.length < 3 || Math.abs(at(1).x) < 0.2 ? 0 : Math.sign(a);
     const wide = [...name].reduce((w, c) => w + (/[1/.ilfrtI ]/.test(c) ? 4.9 : 7.6), 2); // near enough to leave room for it
-    const { x, y } = at(size / 2 + (name.length < 3 ? 17 : side ? 14 : 15));
+    const { x, y } = at(size / 2 + (name.length < 3 ? 15 + 2 * name.length : side ? 14 : 15));
     return { name, x, y, side, wide, from: at(size / 2 + 2), to: at(size / 2 + 8), reach: Math.abs(x) + (side ? wide : wide / 2) };
   }));
   const half = $derived(Math.ceil(Math.max(size * 0.62, ...marks.map((m) => m.reach))));

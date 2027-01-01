@@ -17,7 +17,8 @@ export const leaning = (at: number, now: number): number => now + (at - now) * L
 export const sweepOf = (count: number): number => (count - 1) * Math.max(17, Math.min(34, 190 / (count - 1)));
 
 /** The turn between two settings, in degrees, as rotary switches have it. */
-export const turnBetween = (count: number): number => (count === 2 ? 60 : Math.max(30, Math.min(50, 216 / (count - 1))));
+export const turnBetween = (count: number): number =>
+  count === 2 ? 60 : Math.min(330 / (count - 1), Math.max(30, Math.min(50, 216 / (count - 1))));
 
 /** The angle a setting is printed at. 0 is straight up, and they lie evenly around it. */
 export const angleOfSetting = (index: number, count: number): number => (index - (count - 1) / 2) * turnBetween(count);

@@ -58,9 +58,9 @@ describe('a knob that clunks', () => {
   });
 
   it('prints them evenly around the top, and never one over another', () => {
-    for (const count of [2, 5, 12]) {
+    for (const count of [2, 5, 12, 17]) {
       expect(angleOfSetting(0, count)).toBeCloseTo(-angleOfSetting(count - 1, count));
-      expect(angleOfSetting(count - 1, count) - angleOfSetting(0, count)).toBeLessThanOrEqual(330);
+      expect(angleOfSetting(count - 1, count) - angleOfSetting(0, count)).toBeLessThan(330.01);
     }
   });
 });

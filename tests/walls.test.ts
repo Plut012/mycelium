@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 import type { RackState } from '$lib/engine/Rack.js';
+import { isFree } from '$lib/rack/grid.js';
 import type { Starter } from '$lib/starters/types.js';
 import { broken, drafts, last, stored } from './fakes.js';
 
@@ -328,6 +329,30 @@ describe('starters', () => {
     expect(page.view.zoom).toBeCloseTo(276 / (7 * 72 + 48));
     await walls.startNew();
     expect(page.view.zoom).toBe(1);
+  });
+});
+
+describe('machines that have grown since they were saved', () => {
+  const box = (id: string, x: number, w: number) => ({ id, type: 'fake', position: { x, y: 0 }, size: { w, h: 4 }, parameters: {} });
+  const open = async (modules: RackState['modules']) => {
+    const pegs = [{ x: 1, y: 6 }];
+    const cable = (from: string, to: string) => ({ id: from + to, from: { moduleId: from, portId: 'out' }, to: { moduleId: to, portId: 'in' }, pegs });
+    stored.set('w', { version: 4, id: 'w', name: 'Was smaller', theme: 'navy', modules, connections: [cable('a', 'b'), cable('b', 'c')] });
+    await walls.open('w');
+    return Object.fromEntries(store.modules.value.map((m) => [m.id, m.position]));
+  };
+  const overlap = () => store.modules.value.some((m, i, all) => !isFree(m.position, m.size, all.filter((_, j) => j !== i)));
+
+  it('step aside for what is there, and only those', async () => {
+    const places = await open([box('a', 0, 3), box('b', 3, 2), box('c', 5, 3)]); // b is 3 wide now
+    expect(overlap()).toBe(false);
+    expect([places.a, places.c]).toEqual([{ x: 0, y: 0 }, { x: 5, y: 0 }]);
+    expect(places.b).not.toEqual({ x: 3, y: 0 });
+    expect(store.connections.value.map((c) => c.pegs)).toEqual([undefined, undefined]);
+  });
+  it('stay where they have room', async () => {
+    expect(await open([box('a', 0, 3), box('b', 4, 2), box('c', 9, 3)])).toEqual({ a: { x: 0, y: 0 }, b: { x: 4, y: 0 }, c: { x: 9, y: 0 } });
+    expect(store.connections.value.every((c) => c.pegs)).toBe(true);
   });
 });
 
