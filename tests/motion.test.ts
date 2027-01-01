@@ -28,19 +28,20 @@ describe('moving parts', () => {
   /** How long it takes to get most of the way from one end to the other, in frames. */
   const arrives = (feel: Feel, from = -1) => travel(new Spring(from, feel), 1).findIndex((p) => p > 0.9);
 
-  it.each(['bat', 'paddle', 'knife', 'guard', 'button'] as const)('a %s knocks against its stop and never goes through it', (part) => {
-    const from = FEEL[part].stops.min;
-    const path = travel(new Spring(from, FEEL[part]), 1);
+  /** How far a part springs back from its stop. */
+  const rebound = (part: 'bat' | 'paddle' | 'knife' | 'guard' | 'button') => {
+    const path = travel(new Spring(FEEL[part].stops.min, FEEL[part]), 1);
     expect(Math.max(...path)).toBeLessThanOrEqual(1);
     const arrived = path.findIndex((p) => p > 0.9);
-    const rebound = path[arrived] - Math.min(...path.slice(arrived));
-    expect(rebound).toBeLessThan(0.35); // not rubber
+    return 1 - Math.min(...path.slice(arrived));
+  };
+
+  it.each(['bat', 'paddle', 'knife', 'guard', 'button'] as const)('a %s knocks against its stop and never goes through it', (part) => {
+    expect(rebound(part)).toBeLessThan(0.4); // not rubber
   });
 
   it.each(['paddle', 'knife', 'guard'] as const)('a %s lands hard enough to see', (part) => {
-    const path = travel(new Spring(FEEL[part].stops.min, FEEL[part]), 1);
-    const arrived = path.findIndex((p) => p >= 0.97);
-    expect(1 - Math.min(...path.slice(arrived))).toBeGreaterThan(0.03);
+    expect(rebound(part)).toBeGreaterThan(0.1);
   });
 
   it('bigger switches are heavier', () => {
