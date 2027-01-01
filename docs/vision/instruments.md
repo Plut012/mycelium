@@ -3,6 +3,8 @@
 A patch with a face. Read with [the vision](../vision.md).
 
 **Rules**
+- It is a machine you own, not a menu dressed up as one. Parts have weight, and
+  every dial shows something real. See [the design](../design.md).
 - Three instruments: Duet and Hex Keys for the phone, Hex Qwerty for the laptop.
   Depth in these comes before adding more.
 - Start from the device, not from an existing instrument. Ask what fingers do

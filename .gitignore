@@ -9,3 +9,4 @@ dist/
 *.log
 /music
 static/music-index.json
+/docs/inspiration/images/

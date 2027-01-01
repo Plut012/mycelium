@@ -92,5 +92,3 @@ trusted, nothing built on it can be.
 - What feels most disorganised when building a path?
 - What would you sell: crafted instruments, a hosted version, something else?
 - Which licence? It affects what can be sold later.
-- Which outside instruments, apps or visuals set the bar? Only Mycelium's own
-  are in [the notes](inspiration/notes.md) so far.

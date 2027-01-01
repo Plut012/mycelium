@@ -112,6 +112,7 @@ export class FreezeEngine extends ModuleEngine {
   private input: GainNode | null = null;
   private output: GainNode | null = null;
   private worklet: AudioWorkletNode | null = null;
+  private analyser: AnalyserNode | null = null;
 
   private frozen = false;
   private bedLevel = 0.7;
@@ -122,6 +123,11 @@ export class FreezeEngine extends ModuleEngine {
 
     this.input = ctx.createGain();
     this.output = ctx.createGain();
+
+    // Listens in on what leaves, held sound included
+    this.analyser = ctx.createAnalyser();
+    this.analyser.fftSize = 2048;
+    this.output.connect(this.analyser);
 
     // Clean pass-through until the worklet arrives
     this.input.connect(this.output);
@@ -170,7 +176,7 @@ export class FreezeEngine extends ModuleEngine {
   }
 
   getAnalyserNode(): AnalyserNode | null {
-    return null;
+    return this.analyser;
   }
 
   destroy(): void {
@@ -178,6 +184,7 @@ export class FreezeEngine extends ModuleEngine {
     if (this.worklet) { this.worklet.disconnect(); this.worklet = null; }
     if (this.input) { this.input.disconnect(); this.input = null; }
     if (this.output) { this.output.disconnect(); this.output = null; }
+    this.analyser = null;
     this.ctx = null;
     this.inputNodes.clear();
     this.outputNodes.clear();

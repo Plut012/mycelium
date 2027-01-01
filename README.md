@@ -15,6 +15,8 @@ See [the vision](docs/vision.md) for where it's going and
 Needs Node 20 or newer. Also: `npm run build`, `npm run check` (types) and
 `npm test`.
 
+To see and feel parts of the new look on their own, open `/showcase`.
+
 With Docker: `docker build -t mycelium . && docker run -p 8080:80 mycelium`
 
 ## What's in it
