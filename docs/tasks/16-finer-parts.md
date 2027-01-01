@@ -1,13 +1,10 @@
 # 16 Finer parts
 
 **Goal.** Every control looks as good and as heavy as the round knob, above all the
-pointer knob and the switches.
+pointer knob and the switches, which the user singled out.
 
 **Read.** `docs/design.md`, `docs/inspiration/notes.md` and the pictures it names,
 `src/lib/ui/machine/`, `/showcase#controls`.
-
-The user: "The knobs look great, the switches and selector knobs (and some other smaller
-details) could use an improvement."
 
 ## What makes the knob work
 
@@ -78,11 +75,11 @@ Drawer fronts and the small machines inside. The treadle. Both boards.
 ## Limits
 
 - Parts keep their props, behaviour, feel (`motion.ts`), footprint and press areas.
+- Reduced motion, focus outlines and keyboard access stay.
 - SVG and CSS only, no image files. One fixed light from the upper left.
 - Lamps and meters stay truthful. No rust, grime or photo texture.
 - Light enough for a phone with a dozen machines: gradients and paths, no live filters or
   blurs that repaint as things move.
-- Reduced motion, focus outlines and keyboard access stay.
 
 ## How to judge it
 
@@ -91,5 +88,4 @@ Drawer fronts and the small machines inside. The treadle. Both boards.
 - At real size on a laptop, then a phone: can you tell what it is and how it stands?
 - Beside `switches`, `knobs` and `control-panel`.
 
-**Done when.** The user can look at a machine and no control seems drawn by a different
-hand from the knob.
+**Done when.** No control on a machine looks drawn by a different hand from the knob.
