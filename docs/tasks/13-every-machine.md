@@ -18,7 +18,12 @@ finished machines from 12 as examples.
    reduction, Envelope's shape, LFO's swing.
 5. New shared parts go in `src/lib/ui/machine/`. Add a showcase exhibit listing
    every machine, filled from the registry, so new ones appear by themselves.
-6. Delete the old panel, knob, toggle, footswitch and display components, and
+6. When Tidy wraps a chain onto a second row, today a long cable hangs across the
+   last machine's dials (in every starter, Output's Volume). Find a placement
+   that keeps cables off dials where it can, and still reads in order.
+7. Duet and Hex Keys read their front panels well on a phone; check that
+   "Whole wall" never covers a control you need.
+8. Delete the old panel, knob, toggle, footswitch and display components, and
    `oldPanels` in `src/lib/themes/shared.ts`.
 7. Sizes change again, so raise `RackState.version`; older racks are tidied as they
    open. Squeezer and ARP-87 were widened in 12 only to show their OUT jacks.
