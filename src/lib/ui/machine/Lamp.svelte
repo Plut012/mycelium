@@ -9,6 +9,7 @@
   .lamp {
     --dark: #5a0f1c; --glass: #ff4a35; --hot: #ffd9b8;
     display: block;
+    flex: none;
     width: 26px;
     height: 26px;
     border-radius: 50%;

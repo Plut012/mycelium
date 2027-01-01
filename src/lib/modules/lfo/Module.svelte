@@ -1,118 +1,43 @@
 <script lang="ts">
-  import { Knob, ModulePanel, PortJack, SignalDisplay } from '$lib/ui';
+  import { Dial, Needle, Plate, PushKeys, type MachineProps } from '$lib/ui/machine/index.js';
   import type { LFOEngine } from './engine.js';
+  import { lfoManifest as manifest } from './manifest.js';
 
-  type Props = {
-    engine: LFOEngine;
-    connectedPorts?: Set<string>;
-    onPortConnect?: (portId: string) => void;
-    moduleId?: string;
-  };
-
-  let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
+  let { engine, powered, ...mount }: MachineProps<LFOEngine> = $props();
 
   let rate = $state(engine.getParameter<number>('rate'));
   let depth = $state(engine.getParameter<number>('depth'));
   let waveform = $state(engine.getParameter<string>('waveform'));
 
-  const waveforms = ['sine', 'square', 'sawtooth', 'triangle'];
-  const waveformLabels: Record<string, string> = {
-    sine: 'SIN', square: 'SQR', sawtooth: 'SAW', triangle: 'TRI'
-  };
-
-  function setRate(v: number) {
-    rate = v;
-    engine.setParameter('rate', v);
-  }
-
-  function setDepth(v: number) {
-    depth = v;
-    engine.setParameter('depth', v);
-  }
-
-  function setWaveform(w: string) {
-    waveform = w;
-    engine.setParameter('waveform', w);
-  }
-
-  function handlePortConnect(portId: string) {
-    onPortConnect?.(portId);
-  }
+  const waves = [
+    { id: 'sine', name: 'Sine' },
+    { id: 'triangle', name: 'Tri' },
+    { id: 'sawtooth', name: 'Saw' },
+    { id: 'square', name: 'Square' },
+  ];
 </script>
 
-<ModulePanel title="LFO" gridWidth={3} gridHeight={4}>
-  <!-- Waveform selector -->
-  <div class="wave-row">
-    {#each waveforms as w}
-      <button
-        class="wave-btn"
-        class:active={waveform === w}
-        onclick={() => setWaveform(w)}
-        title={w}
-      >
-        {waveformLabels[w]}
-      </button>
-    {/each}
+<Plate
+  {manifest}
+  {...mount}
+  maker="Slow hands"
+  paint="#1f5f6b"
+  print="#fdf1d2"
+  shapes={[
+    { points: '0,0 100,0 100,30 50,62 0,30', fill: '#27707d' },
+    { points: '0,100 0,76 50,46 100,76 100,100', fill: '#184d59' },
+  ]}
+>
+  <div class="face">
+    <Needle analyser={engine.getAnalyserNode()} label="Swing" shows="swing" {powered} />
+    <PushKeys options={waves} value={waveform} label="Waveform" onChange={(w) => { waveform = w; engine.setParameter('waveform', w); }} />
+    <Dial value={rate} min={0.01} max={20} taper="log" label="Rate" unit=" Hz" size={82} onChange={(v) => { rate = v; engine.setParameter('rate', v); }} />
+    <Dial value={depth} min={0} max={1} label="Depth" size={66} onChange={(v) => { depth = v; engine.setParameter('depth', v); }} />
   </div>
-
-  <div class="knobs-row">
-    <Knob value={rate} min={0.01} max={20} label="RATE" unit="Hz" onChange={setRate} />
-    <Knob value={depth} min={0} max={1} label="DEPTH" onChange={setDepth} />
-  </div>
-
-  <SignalDisplay analyserNode={engine.getAnalyserNode()} />
-
-  <div class="ports-row">
-    <PortJack
-      id="cv_out"
-      type="control"
-      direction="output"
-      label="CV"
-      connected={connectedPorts.has('cv_out')}
-      onConnect={() => handlePortConnect('cv_out')}
-      moduleId={moduleId}
-    />
-  </div>
-</ModulePanel>
+</Plate>
 
 <style>
-  .wave-row {
-    display: flex;
-    gap: 3px;
-    justify-content: center;
-  }
-
-  .wave-btn {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 9px;
-    color: var(--label-color, #a89880);
-    background: rgba(26, 18, 16, 0.6);
-    border: 1px solid var(--port-stroke, #5a4a3a);
-    border-radius: var(--control-radius, 2px);
-    padding: 2px 5px;
-    cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    transition: border-color 0.1s, color 0.1s;
-  }
-
-  .wave-btn.active {
-    border-color: var(--knob-indicator, #7fba5c);
-    color: var(--knob-indicator, #7fba5c);
-    background: rgba(127, 186, 92, 0.1);
-  }
-
-  .knobs-row {
-    display: flex;
-    gap: 8px;
-    justify-content: center;
-  }
-
-  .ports-row {
-    display: flex;
-    justify-content: flex-end;
-    width: 100%;
-    padding: 0 4px;
-    margin-top: auto;
-  }
+  .face { display: grid; grid-template-columns: 158px 1fr; gap: 0 18px; align-content: space-between; align-items: center; justify-items: center; height: 100%; padding: 4px 0 2px; }
+  .face > :global(figure), .face > :global(.keys) { width: 100%; }
+  .face > :global(.dial) { align-self: end; }
 </style>

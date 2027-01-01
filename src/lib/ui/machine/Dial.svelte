@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { Turn } from '$lib/rack/turning.js';
+  import { keyTurn, Turn } from '$lib/rack/turning.js';
   import { FEEL } from '$lib/rack/motion.js';
-  import { catchMark, dialMarks, marksPassed, printed } from '$lib/rack/scale.js';
+  import { catchMark, dialMarks, marksPassed, placeOf, printed, valueAt, type Taper } from '$lib/rack/scale.js';
   import { knock, Moving } from './moving.svelte.js';
 
   type Props = {
@@ -12,6 +12,8 @@
     unit?: string;
     /** It clicks from one step to the next, with nothing between. */
     step?: number;
+    /** How the range is spread around it. `log` suits pitch and speed. */
+    taper?: Taper;
     /** A value in words, such as a note. */
     format?: (value: number) => string;
     /** What is printed beside a mark, if not that. An empty one leaves a short mark. */
@@ -21,20 +23,23 @@
     metal?: 'brass' | 'steel';
   };
   let {
-    value, min, max, label, unit = '', step, format, print = format, onChange, size = 76, metal = 'brass',
+    value, min, max, label, unit = '', step, taper = 'even', format, print = format, onChange, size = 76, metal = 'brass',
   }: Props = $props();
 
   const SWING = 135; // degrees either side of straight up
-  const TURN_KEYS: Record<string, number> = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 };
+  const CATCH = 0.014; // of the whole turn
 
   const marks = $derived(
-    dialMarks(min, max, step).map((m) => {
-      const text = m.long ? (print ?? ((v: number) => printed(v, max)))(m.value) : '';
+    dialMarks(min, max, step, taper).map((m) => {
+      const text = m.long ? (print ?? ((v: number) => printed(v, max, taper)))(m.value) : '';
       return { ...m, text, long: !!text };
     }),
   );
-  const angleOf = (v: number) => ((v - min) / (max - min)) * 2 * SWING - SWING;
-  const reading = $derived(format?.(value) ?? `${step ? value : value.toFixed(max > 5 ? 1 : 2)}${unit}`);
+  const place = (v: number) => placeOf(v, min, max, taper);
+  const angleAt = (at: number) => at * 2 * SWING - SWING;
+  const angleOf = (v: number) => angleAt(place(v));
+  const plain = (v: number) => (step ? String(v) : taper === 'log' ? String(+v.toPrecision(3)) : v.toFixed(max > 5 ? 1 : 2));
+  const reading = $derived(format?.(value) ?? plain(value) + unit);
   const half = $derived(size * 0.75);
 
   const turn = new Turn();
@@ -42,26 +47,27 @@
   const pointer = new Moving(() => angleOf(value), FEEL.knob);
   $effect(() => pointer.send(angleOf(value)));
 
-  function set(raw: number) {
-    const within = Math.max(min, Math.min(max, raw));
+  /** Turn it to somewhere between 0 and 1. */
+  function set(at: number) {
+    const raw = valueAt(at, min, max, taper);
     const next = step
-      ? min + Math.round((within - min) / step) * step
-      : catchMark(within, marks, (max - min) * 0.014);
+      ? min + Math.round((raw - min) / step) * step
+      : catchMark(raw, marks, (mark) => Math.abs(place(mark) - at) <= CATCH);
     // Between two steps it leans with the hand, then clicks over
-    if (step && held) pointer.send(angleOf(next + (within - next) * 0.4));
+    if (step && held) pointer.send(angleAt(place(next) + (at - place(next)) * 0.4));
     if (next === value) return;
     if (marksPassed(next, marks) !== marksPassed(value, marks)) knock(step ? 10 : 4);
     onChange(next);
   }
   function down(e: PointerEvent) {
-    turn.start(e, value);
+    turn.start(e, place(value));
     held = true;
     const el = e.currentTarget as HTMLElement;
     el.setPointerCapture(e.pointerId);
     if (e.pointerType === 'mouse') el.requestPointerLock?.();
   }
   function move(e: PointerEvent) {
-    const next = turn.move(e, min, max);
+    const next = turn.move(e, 0, 1);
     if (next !== null) set(next);
   }
   function up(e: PointerEvent) {
@@ -72,10 +78,9 @@
   }
   function key(e: KeyboardEvent) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'Home') set(min);
-    else if (e.key === 'End') set(max);
-    else if (TURN_KEYS[e.key]) set(value + TURN_KEYS[e.key] * (step ?? (max - min) / 20));
-    else return;
+    const next = keyTurn(e.key, place(value), step ? step / (max - min) : 1 / 20);
+    if (next === null) return;
+    set(next);
     e.preventDefault();
   }
   function at(angle: number, r: number) {

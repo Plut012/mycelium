@@ -5,7 +5,7 @@ export const monitorManifest: ModuleManifest = {
   name: 'Monitor',
   category: 'utility',
   description: 'See the music — waveform, log-frequency spectrogram, chroma ring and level meter. Passes audio through untouched. Fullscreen for the full picture.',
-  gridWidth: 5,
+  gridWidth: 8,
   gridHeight: 6,
   inputs: [
     { id: 'audio_in', name: 'In', type: 'audio', direction: 'input' },

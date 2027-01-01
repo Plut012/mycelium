@@ -12,8 +12,8 @@ export const filterManifest: ModuleManifest = {
   outputs: [
     { id: 'audio_out', name: 'Out', type: 'audio', direction: 'output' },
   ],
-  gridWidth: 3,
-  gridHeight: 5,
+  gridWidth: 5,
+  gridHeight: 6,
   parameters: [
     {
       id: 'frequency',

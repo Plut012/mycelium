@@ -6,15 +6,17 @@
     moduleId: string;
     /** The plugged cable's colour, if there is one. */
     cable?: string;
+    /** Its name goes above it, where there's no room beside. */
+    stacked?: boolean;
     onConnect: () => void;
   };
-  let { port, moduleId, cable, onConnect }: Props = $props();
+  let { port, moduleId, cable, stacked = false, onConnect }: Props = $props();
 
-  const label = $derived(port.name.replace(/^Audio /, ''));
+  const label = $derived(port.name.replace(/^Audio | CV$/, ''));
 </script>
 
 <!-- The label sits on the side the cable doesn't come from. -->
-<span class="jack {port.type} {port.direction}">
+<span class="jack {port.type} {port.direction}" class:stacked>
   <button
     aria-label="{port.direction} {port.type} port: {label}"
     aria-pressed={!!cable}
@@ -30,6 +32,7 @@
 <style>
   .jack { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
   .output { flex-direction: row-reverse; }
+  .stacked { flex-direction: column-reverse; gap: 5px; font-size: 11px; line-height: 12px; letter-spacing: 0.08em; }
   button { position: relative; flex: none; width: 32px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; outline: none; touch-action: manipulation; }
   button::after { content: ''; position: absolute; inset: -8px; } /* room for a fingertip */
   i { position: absolute; border-radius: 50%; }

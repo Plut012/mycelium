@@ -6,8 +6,8 @@ export const bloomManifest: ModuleManifest = {
   category: 'modulation',
   description:
     'The Tin\'s Time knob — one control from held drone through slow arpeggio to fast shimmering wash. How fast the instrument breathes.',
-  gridWidth: 3,
-  gridHeight: 4,
+  gridWidth: 5,
+  gridHeight: 5,
   inputs: [
     { id: 'note_in', name: 'Notes', type: 'spore', direction: 'input' },
   ],

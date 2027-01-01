@@ -5,8 +5,8 @@ export const rustBucketManifest: ModuleManifest = {
   name: 'Rust Bucket',
   category: 'effect',
   description: '3-way dirt box: clean boost → gated velcro fuzz → rectifier octave-up. The octave only sings when fed saturation — that coupling is the sound.',
-  gridWidth: 4,
-  gridHeight: 4,
+  gridWidth: 5,
+  gridHeight: 6,
   inputs: [
     { id: 'audio_in', name: 'In', type: 'audio', direction: 'input' },
   ],

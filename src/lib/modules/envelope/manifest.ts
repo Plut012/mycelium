@@ -21,7 +21,7 @@ export const envelopeManifest: ModuleManifest = {
       direction: 'output',
     },
   ],
-  gridWidth: 3,
+  gridWidth: 6,
   gridHeight: 5,
   parameters: [
     {

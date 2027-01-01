@@ -1,100 +1,42 @@
 <script lang="ts">
-  import { Knob, ModulePanel, PortJack } from '$lib/ui';
+  import { Dial, Needle, Plate, type MachineProps } from '$lib/ui/machine/index.js';
   import type { DelayEngine } from './engine.js';
+  import { delayManifest as manifest } from './manifest.js';
 
-  type Props = {
-    engine: DelayEngine;
-    connectedPorts?: Set<string>;
-    onPortConnect?: (portId: string) => void;
-    moduleId?: string;
-  };
-
-  let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
+  let { engine, powered, ...mount }: MachineProps<DelayEngine> = $props();
 
   let delayTime = $state(engine.getParameter<number>('delayTime'));
   let feedback = $state(engine.getParameter<number>('feedback'));
   let mix = $state(engine.getParameter<number>('mix'));
-
-  function setDelayTime(v: number) {
-    delayTime = v;
-    engine.setParameter('delayTime', v);
-  }
-
-  function setFeedback(v: number) {
-    feedback = v;
-    engine.setParameter('feedback', v);
-  }
-
-  function setMix(v: number) {
-    mix = v;
-    engine.setParameter('mix', v);
-  }
-
-  function handlePortConnect(portId: string) {
-    onPortConnect?.(portId);
-  }
 </script>
 
-<ModulePanel title="Delay" gridWidth={3} gridHeight={5}>
-  <div class="knobs-row">
-    <Knob
-      value={delayTime}
-      min={0}
-      max={2}
-      label="TIME"
-      unit="s"
-      onChange={setDelayTime}
-    />
-    <Knob
-      value={feedback}
-      min={0}
-      max={0.95}
-      label="FDBK"
-      onChange={setFeedback}
-    />
-    <Knob
-      value={mix}
-      min={0}
-      max={1}
-      label="MIX"
-      onChange={setMix}
-    />
+<Plate
+  {manifest}
+  {...mount}
+  maker="Say that again"
+  paint="#9a88d0"
+  print="#17142b"
+  shapes={[
+    { points: '0,64 0,18 46,0 74,0', fill: '#c3b6ea' },
+    { points: '0,90 0,76 92,0 100,0 100,8', fill: '#b6a7e2' },
+    { points: '12,100 0,100 100,18 100,26', fill: '#aa9adb' },
+    { points: '38,100 32,100 100,44 100,49', fill: '#a292d6' },
+  ]}
+>
+  <div class="face">
+    <div class="left">
+      <Needle analyser={engine.getEchoAnalyser()} label="Echoes" {powered} />
+      <div class="pair">
+        <Dial value={feedback} min={0} max={0.95} print={(v) => String(v).replace(/^0(?=.)/, '')} label="Repeats" size={54} onChange={(v) => { feedback = v; engine.setParameter('feedback', v); }} />
+        <Dial value={mix} min={0} max={1} label="Mix" size={54} metal="steel" onChange={(v) => { mix = v; engine.setParameter('mix', v); }} />
+      </div>
+    </div>
+    <Dial value={delayTime} min={0} max={2} label="Time" unit=" s" size={92} onChange={(v) => { delayTime = v; engine.setParameter('delayTime', v); }} />
   </div>
-
-  <div class="ports">
-    <PortJack
-      id="audio_in"
-      label="IN"
-      direction="input"
-      type="audio"
-      connected={connectedPorts.has('audio_in')}
-      onConnect={handlePortConnect}
-      {moduleId}
-    />
-    <PortJack
-      id="audio_out"
-      label="OUT"
-      direction="output"
-      type="audio"
-      connected={connectedPorts.has('audio_out')}
-      onConnect={handlePortConnect}
-      {moduleId}
-    />
-  </div>
-</ModulePanel>
+</Plate>
 
 <style>
-  .knobs-row {
-    display: flex;
-    gap: 10px;
-    justify-content: center;
-  }
-
-  .ports {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    width: 100%;
-    padding: 0 4px;
-  }
+  .face { display: flex; align-items: center; justify-content: space-between; height: 100%; padding-bottom: 4px; }
+  .left { display: grid; gap: 16px; width: 164px; }
+  .pair { display: flex; justify-content: space-between; }
 </style>

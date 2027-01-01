@@ -1,135 +1,59 @@
 <script lang="ts">
-  import { Footswitch, Knob, ModulePanel, PortJack } from '$lib/ui';
+  import { BatSwitch, Dial, Lamp, Plate, PushKeys, Stomp, type MachineProps } from '$lib/ui/machine/index.js';
   import type { HammertoneEngine } from './engine.js';
+  import { hammertoneManifest as manifest } from './manifest.js';
 
-  type Props = {
-    engine: HammertoneEngine;
-    connectedPorts?: Set<string>;
-    onPortConnect?: (portId: string) => void;
-    moduleId?: string;
-  };
-
-  let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
+  let { engine, powered, ...mount }: MachineProps<HammertoneEngine> = $props();
 
   let time = $state(engine.getParameter<number>('time'));
   let damp = $state(engine.getParameter<number>('damp'));
   let level = $state(engine.getParameter<number>('level'));
-  let revType = $state(engine.getParameter<'hall' | 'room' | 'plate'>('type'));
-  let toneCut = $state(engine.getParameter<number>('tone') > 0.5);
+  let type = $state(engine.getParameter<string>('type'));
+  let tone = $state(engine.getParameter<number>('tone') > 0.5);
   let engaged = $state(engine.getParameter<number>('engaged') > 0.5);
 
-  function setTime(v: number) { time = v; engine.setParameter('time', v); }
-  function setDamp(v: number) { damp = v; engine.setParameter('damp', v); }
-  function setLevel(v: number) { level = v; engine.setParameter('level', v); }
-
-  function setType(t: 'hall' | 'room' | 'plate') {
-    revType = t;
-    engine.setParameter('type', t);
-  }
-
-  function toggleTone() {
-    toneCut = !toneCut;
-    engine.setParameter('tone', toneCut ? 1 : 0);
-  }
-
-  function toggleEngaged() {
-    engaged = !engaged;
-    engine.setParameter('engaged', engaged ? 1 : 0);
-  }
-
-  function handlePortConnect(portId: string) {
-    onPortConnect?.(portId);
-  }
-
-  const types: { value: 'hall' | 'room' | 'plate'; label: string }[] = [
-    { value: 'hall',  label: 'HALL' },
-    { value: 'room',  label: 'ROOM' },
-    { value: 'plate', label: 'PLATE' },
+  const types = [
+    { id: 'hall', name: 'Hall' },
+    { id: 'room', name: 'Room' },
+    { id: 'plate', name: 'Plate' },
   ];
+
+  // Sheet metal beaten flat by hand: every blow left a facet, and no two are the same
+  const facets = Array.from({ length: 60 }, (_, i) => {
+    const row = Math.floor(i / 6);
+    const wobble = (n: number) => Math.sin(i * 12.9898 + n * 78.233) * 2.6;
+    const x = (i % 6) * 20 - (row % 2) * 10;
+    const y = row * 11;
+    const at = [[2, 2], [10, -3], [18, 2], [18, 9], [10, 14], [2, 9]];
+    return { points: at.map(([dx, dy], n) => `${(x + dx + wobble(n)).toFixed(1)},${(y + dy + wobble(n + 9) * 0.6).toFixed(1)}`).join(' '), fill: ['#b3c6ba', '#9db3a7', '#abc0b3'][(i * 7 + row) % 3] };
+  });
 </script>
 
-<ModulePanel title="Hammertone" gridWidth={4} gridHeight={4}>
-  <div class="knobs-row">
-    <Knob value={time} min={0} max={1} label="TIME" onChange={setTime} />
-    <Knob value={damp} min={0} max={1} label="DAMP" onChange={setDamp} />
-    <Knob value={level} min={0} max={1} label="LEVEL" onChange={setLevel} />
+<Plate {manifest} {...mount} paint="#8fa79a" print="#17142b" shapes={facets}>
+  <div class="face">
+    <Dial value={time} min={0} max={1} label="Time" size={62} onChange={(v) => { time = v; engine.setParameter('time', v); }} />
+    <Dial value={level} min={0} max={1} label="Level" size={62} metal="steel" onChange={(v) => { level = v; engine.setParameter('level', v); }} />
+    <div class="lamp"><Lamp lit={powered && engaged} label="Engaged" /></div>
+    <PushKeys options={types} value={type} label="Kind of space" columns={1} onChange={(t) => { type = t; engine.setParameter('type', t); }} />
+    <Dial value={damp} min={0} max={1} label="Damp" size={48} onChange={(v) => { damp = v; engine.setParameter('damp', v); }} />
   </div>
-
-  <div class="switch-row">
-    {#each types as t}
-      <button class="mode-btn" class:active={revType === t.value} onclick={() => setType(t.value)}>
-        {t.label}
-      </button>
-    {/each}
-    <button class="mode-btn tone" class:active={toneCut} onclick={toggleTone} title="High-frequency dampen — sit-in-mix darkening">
-      TONE
-    </button>
-  </div>
-
-  <div class="bottom-bar">
-    <Footswitch {engaged} onToggle={toggleEngaged} label="VERB" />
-    <div class="ports-group">
-      <PortJack id="audio_in" type="audio" direction="input" label="IN" connected={connectedPorts.has('audio_in')} onConnect={() => handlePortConnect('audio_in')} {moduleId} />
-      <PortJack id="level_cv" type="control" direction="input" label="L.CV" connected={connectedPorts.has('level_cv')} onConnect={() => handlePortConnect('level_cv')} {moduleId} />
-      <PortJack id="audio_out" type="audio" direction="output" label="OUT" connected={connectedPorts.has('audio_out')} onConnect={() => handlePortConnect('audio_out')} {moduleId} />
+  {#snippet tread()}
+    <div class="boot">
+      <div class="tone">
+        Dark
+        <BatSwitch on={tone} label="Dark tone" onChange={(on) => { tone = on; engine.setParameter('tone', on ? 1 : 0); }} />
+        Open
+      </div>
+      <Stomp on={engaged} label="Hammertone" size={86} onPress={() => { engaged = !engaged; engine.setParameter('engaged', engaged ? 1 : 0); }} />
     </div>
-  </div>
-</ModulePanel>
+  {/snippet}
+</Plate>
 
 <style>
-  .knobs-row {
-    display: flex;
-    gap: 8px;
-    justify-content: center;
-    margin-top: 2px;
-  }
-
-  .switch-row {
-    display: flex;
-    gap: 4px;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-
-  .mode-btn {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 8px;
-    color: var(--label-color, #a89880);
-    background: rgba(26, 18, 16, 0.6);
-    border: 1px solid var(--port-stroke, #5a4a3a);
-    border-radius: var(--control-radius, 2px);
-    padding: 3px 6px;
-    cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    transition: border-color 0.1s, color 0.1s;
-  }
-  .mode-btn.active {
-    color: var(--knob-indicator, #7fba5c);
-    border-color: var(--knob-indicator, #7fba5c);
-    background: rgba(127, 186, 92, 0.08);
-  }
-  .mode-btn.tone.active {
-    color: var(--spore-glow, #b490ff);
-    border-color: var(--spore-glow, #b490ff);
-    background: rgba(180, 144, 255, 0.08);
-  }
-  .mode-btn:hover:not(.active) {
-    border-color: var(--label-color, #a89880);
-  }
-
-  .bottom-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    flex-shrink: 0;
-    padding: 0 2px;
-    margin-top: auto;
-  }
-
-  .ports-group {
-    display: flex;
-    gap: 5px;
-  }
+  .face { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-content: space-between; justify-items: center; align-items: center; height: 100%; }
+  .lamp { position: absolute; top: 30px; left: 50%; transform: translateX(-50%); }
+  .face > :global(.keys) { --key: 25px; width: 82px; }
+  .boot { display: grid; grid-template-columns: 54px 1fr 54px; align-items: center; justify-items: center; }
+  .tone { display: grid; justify-items: center; font-size: 11px; font-weight: 600; line-height: 13px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .tone > :global(.switch) { width: 46px; }
 </style>

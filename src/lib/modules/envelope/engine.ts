@@ -32,6 +32,8 @@ export class EnvelopeEngine extends ModuleEngine {
 
   // Gate state tracking
   private gateHigh = false;
+  /** When the gate last opened or closed, by the audio clock. */
+  private gateAt: number | null = null;
   private rafId: number | null = null;
   private ctx: AudioContext | null = null;
 
@@ -56,7 +58,7 @@ export class EnvelopeEngine extends ModuleEngine {
     this.envelopeOutput.offset.value = 0;
     this.envelopeOutput.start();
 
-    // CV analyser: tap on the envelope output for the SignalDisplay
+    // CV analyser: tap on the envelope output for its front
     this.cvAnalyser = ctx.createAnalyser();
     this.cvAnalyser.fftSize = 2048;
     this.cvAnalyser.smoothingTimeConstant = 0.1;
@@ -67,10 +69,12 @@ export class EnvelopeEngine extends ModuleEngine {
     this.registerOutputNode('cv_out', this.cvAnalyser);
 
     // Start gate polling loop
+    ctx.addEventListener('statechange', this.startPolling);
     this.startPolling();
   }
 
   destroy(): void {
+    this.ctx?.removeEventListener('statechange', this.startPolling);
     this.stopPolling();
 
     if (this.gateInput) {
@@ -114,17 +118,24 @@ export class EnvelopeEngine extends ModuleEngine {
     return this.cvAnalyser;
   }
 
+  /** Whether the gate is open, and for how many seconds it has been so. Null before its first. */
+  getGate(): { open: boolean; seconds: number } | null {
+    if (!this.ctx || this.gateAt === null) return null;
+    return { open: this.gateHigh, seconds: this.ctx.currentTime - this.gateAt };
+  }
+
   // ── Gate polling ───────────────────────────────────────────────────────────
 
-  private startPolling(): void {
-    if (typeof requestAnimationFrame === 'undefined') return;
-
+  /** Look at the gate on every frame, but only while the mains are on. */
+  private startPolling = (): void => {
+    this.stopPolling();
+    if (typeof requestAnimationFrame === 'undefined' || this.ctx?.state !== 'running') return;
     const poll = () => {
       this.checkGate();
       this.rafId = requestAnimationFrame(poll);
     };
     this.rafId = requestAnimationFrame(poll);
-  }
+  };
 
   private stopPolling(): void {
     if (this.rafId !== null && typeof cancelAnimationFrame !== 'undefined') {
@@ -158,10 +169,12 @@ export class EnvelopeEngine extends ModuleEngine {
     if (isHigh && !this.gateHigh) {
       // Gate went low → high: trigger attack
       this.gateHigh = true;
+      this.gateAt = this.ctx.currentTime;
       this.triggerAttack();
     } else if (!isHigh && this.gateHigh) {
       // Gate went high → low: trigger release
       this.gateHigh = false;
+      this.gateAt = this.ctx.currentTime;
       this.triggerRelease();
     }
   }

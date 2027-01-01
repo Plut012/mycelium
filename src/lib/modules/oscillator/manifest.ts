@@ -21,8 +21,8 @@ export const oscillatorManifest: ModuleManifest = {
       direction: 'output',
     },
   ],
-  gridWidth: 3,
-  gridHeight: 5,
+  gridWidth: 5,
+  gridHeight: 6,
   parameters: [
     {
       id: 'frequency',

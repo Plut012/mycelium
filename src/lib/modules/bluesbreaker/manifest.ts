@@ -6,7 +6,7 @@ export const bluesbreakerManifest: ModuleManifest = {
   category: 'effect',
   description: 'Throne of Tone, Bluesbreaker voicing — mid push, spongier feel, mild compression. The finisher after the wah.',
   gridWidth: 4,
-  gridHeight: 5,
+  gridHeight: 6,
   inputs: [
     { id: 'audio_in',  name: 'In',        type: 'audio',   direction: 'input' },
     { id: 'gain_cv',   name: 'Gain CV',   type: 'control', direction: 'input' },

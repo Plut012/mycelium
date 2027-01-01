@@ -34,7 +34,7 @@
     background: #17142b;
     box-shadow: 6px 8px 0 rgb(18 14 52 / 0.4);
   }
-  button { height: 31px; padding: 0 0 4px; border: 0; background: none; cursor: pointer; touch-action: manipulation; outline: none; font: inherit; }
+  button { height: var(--key, 31px); padding: 0 0 4px; border: 0; background: none; cursor: pointer; touch-action: manipulation; outline: none; font: inherit; }
   span {
     display: grid;
     place-items: center;

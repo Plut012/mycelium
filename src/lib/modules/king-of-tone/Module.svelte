@@ -1,25 +1,38 @@
-<script lang="ts">
-  import { Footswitch, Knob, ModulePanel, PortJack } from '$lib/ui';
-  import type { ToTDriveEngine, DriveMode, GainLevel } from './engine.js';
+<script lang="ts" module>
+  import type { ModuleManifest } from '$lib/engine/Module.js';
 
-  type Props = {
-    engine: ToTDriveEngine;
-    connectedPorts?: Set<string>;
-    onPortConnect?: (portId: string) => void;
-    moduleId?: string;
-    /** Panel title override — the Bluesbreaker module reuses this component */
-    title?: string;
-    footswitchLabel?: string;
+  /** What tells one side of the Throne of Tone from the other. The controls are the same. */
+  export interface Livery {
+    manifest: ModuleManifest;
+    paint: string;
+    print: string;
+    shapes: { points: string; fill: string }[];
+    metal: 'brass' | 'steel';
+    /** Knob sizes: volume and gain on top, tone and presence beneath. */
+    sizes: [number, number];
+  }
+</script>
+
+<script lang="ts">
+  import { BatSwitch, Dial, Lamp, Plate, PushKeys, Stomp, type MachineProps } from '$lib/ui/machine/index.js';
+  import type { DriveMode, GainLevel, ToTDriveEngine } from './engine.js';
+  import { kingOfToneManifest } from './manifest.js';
+
+  const KING: Livery = {
+    manifest: kingOfToneManifest,
+    paint: '#1c6b53',
+    print: '#fdf1d2',
+    shapes: [
+      { points: '0,0 100,0 100,34', fill: '#237a60' },
+      // a crown, all the way round
+      { points: '0,64 0,54 12.5,59 25,53 37.5,59 50,53 62.5,59 75,53 87.5,59 100,54 100,64', fill: '#e2ab3f' },
+      { points: '0,64 100,64 100,100 0,100', fill: '#175745' },
+    ],
+    metal: 'brass',
+    sizes: [56, 56],
   };
 
-  let {
-    engine,
-    connectedPorts = new Set(),
-    onPortConnect,
-    moduleId,
-    title = 'King of Tone',
-    footswitchLabel = 'KING',
-  }: Props = $props();
+  let { engine, powered, livery = KING, ...mount }: MachineProps<ToTDriveEngine> & { livery?: Livery } = $props();
 
   let volume = $state(engine.getParameter<number>('volume'));
   let gain = $state(engine.getParameter<number>('gain'));
@@ -29,122 +42,45 @@
   let gainLevel = $state(engine.getParameter<GainLevel>('gainLevel'));
   let engaged = $state(engine.getParameter<number>('engaged') > 0.5);
 
-  function setVolume(v: number) { volume = v; engine.setParameter('volume', v); }
-  function setGain(v: number) { gain = v; engine.setParameter('gain', v); }
-  function setTone(v: number) { tone = v; engine.setParameter('tone', v); }
-  function setPresence(v: number) { presence = v; engine.setParameter('presence', v); }
-
-  function setMode(m: DriveMode) {
-    mode = m;
-    engine.setParameter('mode', m);
-  }
-
-  function toggleGainLevel() {
-    gainLevel = gainLevel === 'low' ? 'high' : 'low';
-    engine.setParameter('gainLevel', gainLevel);
-  }
-
-  function toggleEngaged() {
-    engaged = !engaged;
-    engine.setParameter('engaged', engaged ? 1 : 0);
-  }
-
-  function handlePortConnect(portId: string) {
-    onPortConnect?.(portId);
-  }
-
-  const modes: { value: DriveMode; label: string }[] = [
-    { value: 'boost', label: 'BOOST' },
-    { value: 'od',    label: 'OD' },
-    { value: 'dist',  label: 'DIST' },
+  const modes = [
+    { id: 'boost', name: 'Boost' },
+    { id: 'od', name: 'Drive' },
+    { id: 'dist', name: 'Dist' },
   ];
 </script>
 
-<ModulePanel {title} gridWidth={4} gridHeight={5}>
-  <div class="knobs-row">
-    <Knob value={volume} min={0} max={1} label="VOL" onChange={setVolume} />
-    <Knob value={gain} min={0} max={1} label="GAIN" onChange={setGain} />
+<Plate
+  manifest={livery.manifest}
+  paint={livery.paint}
+  print={livery.print}
+  shapes={livery.shapes}
+  {...mount}
+>
+  <div class="face">
+    <Dial value={volume} min={0} max={1} label="Volume" size={livery.sizes[0]} metal={livery.metal} onChange={(v) => { volume = v; engine.setParameter('volume', v); }} />
+    <Dial value={gain} min={0} max={1} label="Gain" size={livery.sizes[0]} metal={livery.metal} onChange={(v) => { gain = v; engine.setParameter('gain', v); }} />
+    <div class="lamp"><Lamp lit={powered && engaged} label="Engaged" /></div>
+    <Dial value={tone} min={0} max={1} label="Tone" size={livery.sizes[1]} metal={livery.metal} onChange={(v) => { tone = v; engine.setParameter('tone', v); }} />
+    <Dial value={presence} min={0} max={1} label="Presence" size={livery.sizes[1]} metal={livery.metal} onChange={(v) => { presence = v; engine.setParameter('presence', v); }} />
   </div>
-  <div class="knobs-row">
-    <Knob value={tone} min={0} max={1} label="TONE" onChange={setTone} />
-    <Knob value={presence} min={0} max={1} label="PRES" onChange={setPresence} />
-  </div>
-
-  <div class="switch-row">
-    {#each modes as m}
-      <button class="mode-btn" class:active={mode === m.value} onclick={() => setMode(m.value)}>
-        {m.label}
-      </button>
-    {/each}
-    <button class="mode-btn range" class:active={gainLevel === 'high'} onclick={toggleGainLevel} title="Gain range">
-      {gainLevel === 'high' ? 'HI' : 'LO'}
-    </button>
-  </div>
-
-  <div class="bottom-bar">
-    <Footswitch {engaged} onToggle={toggleEngaged} label={footswitchLabel} />
-    <div class="ports-group">
-      <PortJack id="audio_in" type="audio" direction="input" label="IN" connected={connectedPorts.has('audio_in')} onConnect={() => handlePortConnect('audio_in')} {moduleId} />
-      <PortJack id="gain_cv" type="control" direction="input" label="G.CV" connected={connectedPorts.has('gain_cv')} onConnect={() => handlePortConnect('gain_cv')} {moduleId} />
-      <PortJack id="volume_cv" type="control" direction="input" label="V.CV" connected={connectedPorts.has('volume_cv')} onConnect={() => handlePortConnect('volume_cv')} {moduleId} />
-      <PortJack id="audio_out" type="audio" direction="output" label="OUT" connected={connectedPorts.has('audio_out')} onConnect={() => handlePortConnect('audio_out')} {moduleId} />
+  {#snippet tread()}
+    <div class="boot">
+      <PushKeys options={modes} value={mode} label="How it clips" columns={1} onChange={(m) => { mode = m as DriveMode; engine.setParameter('mode', m); }} />
+      <Stomp on={engaged} label={livery.manifest.name} size={82} onPress={() => { engaged = !engaged; engine.setParameter('engaged', engaged ? 1 : 0); }} />
+      <div class="range">
+        High
+        <BatSwitch on={gainLevel === 'high'} label="High gain" onChange={(on) => { gainLevel = on ? 'high' : 'low'; engine.setParameter('gainLevel', gainLevel); }} />
+        Low
+      </div>
     </div>
-  </div>
-</ModulePanel>
+  {/snippet}
+</Plate>
 
 <style>
-  .knobs-row {
-    display: flex;
-    gap: 12px;
-    justify-content: center;
-  }
-
-  .switch-row {
-    display: flex;
-    gap: 4px;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-
-  .mode-btn {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 8px;
-    color: var(--label-color, #a89880);
-    background: rgba(26, 18, 16, 0.6);
-    border: 1px solid var(--port-stroke, #5a4a3a);
-    border-radius: var(--control-radius, 2px);
-    padding: 3px 6px;
-    cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    transition: border-color 0.1s, color 0.1s;
-  }
-  .mode-btn.active {
-    color: var(--knob-indicator, #7fba5c);
-    border-color: var(--knob-indicator, #7fba5c);
-    background: rgba(127, 186, 92, 0.08);
-  }
-  .mode-btn.range.active {
-    color: var(--spore-glow, #b490ff);
-    border-color: var(--spore-glow, #b490ff);
-    background: rgba(180, 144, 255, 0.08);
-  }
-  .mode-btn:hover:not(.active) {
-    border-color: var(--label-color, #a89880);
-  }
-
-  .bottom-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    flex-shrink: 0;
-    padding: 0 2px;
-    margin-top: auto;
-  }
-
-  .ports-group {
-    display: flex;
-    gap: 5px;
-  }
+  .face { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-content: space-between; justify-items: center; align-items: end; height: 100%; }
+  .lamp { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -62%); } /* in the middle of the four */
+  .boot { display: grid; grid-template-columns: 66px 1fr 54px; align-items: center; justify-items: center; }
+  .boot > :global(.keys) { --key: 26px; width: 100%; }
+  .range { display: grid; justify-items: center; font-size: 11px; font-weight: 600; line-height: 13px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .range > :global(.switch) { width: 46px; }
 </style>

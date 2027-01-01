@@ -1,127 +1,45 @@
 <script lang="ts">
-  import { Knob, ModulePanel, PortJack, SignalDisplay } from '$lib/ui';
+  import { Dial, Plate, PushKeys, Scope, type MachineProps } from '$lib/ui/machine/index.js';
   import type { OscillatorEngine } from './engine.js';
+  import { oscillatorManifest as manifest } from './manifest.js';
 
-  type Props = {
-    engine: OscillatorEngine;
-    connectedPorts?: Set<string>;
-    onPortConnect?: (portId: string) => void;
-    moduleId?: string;
-  };
-
-  let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
+  let { engine, powered, ...mount }: MachineProps<OscillatorEngine> = $props();
 
   let frequency = $state(engine.getParameter<number>('frequency'));
   let detune = $state(engine.getParameter<number>('detune'));
   let waveform = $state(engine.getParameter<string>('waveform'));
 
-  const waveforms = ['sine', 'square', 'sawtooth', 'triangle'];
-  const waveformLabels: Record<string, string> = {
-    sine: 'SIN', square: 'SQR', sawtooth: 'SAW', triangle: 'TRI'
-  };
-
-  function setFrequency(v: number) {
-    frequency = v;
-    engine.setParameter('frequency', v);
-  }
-
-  function setDetune(v: number) {
-    detune = v;
-    engine.setParameter('detune', v);
-  }
-
-  function setWaveform(w: string) {
-    waveform = w;
-    engine.setParameter('waveform', w);
-  }
-
-  function handlePortConnect(portId: string) {
-    onPortConnect?.(portId);
-  }
+  const waves = [
+    { id: 'sine', name: 'Sine' },
+    { id: 'triangle', name: 'Tri' },
+    { id: 'sawtooth', name: 'Saw' },
+    { id: 'square', name: 'Square' },
+  ];
 </script>
 
-<ModulePanel title="Oscillator" gridWidth={3} gridHeight={5}>
-  <!-- Waveform selector -->
-  <div class="wave-row">
-    {#each waveforms as w}
-      <button
-        class="wave-btn"
-        class:active={waveform === w}
-        onclick={() => setWaveform(w)}
-        title={w}
-      >
-        {waveformLabels[w]}
-      </button>
-    {/each}
+<Plate
+  {manifest}
+  {...mount}
+  maker="One long note"
+  paint="#36a898"
+  print="#17142b"
+  shapes={[
+    { points: '0,0 62,0 0,44', fill: '#62c2b2' },
+    { points: '0,100 0,74 25,46 25,74 50,46 50,74 75,46 75,74 100,46 100,100', fill: '#2c9688' },
+  ]}
+>
+  <div class="face">
+    <div class="scope"><Scope analyser={engine.getAnalyserNode()} label="The wave it's making" {powered} /></div>
+    <PushKeys options={waves} value={waveform} label="Waveform" columns={4} onChange={(w) => { waveform = w; engine.setParameter('waveform', w); }} />
+    <div class="dials">
+      <Dial value={frequency} min={20} max={20000} taper="log" label="Pitch" unit=" Hz" size={88} onChange={(v) => { frequency = v; engine.setParameter('frequency', v); }} />
+      <Dial value={detune} min={-100} max={100} label="Detune" unit=" ct" size={58} metal="steel" onChange={(v) => { detune = v; engine.setParameter('detune', v); }} />
+    </div>
   </div>
-
-  <div class="knobs-row">
-    <Knob value={frequency} min={20} max={20000} label="FREQ" unit="Hz" onChange={setFrequency} />
-    <Knob value={detune} min={-100} max={100} label="DETUNE" unit="ct" onChange={setDetune} />
-  </div>
-
-  <SignalDisplay analyserNode={engine.getAnalyserNode()} />
-
-  <div class="ports-row">
-    <PortJack
-      id="frequency"
-      type="control"
-      direction="input"
-      label="CV"
-      connected={connectedPorts.has('frequency')}
-      onConnect={() => handlePortConnect('frequency')}
-      moduleId={moduleId}
-    />
-    <PortJack
-      id="audio_out"
-      type="audio"
-      direction="output"
-      label="OUT"
-      connected={connectedPorts.has('audio_out')}
-      onConnect={() => handlePortConnect('audio_out')}
-      moduleId={moduleId}
-    />
-  </div>
-</ModulePanel>
+</Plate>
 
 <style>
-  .wave-row {
-    display: flex;
-    gap: 3px;
-    justify-content: center;
-  }
-
-  .wave-btn {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 9px;
-    color: var(--label-color, #a89880);
-    background: rgba(26, 18, 16, 0.6);
-    border: 1px solid var(--port-stroke, #5a4a3a);
-    border-radius: var(--control-radius, 2px);
-    padding: 2px 5px;
-    cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    transition: border-color 0.1s, color 0.1s;
-  }
-
-  .wave-btn.active {
-    border-color: var(--knob-indicator, #7fba5c);
-    color: var(--knob-indicator, #7fba5c);
-    background: rgba(127, 186, 92, 0.1);
-  }
-
-  .knobs-row {
-    display: flex;
-    gap: 8px;
-    justify-content: center;
-  }
-
-  .ports-row {
-    display: flex;
-    justify-content: space-between;
-    width: 100%;
-    padding: 0 4px;
-    margin-top: auto;
-  }
+  .face { display: flex; flex-direction: column; justify-content: space-between; height: 100%; padding: 6px 0 6px; }
+  .scope { height: 88px; margin: 0 5px; }
+  .dials { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 18px 0 22px; }
 </style>

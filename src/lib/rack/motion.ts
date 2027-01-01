@@ -18,6 +18,10 @@ export const FEEL = {
   bat: { stiffness: 1500, damping: 30, stops: { min: -1, max: 1, bounce: 0.3 } },
   /** Heavy: takes its time, lands with a knock. */
   lever: { stiffness: 420, damping: 11, stops: { min: -1, max: 1, bounce: 0.36 } },
+  /** A footswitch under a boot: a stiff spring and a hard floor. 1 is pressed. */
+  stomp: { stiffness: 900, damping: 30, stops: { min: 0, max: 1, bounce: 0.25 } },
+  /** A wah's treadle: heavy, and stiff enough to stay where it's parked. */
+  treadle: { stiffness: 320, damping: 27 },
   /** A whole machine, drawn onto its pegs. */
   machine: { stiffness: 520, damping: 36 },
 } satisfies Record<string, Feel>;

@@ -18,7 +18,7 @@ import { ModuleEngine } from '$lib/engine/Module.js';
  *
  * Tap tempo: tap() measures the interval; Ratio picks the subdivision.
  * Delay-time changes glide (setTargetAtTime) → tape-style pitch swoop.
- * Hold-tap = feedback past unity = self-oscillation swells.
+ * setOscillate() = feedback past unity = self-oscillation swells.
  * Trails toggle: bypass either mutes the delay input (tail rings out) or
  * the wet output (instant cut).
  */

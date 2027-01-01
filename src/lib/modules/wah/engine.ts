@@ -27,6 +27,9 @@ export class WahEngine extends ModuleEngine {
   private peak: BiquadFilterNode | null = null;
   private skirt: BiquadFilterNode | null = null;
   private cvScale: GainNode | null = null;
+  /** Hears what the CV adds, in Hz, so the front can show where the peak really is. */
+  private cvTap: AnalyserNode | null = null;
+  private moment = new Float32Array(256);
   private wetGain: GainNode | null = null;
   private dryGain: GainNode | null = null;
   private output: GainNode | null = null;
@@ -66,6 +69,9 @@ export class WahEngine extends ModuleEngine {
     this.cvScale = ctx.createGain();
     this.cvScale.gain.value = 900;
     this.cvScale.connect(this.peak.frequency);
+    this.cvTap = ctx.createAnalyser();
+    this.cvTap.fftSize = this.moment.length;
+    this.cvScale.connect(this.cvTap);
 
     this.applyPosition();
 
@@ -101,8 +107,11 @@ export class WahEngine extends ModuleEngine {
     }
   }
 
-  getPosition(): number {
-    return this.position;
+  /** The frequency it's peaking at just now, in Hz. */
+  getPeak(): number {
+    if (!this.peak || !this.cvTap) return positionToFreq(this.position);
+    this.cvTap.getFloatTimeDomainData(this.moment);
+    return this.peak.frequency.value + this.moment.at(-1)!;
   }
 
   getAnalyserNode(): AnalyserNode | null {
@@ -114,6 +123,7 @@ export class WahEngine extends ModuleEngine {
       n?.disconnect();
     }
     this.input = this.peak = this.skirt = null;
+    this.cvTap = null;
     this.cvScale = this.wetGain = this.dryGain = this.output = null;
     this.ctx = null;
     this.inputNodes.clear();

@@ -1,80 +1,54 @@
 <script lang="ts">
-  import { Footswitch, Knob, ModulePanel, PortJack } from '$lib/ui';
+  import { Dial, Lamp, Plate, Stomp, type MachineProps } from '$lib/ui/machine/index.js';
   import type { RustBucketEngine } from './engine.js';
+  import { rustBucketManifest as manifest } from './manifest.js';
 
-  type Props = {
-    engine: RustBucketEngine;
-    connectedPorts?: Set<string>;
-    onPortConnect?: (portId: string) => void;
-    moduleId?: string;
-  };
-
-  let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
+  let { engine, powered, ...mount }: MachineProps<RustBucketEngine> = $props();
 
   let volume = $state(engine.getParameter<number>('volume'));
-  let boostOn = $state(engine.getParameter<number>('boost') > 0.5);
-  let fuzzOn = $state(engine.getParameter<number>('fuzz') > 0.5);
-  let octaveOn = $state(engine.getParameter<number>('octave') > 0.5);
 
-  function setVolume(v: number) { volume = v; engine.setParameter('volume', v); }
-
-  function toggleBoost() { boostOn = !boostOn; engine.setParameter('boost', boostOn ? 1 : 0); }
-  function toggleFuzz() { fuzzOn = !fuzzOn; engine.setParameter('fuzz', fuzzOn ? 1 : 0); }
-  function toggleOctave() { octaveOn = !octaveOn; engine.setParameter('octave', octaveOn ? 1 : 0); }
-
-  function handlePortConnect(portId: string) {
-    onPortConnect?.(portId);
-  }
+  // Three stages in the order the sound goes through them, each with its own switch
+  const stages = $state([
+    { id: 'boost', name: 'Boost', lamp: 'amber' as const, on: engine.getParameter<number>('boost') > 0.5 },
+    { id: 'fuzz', name: 'Fuzz', lamp: 'red' as const, on: engine.getParameter<number>('fuzz') > 0.5 },
+    { id: 'octave', name: 'Octave', lamp: 'green' as const, on: engine.getParameter<number>('octave') > 0.5 },
+  ]);
 </script>
 
-<ModulePanel title="Rust Bucket" gridWidth={4} gridHeight={4}>
-  <div class="top-row">
-    <Knob value={volume} min={0} max={1} label="VOL" onChange={setVolume} />
-    <span class="flow-hint">BOOST → FUZZ → OCT</span>
+<Plate
+  {manifest}
+  {...mount}
+  paint="#9a431c"
+  print="#fdf1d2"
+  shapes={[
+    { points: '0,0 34,0 0,30', fill: '#a84d22' },
+    { points: '100,10 100,52 76,30', fill: '#a84d22' },
+    { points: '14,6 86,6 73,51 27,51', fill: '#7b3212' },
+    { points: '14,6 86,6 84.3,12 15.7,12', fill: '#5f250c' },
+    { points: '0,68 42,62 100,70 100,100 0,100', fill: '#83370f' },
+  ]}
+>
+  <div class="face">
+    <Dial value={volume} min={0} max={1} label="Volume" size={108} onChange={(v) => { volume = v; engine.setParameter('volume', v); }} />
   </div>
-
-  <div class="stomps-row">
-    <Footswitch engaged={boostOn} onToggle={toggleBoost} label="BOOST" />
-    <Footswitch engaged={fuzzOn} onToggle={toggleFuzz} label="FUZZ" />
-    <Footswitch engaged={octaveOn} onToggle={toggleOctave} label="OCT" />
-  </div>
-
-  <div class="ports-row">
-    <PortJack id="audio_in" type="audio" direction="input" label="IN" connected={connectedPorts.has('audio_in')} onConnect={() => handlePortConnect('audio_in')} {moduleId} />
-    <PortJack id="audio_out" type="audio" direction="output" label="OUT" connected={connectedPorts.has('audio_out')} onConnect={() => handlePortConnect('audio_out')} {moduleId} />
-  </div>
-</ModulePanel>
+  {#snippet tread()}
+    <div class="boots">
+      {#each stages as stage, i}
+        {#if i}<i></i>{/if}
+        <div>
+          <Lamp lit={powered && stage.on} label={stage.name} colour={stage.lamp} />
+          <Stomp on={stage.on} label={stage.name} size={70} onPress={() => { stage.on = !stage.on; engine.setParameter(stage.id, stage.on ? 1 : 0); }} />
+          {stage.name}
+        </div>
+      {/each}
+    </div>
+  {/snippet}
+</Plate>
 
 <style>
-  .top-row {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    margin-top: 2px;
-  }
-
-  .flow-hint {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 7px;
-    color: var(--label-color, #a89880);
-    opacity: 0.5;
-    letter-spacing: 0.05em;
-  }
-
-  .stomps-row {
-    display: flex;
-    gap: 18px;
-    justify-content: center;
-    margin-top: 4px;
-  }
-
-  .ports-row {
-    display: flex;
-    justify-content: space-between;
-    width: 100%;
-    padding: 0 4px;
-    margin-top: auto;
-    flex-shrink: 0;
-  }
+  .face { display: grid; justify-items: center; height: 100%; }
+  .boots { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
+  .boots div { display: grid; justify-items: center; gap: 3px; font-size: 12.5px; font-weight: 600; line-height: 16px; letter-spacing: 0.1em; text-transform: uppercase; }
+  /* an arrow from each stage to the next */
+  .boots i { width: 20px; height: 12px; background: var(--print); clip-path: polygon(0 38%, 52% 38%, 52% 0, 100% 50%, 52% 100%, 52% 62%, 0 62%); }
 </style>

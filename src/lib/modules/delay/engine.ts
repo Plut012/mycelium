@@ -15,6 +15,8 @@ export class DelayEngine extends ModuleEngine {
   private wetGain: GainNode | null = null;
   private dryGain: GainNode | null = null;
   private outputGain: GainNode | null = null;
+  /** Hears the echoes as they leave, without the sound that made them. */
+  private echoes: AnalyserNode | null = null;
 
   private currentDelay = 0.5;
   private currentFeedback = 0.3;
@@ -47,6 +49,8 @@ export class DelayEngine extends ModuleEngine {
     // dry + wet -> output
     this.dryGain.connect(this.outputGain);
     this.wetGain.connect(this.outputGain);
+    this.echoes = ctx.createAnalyser();
+    this.wetGain.connect(this.echoes);
 
     this.registerInputNode('audio_in', this.inputGain);
     this.registerOutputNode('audio_out', this.outputGain);
@@ -74,6 +78,10 @@ export class DelayEngine extends ModuleEngine {
     return null;
   }
 
+  getEchoAnalyser(): AnalyserNode | null {
+    return this.echoes;
+  }
+
   destroy(): void {
     for (const node of [
       this.inputGain,
@@ -95,6 +103,7 @@ export class DelayEngine extends ModuleEngine {
     this.wetGain = null;
     this.dryGain = null;
     this.outputGain = null;
+    this.echoes = null;
     this.inputNodes.clear();
     this.outputNodes.clear();
   }

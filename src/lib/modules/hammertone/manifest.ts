@@ -6,7 +6,7 @@ export const hammertoneManifest: ModuleManifest = {
   category: 'effect',
   description: 'Fender Hammertone-style digital reverb — Hall / Room / Plate, no trails. Dry passes at unity; Level is wet-only.',
   gridWidth: 4,
-  gridHeight: 4,
+  gridHeight: 6,
   inputs: [
     { id: 'audio_in', name: 'In',       type: 'audio',   direction: 'input' },
     { id: 'level_cv', name: 'Level CV', type: 'control', direction: 'input' },

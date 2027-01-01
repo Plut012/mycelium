@@ -42,3 +42,17 @@ export function follow(follower: Follower): () => void {
     frame = 0;
   };
 }
+
+/** Follow only while an element is on the screen. What can't be seen needn't move. */
+export function followInView(element: Element, follower: Follower): () => void {
+  let stop: (() => void) | undefined;
+  const watch = new IntersectionObserver((entries) => {
+    stop?.();
+    stop = entries.at(-1)!.isIntersecting ? follow(follower) : undefined;
+  });
+  watch.observe(element);
+  return () => {
+    watch.disconnect();
+    stop?.();
+  };
+}

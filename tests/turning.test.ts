@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { SWEEP, Turn } from '$lib/rack/turning.js';
+import { keyTurn, SWEEP, Turn } from '$lib/rack/turning.js';
 
 const finger = (clientY: number, pointerId = 1) =>
   ({ pointerId, pointerType: 'touch', clientY, movementY: 999 });
@@ -55,4 +55,11 @@ describe('turning', () => {
     for (let y = 299; y > 266; y--) turn.move(finger(y), 1, 7);
     expect(turn.move(finger(266), 1, 7)).toBeCloseTo(5.02);
   });
+});
+
+it('turns by the arrow keys, Home and End, and leaves every other key alone', () => {
+  expect(keyTurn('ArrowUp', 0.5, 0.1)).toBeCloseTo(0.6);
+  expect(keyTurn('ArrowLeft', 0.05, 0.1)).toBe(0);
+  expect([keyTurn('Home', 0.5, 0.1), keyTurn('End', 0.5, 0.1)]).toEqual([0, 1]);
+  expect(keyTurn('a', 0.5, 0.1)).toBeNull();
 });

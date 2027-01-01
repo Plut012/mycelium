@@ -1,16 +1,20 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { FEEL, Spring } from '$lib/rack/motion.js';
   import { mean, needleFor, rms, vuMark } from '$lib/rack/level.js';
-  import { follow } from './clock.js';
+  import { followInView } from './clock.js';
+  import type { Gauge } from './types.js';
 
   type Props = {
-    analyser: AnalyserNode | null;
     label: string;
     powered: boolean;
+    analyser?: AnalyserNode | null;
     /** How loud a sound is, or where a control signal stands between -1 and 1. */
     shows?: 'level' | 'swing';
+    /** Anything else it can point at, instead of an analyser. */
+    gauge?: Gauge;
   };
-  let { analyser, label, powered, shows = 'level' }: Props = $props();
+  let { label, powered, analyser = null, shows = 'level', gauge }: Props = $props();
 
   const SWING = 47;
   const angle = (at: number) => -SWING + at * 2 * SWING;
@@ -24,14 +28,15 @@
     return `M${a.x} ${a.y} A78 78 0 0 1 ${b.x} ${b.y}`;
   };
 
-  interface Tick { at: number; text?: string; hot?: boolean }
+  type Tick = Gauge['ticks'][number];
   const named = new Set([-20, -10, -5, -3, 0, 3]);
   const LEVEL: Tick[] = [-20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3].map((vu) => ({
     at: vuMark(vu), text: named.has(vu) ? String(Math.abs(vu)) : undefined, hot: vu >= 0,
   }));
   const swingText: Record<number, string> = { 0: '−', 5: '0', 10: '+' };
   const DRIFT: Tick[] = Array.from({ length: 11 }, (_, i) => ({ at: i / 10, text: swingText[i] }));
-  const ticks = $derived(shows === 'level' ? LEVEL : DRIFT);
+  const ticks = $derived(gauge?.ticks ?? (shows === 'level' ? LEVEL : DRIFT));
+  const hot = $derived(!gauge && shows === 'level' ? vuMark(0) : 1); // where the red begins
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const feel = calm ? { ...FEEL.needle, damping: 2 * Math.sqrt(FEEL.needle.stiffness) } : FEEL.needle;
@@ -39,28 +44,18 @@
 
   let figure: HTMLElement;
   let needle: SVGGElement;
-  let seen = $state(true); // one that is off the screen needn't move
-
-  $effect(() => {
-    const watch = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; });
-    watch.observe(figure);
-    return () => watch.disconnect();
-  });
 
   const draw = () => needle.setAttribute('transform', `rotate(${angle(spring.position).toFixed(2)} 100 122)`);
 
+  /** A control signal is read from its latest moment, so the needle can follow a quick one. */
+  const LATEST = 256;
+
   $effect(() => {
-    draw();
-    if (!seen) return;
-    const source = powered ? analyser : null;
-    const samples = new Float32Array(source?.fftSize ?? 0);
-    const stop = follow((seconds) => {
-      source?.getFloatTimeDomainData(samples);
-      if (!source) spring.target = 0;
-      else if (shows === 'level') spring.target = Math.min(1.2, needleFor(rms(samples)));
-      else spring.target = 0.5 + mean(samples) / 2;
+    const reads = powered ? (gauge?.read ?? reader()) : null;
+    const stop = followInView(figure, (seconds) => {
+      spring.target = reads?.() ?? 0;
       if (spring.settled) {
-        if (!source) stop(); // at rest until the mains come back
+        if (!reads) stop(); // at rest until the mains come back
         return false;
       }
       spring.step(seconds);
@@ -69,6 +64,17 @@
     });
     return stop;
   });
+
+  function reader(): (() => number) | null {
+    const source = analyser;
+    if (!source) return null;
+    const samples = new Float32Array(source.fftSize);
+    return () => {
+      source.getFloatTimeDomainData(samples);
+      return shows === 'level' ? Math.min(1.2, needleFor(rms(samples))) : 0.5 + mean(samples.subarray(-LATEST)) / 2;
+    };
+  }
+  onMount(draw);
 </script>
 
 <figure class:powered bind:this={figure}>
@@ -85,8 +91,8 @@
     <g clip-path="url(#meter-window)">
       <rect width="200" height="112" fill="#a89a7c" />
       <rect class="light" width="200" height="112" fill="url(#meter-light)" />
-      <path d={arc(0, shows === 'level' ? vuMark(0) : 1)} class="arc" />
-      {#if shows === 'level'}<path d={arc(vuMark(0), 1)} class="arc hot" />{/if}
+      <path d={arc(0, hot)} class="arc" />
+      {#if hot < 1}<path d={arc(hot, 1)} class="arc hot" />{/if}
       {#each ticks as { at, text, hot }}
         {@const a = around(at, 78)}
         {@const b = around(at, text ? 87 : 83)}

@@ -5,8 +5,8 @@ export const euclidManifest: ModuleManifest = {
   name: 'Euclid',
   category: 'source',
   description: 'Euclidean rhythm gate — spreads hits as evenly as possible around a ring of steps. E(3,8) is the tresillo; most grooves live in here somewhere.',
-  gridWidth: 4,
-  gridHeight: 5,
+  gridWidth: 6,
+  gridHeight: 6,
   inputs: [],
   outputs: [
     { id: 'gate_out', name: 'Gate', type: 'control', direction: 'output' },

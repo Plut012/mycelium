@@ -2,8 +2,16 @@
   import { FEEL } from '$lib/rack/motion.js';
   import { knock, Moving } from './moving.svelte.js';
 
-  type Props = { on: boolean; label: string; off: string; held: string; onChange: (on: boolean) => void };
-  let { on, label, off, held, onChange }: Props = $props();
+  type Props = {
+    on: boolean;
+    label: string;
+    off: string;
+    held: string;
+    /** A spring pulls it back up the moment it's let go. */
+    springs?: boolean;
+    onChange: (on: boolean) => void;
+  };
+  let { on, label, off, held, springs = false, onChange }: Props = $props();
 
   const TRAVEL = 68; // from the middle to either end
   const arm = new Moving(() => (on ? 1 : -1), FEEL.lever); // 1 is pulled down
@@ -17,7 +25,15 @@
     knock(22);
     onChange(!on);
   }
+  /** One with a spring follows the hand: down while it's held, and never otherwise. */
+  function hold(pulled: boolean) {
+    if (pulled !== on) throwIt();
+  }
   function down(e: PointerEvent) {
+    if (springs) {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      return hold(true);
+    }
     grip = { id: e.pointerId, from: arm.at, y: e.clientY, moved: false };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   }
@@ -33,6 +49,7 @@
     } else if (grip.moved) arm.place(at);
   }
   function up(e: PointerEvent) {
+    if (springs) return hold(false);
     if (grip?.id !== e.pointerId) return;
     if (grip.moved) arm.send(on ? 1 : -1); // let go too early: it falls back
     else if (e.type === 'pointerup') throwIt();
@@ -41,7 +58,11 @@
   function key(e: KeyboardEvent) {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
-    throwIt();
+    if (!springs) throwIt();
+    else if (!e.repeat) hold(true);
+  }
+  function release() {
+    if (springs) hold(false);
   }
 </script>
 
@@ -56,6 +77,8 @@
   onpointerup={up}
   onpointercancel={up}
   onkeydown={key}
+  onkeyup={release}
+  onblur={release}
 >
   <svg bind:this={svg} viewBox="-45 -115 90 232" aria-hidden="true">
     <defs>
@@ -86,7 +109,7 @@
 </div>
 
 <style>
-  .lever { width: 114px; cursor: grab; touch-action: none; outline: none; }
+  .lever { width: var(--lever, 114px); cursor: grab; touch-action: none; outline: none; }
   .lever:active { cursor: grabbing; }
   svg { display: block; width: 100%; overflow: visible; }
   .ink { stroke: #17142b; stroke-width: 2; stroke-linejoin: round; }

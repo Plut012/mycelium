@@ -6,7 +6,7 @@ export const kingOfToneManifest: ModuleManifest = {
   category: 'effect',
   description: 'Throne of Tone, King voicing — open, transparent overdrive with headroom. The octave-feeder: Mode=OD, low gain, into a saturating stage.',
   gridWidth: 4,
-  gridHeight: 5,
+  gridHeight: 6,
   inputs: [
     { id: 'audio_in',  name: 'In',        type: 'audio',   direction: 'input' },
     { id: 'gain_cv',   name: 'Gain CV',   type: 'control', direction: 'input' },

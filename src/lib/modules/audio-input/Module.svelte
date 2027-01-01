@@ -1,91 +1,40 @@
 <script lang="ts">
-  import { Knob, ModulePanel, PortJack } from '$lib/ui';
-  import type { AudioInputEngine } from './engine.js';
+  import { onMount } from 'svelte';
+  import { Dial, Lamp, Needle, Plate, type MachineProps } from '$lib/ui/machine/index.js';
+  import type { AudioInputEngine, Mic } from './engine.js';
+  import { audioInputManifest as manifest } from './manifest.js';
 
-  type Props = {
-    engine: AudioInputEngine;
-    connectedPorts?: Set<string>;
-    onPortConnect?: (portId: string) => void;
-    moduleId?: string;
-  };
-
-  let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
+  let { engine, powered, ...mount }: MachineProps<AudioInputEngine> = $props();
 
   let gain = $state(engine.getParameter<number>('gain'));
+  let mic = $state<Mic>('asking');
+  onMount(() => engine.onMic((now) => { mic = now; }));
 
-  function setGain(v: number) {
-    gain = v;
-    engine.setParameter('gain', v);
-  }
-
-  function handlePortConnect(portId: string) {
-    onPortConnect?.(portId);
-  }
+  const words = { asking: 'Asking', live: 'Live', refused: 'No mic' };
 </script>
 
-<ModulePanel title="Audio In" gridWidth={2} gridHeight={4}>
-  <div class="status-row">
-    <span class="status-label">MIC</span>
-    <div class="status-led"></div>
+<!-- Output's opposite number: the same cream, with the colour at the other end -->
+<Plate
+  {manifest}
+  {...mount}
+  paint="#f7e0b0"
+  print="#17142b"
+  shapes={[
+    { points: '0,0 100,0 100,46', fill: '#fdf1d2' },
+    { points: '0,58 100,100 0,100', fill: '#7ccbb9' },
+  ]}
+>
+  {#snippet foot()}
+    <div class="mic"><Lamp lit={powered && mic === 'live'} label="Microphone" /><output>{words[mic]}</output></div>
+  {/snippet}
+  <div class="face">
+    <Needle analyser={engine.getAnalyserNode()} label="Coming in" {powered} />
+    <Dial value={gain} min={0} max={4} label="Gain" size={84} onChange={(v) => { gain = v; engine.setParameter('gain', v); }} />
   </div>
-
-  <Knob
-    value={gain}
-    min={0}
-    max={4}
-    label="GAIN"
-    onChange={setGain}
-  />
-
-  <div class="ports">
-    <PortJack
-      id="audio_out"
-      label="OUT"
-      direction="output"
-      type="audio"
-      connected={connectedPorts.has('audio_out')}
-      onConnect={handlePortConnect}
-      {moduleId}
-    />
-  </div>
-</ModulePanel>
+</Plate>
 
 <style>
-  .status-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    justify-content: center;
-  }
-
-  .status-label {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: var(--label-size, 11px);
-    color: var(--label-color, #a89880);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-  }
-
-  .status-led {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--port-glow, #7fba5c);
-    box-shadow: 0 0 5px var(--port-glow, #7fba5c);
-    animation: pulse 2s ease-in-out infinite;
-  }
-
-  @keyframes pulse {
-    0%, 100% { opacity: 0.5; }
-    50% { opacity: 1; }
-  }
-
-  .ports {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    width: 100%;
-    padding: 0 4px;
-    margin-top: auto;
-  }
+  .face { display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 100%; padding: 2px 0 4px; }
+  .face > :global(figure) { width: 160px; }
+  .mic { order: -1; display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
 </style>

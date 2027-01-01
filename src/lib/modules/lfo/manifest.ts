@@ -14,8 +14,8 @@ export const lfoManifest: ModuleManifest = {
       direction: 'output',
     },
   ],
-  gridWidth: 3,
-  gridHeight: 4,
+  gridWidth: 5,
+  gridHeight: 5,
   parameters: [
     {
       id: 'rate',

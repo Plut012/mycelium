@@ -1,15 +1,9 @@
 <script lang="ts">
-  import { Knob, ModulePanel, PortJack } from '$lib/ui';
+  import { BatSwitch, Dial, followInView, Lamp, Plate, Readout, type MachineProps } from '$lib/ui/machine/index.js';
   import { euclideanPattern, type EuclidEngine } from './engine.js';
+  import { euclidManifest as manifest } from './manifest.js';
 
-  type Props = {
-    engine: EuclidEngine;
-    connectedPorts?: Set<string>;
-    onPortConnect?: (portId: string) => void;
-    moduleId?: string;
-  };
-
-  let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
+  let { engine, powered, ...mount }: MachineProps<EuclidEngine> = $props();
 
   let tempo = $state(engine.getParameter<number>('tempo'));
   let steps = $state(engine.getParameter<number>('steps'));
@@ -17,257 +11,115 @@
   let rotate = $state(engine.getParameter<number>('rotate'));
   let running = $state(engine.getParameter<number>('running') > 0.5);
 
-  function setTempo(v: number) { tempo = Math.round(v); engine.setParameter('tempo', tempo); }
-  function setSteps(v: number) { steps = Math.round(v); engine.setParameter('steps', steps); }
-  function setFills(v: number) { fills = Math.round(v); engine.setParameter('fills', fills); }
-  function setRotate(v: number) { rotate = Math.round(v); engine.setParameter('rotate', rotate); }
+  // A clock face with a hole for every step. Each hit has a brass pin in it, and a
+  // thread runs round the pins. The hand is where the pattern has got to.
+  const pattern = $derived(euclideanPattern(steps, fills, rotate));
+  const hole = (i: number, r = 74) => {
+    const a = (i / steps) * 2 * Math.PI;
+    return { x: r * Math.sin(a), y: -r * Math.cos(a) };
+  };
+  const thread = $derived(pattern.flatMap((hit, i) => (hit ? [hole(i)] : [])).map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '));
 
-  function toggleRunning() {
-    running = !running;
-    engine.setParameter('running', running ? 1 : 0);
-  }
+  let face: HTMLElement;
+  let hand: SVGGElement;
+  let struck = $state(-1); // the pin whose gate is open now
 
-  function handlePortConnect(portId: string) {
-    onPortConnect?.(portId);
-  }
-
-  // ── Ring geometry ─────────────────────────────────────────────────────────
-
-  const CX = 100, CY = 100, R = 74;
-
-  function stepAngle(i: number, total: number): number {
-    return (i / total) * Math.PI * 2 - Math.PI / 2; // step 0 at 12 o'clock
-  }
-
-  function dotX(i: number, total: number): number {
-    return CX + R * Math.cos(stepAngle(i, total));
-  }
-
-  function dotY(i: number, total: number): number {
-    return CY + R * Math.sin(stepAngle(i, total));
-  }
-
-  let pattern = $derived(euclideanPattern(steps, fills, rotate));
-
-  // The hits, joined in order, form a near-regular polygon — the signature
-  // geometry of Euclidean rhythms
-  let polygonPoints = $derived(
-    pattern
-      .map((hit, i) => (hit ? `${dotX(i, steps).toFixed(1)},${dotY(i, steps).toFixed(1)}` : null))
-      .filter((p): p is string => p !== null)
-      .join(' ')
-  );
-
-  // ── Playhead + hit flashes ────────────────────────────────────────────────
-
-  let playhead = $state(0);          // [0, 1) around the ring
-  let flashes = $state<number[]>([]); // per-step flash intensity, decaying
-
-  let prevPlayhead = 0;
-  let animFrame = 0;
-
-  function crossed(target: number, from: number, to: number): boolean {
-    if (from === to) return false;
-    return from < to
-      ? target > from && target <= to
-      : target > from || target <= to; // wrapped past 12 o'clock
-  }
-
-  function poll() {
-    playhead = engine.getPlayhead();
-
-    const decayed = (flashes.length === steps ? flashes : new Array(steps).fill(0))
-      .map((f) => f * 0.88);
-
-    if (running) {
-      for (let i = 0; i < steps; i++) {
-        if (pattern[i] && crossed(i / steps, prevPlayhead, playhead)) {
-          decayed[i] = 1;
-        }
-      }
-    }
-
-    flashes = decayed;
-    prevPlayhead = playhead;
-    animFrame = requestAnimationFrame(poll);
-  }
-
+  const show = () => {
+    const at = engine.getPlayhead();
+    hand.setAttribute('transform', `rotate(${(at * 360).toFixed(1)})`);
+    return at * steps;
+  };
   $effect(() => {
-    animFrame = requestAnimationFrame(poll);
-    return () => cancelAnimationFrame(animFrame);
+    if (!powered || !running) {
+      struck = -1;
+      show();
+      return;
+    }
+    return followInView(face, () => {
+      const at = show();
+      const step = Math.floor(at);
+      struck = pattern[step] && at - step < 0.5 ? step : -1;
+      return true;
+    });
   });
 
-  let playheadX = $derived(CX + R * Math.cos(playhead * Math.PI * 2 - Math.PI / 2));
-  let playheadY = $derived(CY + R * Math.sin(playhead * Math.PI * 2 - Math.PI / 2));
+  const some = (...shown: number[]) => (v: number) => (shown.includes(v) ? String(v) : '');
 </script>
 
-<ModulePanel title="Euclid" gridWidth={4} gridHeight={5}>
-  <svg class="ring" viewBox="0 0 200 200" role="img" aria-label="Euclidean rhythm ring">
-    <!-- Step circle guide -->
-    <circle class="guide" cx={CX} cy={CY} r={R} />
-
-    <!-- Hit polygon -->
-    {#if fills >= 2}
-      <polygon class="hit-polygon" points={polygonPoints} />
-    {/if}
-
-    <!-- Playhead: beam from center + comet on the ring -->
-    {#if running}
-      <line class="playhead-beam" x1={CX} y1={CY} x2={playheadX} y2={playheadY} />
-    {/if}
-    <circle class="playhead-dot" class:paused={!running} cx={playheadX} cy={playheadY} r="3.5" />
-
-    <!-- Step dots -->
-    {#each pattern as hit, i (i)}
-      {@const flash = flashes[i] ?? 0}
-      {@const x = dotX(i, steps)}
-      {@const y = dotY(i, steps)}
-      {#if hit && flash > 0.02}
-        <circle class="flash-halo" cx={x} cy={y} r={8 + flash * 10} style:opacity={flash * 0.55} />
-      {/if}
-      <circle
-        class="step-dot"
-        class:hit
-        cx={x} cy={y}
-        r={hit ? 6.5 + flash * 2.5 : 2.5}
-      />
-    {/each}
-
-    <!-- Center readout -->
-    <text class="notation" x={CX} y={CY - 4}>E({Math.min(fills, steps)},{steps})</text>
-    <text class="bpm" x={CX} y={CY + 14}>{tempo} BPM</text>
-  </svg>
-
-  <div class="knobs-row">
-    <Knob value={tempo} min={40} max={240} label="TEMPO" onChange={setTempo} />
-    <Knob value={steps} min={1} max={16} label="STEPS" onChange={setSteps} />
-    <Knob value={fills} min={0} max={16} label="FILLS" onChange={setFills} />
-    <Knob value={rotate} min={0} max={15} label="ROT" onChange={setRotate} />
+<Plate
+  {manifest}
+  {...mount}
+  maker="Evenly, whatever you ask"
+  paint="#322d4d"
+  print="#fdf1d2"
+  shapes={[
+    { points: '0,0 58,0 0,70', fill: '#3d375c' },
+    { points: '100,24 100,100 30,100', fill: '#28243f' },
+    { points: '100,70 100,100 74,100', fill: '#7a3b52' },
+  ]}
+>
+  {#snippet foot()}
+    <div class="run">
+      <BatSwitch on={running} label="Run" onChange={(on) => { running = on; engine.setParameter('running', on ? 1 : 0); }} />
+      <Lamp lit={powered && running} label="Running" colour="green" />
+      Run
+    </div>
+  {/snippet}
+  <div class="face">
+    <div class="clock" bind:this={face}>
+      <svg viewBox="-100 -100 200 200" role="img" aria-label="{Math.min(fills, steps)} hits spread over {steps} steps">
+        <defs>
+          <linearGradient id="euclid-rim" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fff3c4" /><stop offset=".35" stop-color="#b98539" /><stop offset=".6" stop-color="#f8dd95" /><stop offset="1" stop-color="#84591f" />
+          </linearGradient>
+          <radialGradient id="euclid-pin" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff3c4" /><stop offset=".45" stop-color="#d9a94f" /><stop offset="1" stop-color="#84591f" /></radialGradient>
+          <radialGradient id="euclid-lit"><stop offset="0" stop-color="#fff" /><stop offset=".5" stop-color="#ff8a5c" /><stop offset="1" stop-color="#e2402f" /></radialGradient>
+        </defs>
+        <circle cx="6" cy="8" r="97" class="shade" />
+        <circle r="97" fill="url(#euclid-rim)" class="ink" />
+        <circle r="89" class="ink paper" class:powered />
+        <path d="M-63 -63 A89 89 0 0 1 20 -86.7 L-20 86.7 A89 89 0 0 1 -77 44Z" fill="#fff" opacity=".16" />
+        {#each pattern as _, i}{@const p = hole(i)}<circle cx={p.x} cy={p.y} r="3.4" fill="#17142b" />{/each}
+        <polygon points={thread} class="thread" />
+        <g bind:this={hand}>
+          <path d="M5 8 L9 -48 L7 8Z" class="shade" />
+          <path d="M-4.5 16 L-2 -57 L0 -63 L2 -57 L4.5 16Z" class="hand" />
+        </g>
+        <circle r="8" fill="url(#euclid-pin)" class="ink" />
+        {#each pattern as hit, i}
+          {#if hit}
+            {@const p = hole(i)}
+            {#if struck === i}<circle cx={p.x} cy={p.y} r="15" fill="#ff8a5c" opacity=".5" />{/if}
+            <circle cx={p.x + 2} cy={p.y + 3} r="8" class="shade" />
+            <circle cx={p.x} cy={p.y} r="8" fill="url(#euclid-{struck === i ? 'lit' : 'pin'})" class="ink" />
+          {/if}
+        {/each}
+      </svg>
+    </div>
+    <div class="side">
+      <Dial value={tempo} min={40} max={240} label="Tempo" format={(v) => `${Math.round(v)} bpm`} print={String} size={82} onChange={(v) => { tempo = Math.round(v); engine.setParameter('tempo', tempo); }} />
+      <Readout {powered} label="Pattern">{Math.min(fills, steps)} in {steps}</Readout>
+    </div>
+    <div class="dials">
+      <Dial value={steps} min={1} max={16} step={1} label="Steps" print={some(1, 4, 8, 12, 16)} size={56} onChange={(v) => { steps = v; engine.setParameter('steps', v); }} />
+      <Dial value={fills} min={0} max={16} step={1} label="Fills" print={some(0, 4, 8, 12, 16)} size={56} onChange={(v) => { fills = v; engine.setParameter('fills', v); }} />
+      <Dial value={rotate} min={0} max={15} step={1} label="Rotate" print={some(0, 5, 10, 15)} size={56} metal="steel" onChange={(v) => { rotate = v; engine.setParameter('rotate', v); }} />
+    </div>
   </div>
-
-  <div class="bottom-row">
-    <button class="run-btn" class:running onclick={toggleRunning}>
-      {running ? 'RUN' : 'STOP'}
-    </button>
-    <PortJack
-      id="gate_out"
-      type="control"
-      direction="output"
-      label="GATE"
-      connected={connectedPorts.has('gate_out')}
-      onConnect={() => handlePortConnect('gate_out')}
-      {moduleId}
-    />
-  </div>
-</ModulePanel>
+</Plate>
 
 <style>
-  .ring {
-    width: 100%;
-    flex: 1;
-    min-height: 0;
-    display: block;
-    user-select: none;
-  }
-
-  .guide {
-    fill: none;
-    stroke: var(--port-stroke, #5a4a3a);
-    stroke-width: 1;
-    stroke-dasharray: 2 4;
-    opacity: 0.5;
-  }
-
-  .hit-polygon {
-    fill: var(--knob-indicator, #7fba5c);
-    fill-opacity: 0.07;
-    stroke: var(--knob-indicator, #7fba5c);
-    stroke-width: 1;
-    stroke-linejoin: round;
-    opacity: 0.65;
-  }
-
-  .playhead-beam {
-    stroke: var(--knob-indicator, #7fba5c);
-    stroke-width: 1;
-    opacity: 0.3;
-  }
-
-  .playhead-dot {
-    fill: var(--knob-indicator, #7fba5c);
-    opacity: 0.9;
-  }
-  .playhead-dot.paused {
-    opacity: 0.3;
-  }
-
-  .step-dot {
-    fill: var(--port-stroke, #5a4a3a);
-    transition: r 0.06s;
-  }
-  .step-dot.hit {
-    fill: var(--knob-indicator, #7fba5c);
-  }
-
-  .flash-halo {
-    fill: none;
-    stroke: var(--knob-indicator, #7fba5c);
-    stroke-width: 2;
-  }
-
-  .notation {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 16px;
-    font-weight: 700;
-    fill: var(--module-title-color, #c8b89a);
-    text-anchor: middle;
-    letter-spacing: 0.04em;
-  }
-
-  .bpm {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 8px;
-    fill: var(--label-color, #a89880);
-    text-anchor: middle;
-    opacity: 0.7;
-    letter-spacing: 0.08em;
-  }
-
-  .knobs-row {
-    display: flex;
-    gap: 6px;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-
-  .bottom-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    padding: 0 4px;
-    margin-top: auto;
-  }
-
-  .run-btn {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 9px;
-    color: var(--label-color, #a89880);
-    background: rgba(26, 18, 16, 0.6);
-    border: 1px solid var(--port-stroke, #5a4a3a);
-    border-radius: var(--control-radius, 2px);
-    padding: 3px 10px;
-    cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    transition: border-color 0.12s, color 0.12s;
-  }
-  .run-btn.running {
-    color: var(--knob-indicator, #7fba5c);
-    border-color: var(--knob-indicator, #7fba5c);
-    background: rgba(127, 186, 92, 0.08);
-  }
-  .run-btn:hover {
-    border-color: var(--label-color, #a89880);
-  }
+  .face { display: grid; grid-template-columns: 206px 1fr; gap: 0 20px; align-content: space-between; height: 100%; padding: 2px 4px 2px 0; }
+  .side { display: grid; justify-items: center; align-content: center; gap: 14px; }
+  .side > :global(output) { min-width: 96px; }
+  .dials { grid-column: 1 / -1; display: flex; justify-content: space-around; }
+  svg { display: block; width: 100%; overflow: visible; }
+  .ink { stroke: #17142b; stroke-width: 2; }
+  .shade { fill: rgb(18 14 52 / 0.38); }
+  .paper { fill: #a89a7c; transition: fill 0.5s; }
+  .paper.powered { fill: #ffe6ad; }
+  .thread { fill: rgb(179 32 42 / 0.1); stroke: #b3202a; stroke-width: 2.6; stroke-linejoin: round; }
+  .hand { fill: #17142b; }
+  .run { order: -1; display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+  .run > :global(.switch) { width: 34px; }
 </style>

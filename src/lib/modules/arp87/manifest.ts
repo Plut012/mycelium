@@ -5,8 +5,8 @@ export const arp87Manifest: ModuleManifest = {
   name: 'ARP-87',
   category: 'effect',
   description: 'Walrus-style multi-algorithm delay — Digital / Analog / Lo-Fi / Slap, tap tempo, hold tap for self-oscillation swells.',
-  gridWidth: 6,
-  gridHeight: 5,
+  gridWidth: 7,
+  gridHeight: 6,
   inputs: [
     { id: 'audio_in',   name: 'In',         type: 'audio',   direction: 'input' },
     { id: 'time_cv',    name: 'Time CV',    type: 'control', direction: 'input' },

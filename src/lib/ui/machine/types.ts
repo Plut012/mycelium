@@ -16,3 +16,9 @@ export interface MachineProps<Engine extends ModuleEngine> extends Mount {
   /** Turn the mains on. Call it when someone plays. */
   wake: () => void;
 }
+
+/** What a needle points at, and the scale printed behind it. Places run from 0, at rest, to 1. */
+export interface Gauge {
+  ticks: { at: number; text?: string; hot?: boolean }[];
+  read: () => number;
+}

@@ -38,3 +38,12 @@ export class Turn {
     return true;
   }
 }
+
+const ARROWS: Record<string, number> = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 };
+
+/** Where a key turns something to, from 0 at one end to 1 at the other. Null if it isn't a turning key. */
+export function keyTurn(key: string, from: number, step: number): number | null {
+  if (key === 'Home') return 0;
+  if (key === 'End') return 1;
+  return key in ARROWS ? Math.max(0, Math.min(1, from + ARROWS[key] * step)) : null;
+}

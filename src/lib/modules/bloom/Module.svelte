@@ -1,112 +1,71 @@
 <script lang="ts">
-  import { Knob, ModulePanel, PortJack } from '$lib/ui';
-  import type { BloomEngine } from './engine.js';
-  import { bloomZone, bloomRate } from './engine.js';
+  import { NOTE_NAMES } from '$lib/music/theory.js';
+  import type { NoteSpore } from '$lib/music/notes.js';
+  import { Dial, Plate, Readout, type MachineProps } from '$lib/ui/machine/index.js';
+  import { bloomRate, bloomZone, type BloomEngine } from './engine.js';
+  import { bloomManifest as manifest } from './manifest.js';
 
-  type Props = {
-    engine: BloomEngine;
-    connectedPorts?: Set<string>;
-    onPortConnect?: (portId: string) => void;
-    moduleId?: string;
-  };
-
-  let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
+  let { engine, powered, ...mount }: MachineProps<BloomEngine> = $props();
 
   let time = $state(engine.getParameter<number>('time'));
-  let emittedNames = $state('');
 
-  function setTime(v: number) {
-    time = v;
-    engine.setParameter('time', v);
-  }
+  const NAMES = { drone: 'Drone', arp: 'Arp', wash: 'Wash' };
+  const motion = (v: number) => {
+    const rate = bloomRate(v);
+    return NAMES[bloomZone(v)] + (rate ? ` ${rate.toFixed(1)} Hz` : '');
+  };
 
-  let zone = $derived(bloomZone(time));
-  let rate = $derived(bloomRate(time));
-  let zoneLabel = $derived(
-    zone === 'drone' ? 'DRONE' : zone === 'arp' ? `ARP ${rate.toFixed(1)}Hz` : `WASH ${rate.toFixed(0)}Hz`
-  );
-
-  $effect(() => {
-    const unsub = engine.onSpore('note_out', (data) => {
-      const names = (data as { noteNames?: string[] }).noteNames;
-      emittedNames = names && names.length > 0 ? names.join(' ') : '';
-    });
-    return unsub;
-  });
+  // One petal for each note of the octave. It opens when that note is sent on.
+  let sent = $state.raw(engine.getLastEmitted());
+  const open = $derived(new Set(powered ? sent?.activeNotes.map((n) => n % 12) : []));
+  $effect(() => engine.onSpore('note_out', (data) => { sent = data as unknown as NoteSpore; }));
 </script>
 
-<ModulePanel title="Bloom" gridWidth={3} gridHeight={4}>
-  <div class="time-knob">
-    <Knob value={time} min={0} max={1} label="TIME" onChange={setTime} />
+<Plate
+  {manifest}
+  {...mount}
+  maker="Breathes for you"
+  paint="#2f6b4f"
+  print="#fdf1d2"
+  shapes={[
+    { points: '0,0 52,0 30,34 0,44', fill: '#37795b' },
+    { points: '100,100 100,42 72,58 44,100', fill: '#265a42' },
+    { points: '0,100 0,72 26,80 44,100', fill: '#265a42' },
+  ]}
+>
+  <div class="face">
+    <div class="time">
+      <Dial value={time} min={0} max={1} label="Time" format={motion} print={(v) => NAMES[bloomZone(v)]} size={86} onChange={(v) => { time = v; engine.setParameter('time', v); }} />
+      <Readout {powered} label="Motion">{motion(time)}</Readout>
+    </div>
+    <div class="flower">
+      <svg viewBox="-77 -77 154 154" role="img" aria-label="Notes being sent">
+        {#each NOTE_NAMES as name, pc}
+          <g transform="rotate({pc * 30})" class:open={open.has(pc)}>
+            <path d="M0 -22 C-17 -38 -15 -62 0 -74 C15 -62 17 -38 0 -22Z" class="shade" transform="rotate({-pc * 30}) translate(4 5) rotate({pc * 30})" />
+            <path d="M0 -22 C-17 -38 -15 -62 0 -74 C15 -62 17 -38 0 -22Z" class="petal" />
+            <text transform="translate(0 -52) rotate({-pc * 30})" y="4">{name}</text>
+          </g>
+        {/each}
+        <circle r="21" class="heart" /><circle r="13" class="seed" />
+      </svg>
+      <Readout {powered} label="Sending">{sent?.noteNames.join(' ')}</Readout>
+    </div>
   </div>
-
-  <div class="zone-display">
-    <span class="zone-label" class:moving={zone !== 'drone'}>{zoneLabel}</span>
-    <span class="emitted">{emittedNames || ' '}</span>
-  </div>
-
-  <div class="ports-row">
-    <PortJack
-      id="note_in"
-      type="spore"
-      direction="input"
-      label="NOTE"
-      connected={connectedPorts.has('note_in')}
-      onConnect={() => onPortConnect?.('note_in')}
-      {moduleId}
-    />
-    <PortJack
-      id="note_out"
-      type="spore"
-      direction="output"
-      label="NOTE"
-      connected={connectedPorts.has('note_out')}
-      onConnect={() => onPortConnect?.('note_out')}
-      {moduleId}
-    />
-  </div>
-</ModulePanel>
+</Plate>
 
 <style>
-  .time-knob {
-    display: flex;
-    justify-content: center;
-    /* The Time knob is one of the Tin's two big performance knobs */
-    --knob-size: 64px;
-  }
-
-  .zone-display {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-  }
-
-  .zone-label {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--label-color, #a89880);
-  }
-
-  .zone-label.moving {
-    color: var(--knob-indicator, #7fba5c);
-  }
-
-  .emitted {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 9px;
-    color: var(--knob-indicator, #7fba5c);
-    opacity: 0.75;
-    min-height: 11px;
-  }
-
-  .ports-row {
-    display: flex;
-    justify-content: space-between;
-    width: 100%;
-    padding: 0 4px;
-    margin-top: auto;
-  }
+  .face { display: grid; grid-template-columns: 138px 1fr; gap: 10px; align-items: end; height: 100%; padding-bottom: 8px; }
+  .time { display: grid; gap: 12px; justify-items: center; }
+  .time > :global(output) { width: 128px; }
+  .flower { display: grid; gap: 10px; }
+  svg { display: block; width: 100%; overflow: visible; }
+  .shade { fill: rgb(18 14 52 / 0.35); }
+  .petal { fill: #7d3450; stroke: #17142b; stroke-width: 1.8; transform-origin: 0 -22px; transform: scale(0.9); transition: transform 0.16s cubic-bezier(0.3, 1.7, 0.5, 1), fill 0.12s; }
+  .open .petal { fill: #ffa9cb; transform: scale(1.06); }
+  text { fill: #fbd9e4; font: 600 10.5px 'Jost Variable', sans-serif; text-anchor: middle; }
+  .open text { fill: #17142b; }
+  .heart { fill: #17142b; }
+  .seed { fill: #d9a94f; stroke: #fff3c4; stroke-width: 1.5; }
+  @media (prefers-reduced-motion: reduce) { .petal { transition: none; } }
 </style>

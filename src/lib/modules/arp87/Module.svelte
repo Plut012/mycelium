@@ -1,259 +1,96 @@
 <script lang="ts">
-  import { Footswitch, Knob, ModulePanel, PortJack } from '$lib/ui';
+  import { BatSwitch, Dial, Lamp, Lever, Plate, PushKeys, Readout, Stomp, type MachineProps } from '$lib/ui/machine/index.js';
   import { RATIO_LABELS, type Arp87Engine, type DelayProgram } from './engine.js';
+  import { arp87Manifest as manifest } from './manifest.js';
 
-  type Props = {
-    engine: Arp87Engine;
-    connectedPorts?: Set<string>;
-    onPortConnect?: (portId: string) => void;
-    moduleId?: string;
-  };
-
-  let { engine, connectedPorts = new Set(), onPortConnect, moduleId }: Props = $props();
+  let { engine, powered, ...mount }: MachineProps<Arp87Engine> = $props();
 
   let level = $state(engine.getParameter<number>('level'));
   let dampen = $state(engine.getParameter<number>('dampen'));
   let repeats = $state(engine.getParameter<number>('repeats'));
-  let ratioIdx = $state(engine.getParameter<number>('ratio'));
+  let ratio = $state(engine.getParameter<number>('ratio'));
   let x = $state(engine.getParameter<number>('x'));
   let program = $state(engine.getParameter<DelayProgram>('program'));
+  let interval = $state(engine.getParameter<number>('interval'));
   let trails = $state(engine.getParameter<number>('trails') > 0.5);
   let engaged = $state(engine.getParameter<number>('engaged') > 0.5);
+  let runaway = $state(engine.isOscillating());
 
-  function setLevel(v: number) { level = v; engine.setParameter('level', v); }
-  function setDampen(v: number) { dampen = v; engine.setParameter('dampen', v); }
-  function setRepeats(v: number) { repeats = v; engine.setParameter('repeats', v); }
-  function setX(v: number) { x = v; engine.setParameter('x', v); }
-
-  function setRatio(v: number) {
-    ratioIdx = Math.round(v);
-    engine.setParameter('ratio', ratioIdx);
-  }
-
-  function setProgram(p: DelayProgram) {
-    program = p;
-    engine.setParameter('program', p);
-  }
-
-  function toggleTrails() {
-    trails = !trails;
-    engine.setParameter('trails', trails ? 1 : 0);
-  }
-
-  function toggleEngaged() {
-    engaged = !engaged;
-    engine.setParameter('engaged', engaged ? 1 : 0);
-  }
-
-  function handlePortConnect(portId: string) {
-    onPortConnect?.(portId);
-  }
-
-  // ── TAP button: short press = tap tempo, hold = feedback runaway ─────────
-
-  let holdTimer: ReturnType<typeof setTimeout> | null = null;
-  let holding = $state(false);
-
-  function tapDown() {
-    holdTimer = setTimeout(() => {
-      holding = true;
-      engine.setOscillate(true);
-    }, 400);
-  }
-
-  function tapUp() {
-    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
-    if (holding) {
-      holding = false;
-      engine.setOscillate(false);
-    } else {
-      engine.tap();
-    }
-  }
-
-  // Tempo LED blink + delay-time readout
-  let delayMs = $state(250);
-  let blink = $state(false);
-  let animFrame = 0;
-
-  function poll() {
-    delayMs = engine.getDelayMs();
-    blink = (performance.now() % delayMs) / delayMs < 0.15;
-    animFrame = requestAnimationFrame(poll);
-  }
-
-  $effect(() => {
-    animFrame = requestAnimationFrame(poll);
-    return () => cancelAnimationFrame(animFrame);
-  });
-
-  const programs: { value: DelayProgram; label: string }[] = [
-    { value: 'digital', label: 'DIG' },
-    { value: 'analog',  label: 'ANA' },
-    { value: 'lofi',    label: 'LOFI' },
-    { value: 'slap',    label: 'SLAP' },
+  const programs = [
+    { id: 'digital', name: 'Digital' },
+    { id: 'analog', name: 'Analog' },
+    { id: 'lofi', name: 'Lo-fi' },
+    { id: 'slap', name: 'Slap' },
   ];
+
+  const delay = $derived((void ratio, void program, void interval, Math.round(engine.getDelayMs())));
+
+  function tap() {
+    engine.tap();
+    interval = engine.getParameter<number>('interval');
+  }
+  function run(on: boolean) {
+    runaway = on;
+    engine.setOscillate(on);
+  }
+  $effect(() => () => engine.setOscillate(false)); // never left running with nobody at the lever
 </script>
 
-<ModulePanel title="ARP-87" gridWidth={6} gridHeight={5}>
-  <div class="knobs-row">
-    <Knob value={level} min={0} max={1} label="LEVEL" onChange={setLevel} />
-    <Knob value={dampen} min={0} max={1} label="DAMP" onChange={setDampen} />
-    <Knob value={repeats} min={0} max={1} label="REP" onChange={setRepeats} />
-  </div>
-  <div class="knobs-row">
-    <Knob value={ratioIdx} min={0} max={4} label="RATIO" onChange={setRatio} />
-    <Knob value={x} min={0} max={1} label="X" onChange={setX} />
-    <div class="readout">
-      <span class="ms">{Math.round(delayMs)}ms</span>
-      <span class="div">{program === 'slap' ? 'TIME' : RATIO_LABELS[ratioIdx]}</span>
+<Plate
+  {manifest}
+  {...mount}
+  paint="#4a3a82"
+  print="#fdf1d2"
+  shapes={[
+    { points: '0,0 100,0 100,26 0,26', fill: '#57468f' },
+    { points: '0,53.4 100,53.4 100,57 0,57', fill: '#f0836a' },
+    { points: '0,58.4 100,58.4 100,61 0,61', fill: '#e07b9f' },
+    { points: '0,62.3 100,62.3 100,64 0,64', fill: '#b35f9c' },
+    { points: '0,65.1 100,65.1 100,100 0,100', fill: '#3a2d69' },
+  ]}
+>
+  <div class="face">
+    <div class="left">
+      <div class="dials">
+        <Dial value={level} min={0} max={1} label="Level" size={54} onChange={(v) => { level = v; engine.setParameter('level', v); }} />
+        <Dial value={repeats} min={0} max={1} label="Repeats" size={54} onChange={(v) => { repeats = v; engine.setParameter('repeats', v); }} />
+        <Dial value={dampen} min={0} max={1} label="Dampen" size={54} onChange={(v) => { dampen = v; engine.setParameter('dampen', v); }} />
+        <Dial value={x} min={0} max={1} label="X" size={54} metal="steel" onChange={(v) => { x = v; engine.setParameter('x', v); }} />
+      </div>
+      <div class="time">
+        <PushKeys options={programs} value={program} label="Program" onChange={(p) => { program = p as DelayProgram; engine.setParameter('program', p); }} />
+        <Dial value={ratio} min={0} max={4} step={1} label="Ratio" format={(v) => RATIO_LABELS[v]} size={56} onChange={(v) => { ratio = v; engine.setParameter('ratio', v); }} />
+        <Readout {powered} label="Delay time">{delay} ms</Readout>
+      </div>
     </div>
+    <div class="lever"><Lever springs on={runaway} label="Runaway: hold for endless repeats" off="Steady" held="Runaway" onChange={run} /></div>
   </div>
-
-  <div class="switch-row">
-    {#each programs as p}
-      <button class="mode-btn" class:active={program === p.value} onclick={() => setProgram(p.value)}>
-        {p.label}
-      </button>
-    {/each}
-    <button class="mode-btn trails" class:active={trails} onclick={toggleTrails} title="Tail rings out on bypass">
-      TRLS
-    </button>
-  </div>
-
-  <div class="bottom-bar">
-    <Footswitch {engaged} onToggle={toggleEngaged} label="DELAY" />
-    <button
-      class="tap-btn"
-      class:holding
-      onpointerdown={tapDown}
-      onpointerup={tapUp}
-      onpointerleave={tapUp}
-      title="Tap tempo — hold for runaway feedback"
-    >
-      <span class="tap-led" class:on={blink && engaged}></span>
-      TAP
-    </button>
-    <div class="ports-group">
-      <PortJack id="audio_in" type="audio" direction="input" label="IN" connected={connectedPorts.has('audio_in')} onConnect={() => handlePortConnect('audio_in')} {moduleId} />
-      <PortJack id="time_cv" type="control" direction="input" label="T.CV" connected={connectedPorts.has('time_cv')} onConnect={() => handlePortConnect('time_cv')} {moduleId} />
-      <PortJack id="repeats_cv" type="control" direction="input" label="R.CV" connected={connectedPorts.has('repeats_cv')} onConnect={() => handlePortConnect('repeats_cv')} {moduleId} />
-      <PortJack id="x_cv" type="control" direction="input" label="X.CV" connected={connectedPorts.has('x_cv')} onConnect={() => handlePortConnect('x_cv')} {moduleId} />
-      <PortJack id="audio_out" type="audio" direction="output" label="OUT" connected={connectedPorts.has('audio_out')} onConnect={() => handlePortConnect('audio_out')} {moduleId} />
+  {#snippet tread()}
+    <div class="boots">
+      <div class="boot"><Lamp lit={powered && engaged} label="Engaged" /><Stomp on={engaged} label="ARP-87" size={78} onPress={() => { engaged = !engaged; engine.setParameter('engaged', engaged ? 1 : 0); }} /><span>Delay</span></div>
+      <div class="boot">
+        <!-- Blinks at the tempo of the echoes -->
+        {#key delay}<span class="beat" class:beating={powered && engaged} style:--beat="{delay}ms"><Lamp lit={powered && engaged} label="Tempo" colour="amber" /></span>{/key}
+        <Stomp label="Tap tempo" title="Step twice in time" size={78} onPress={tap} /><span>Tap</span>
+      </div>
+      <div class="trails"><Lamp lit={powered && trails} label="Trails" colour="green" /><BatSwitch on={trails} label="Trails: echoes ring on when stepped off" onChange={(on) => { trails = on; engine.setParameter('trails', on ? 1 : 0); }} /><span>Trails</span></div>
     </div>
-  </div>
-</ModulePanel>
+  {/snippet}
+</Plate>
 
 <style>
-  .knobs-row {
-    display: flex;
-    gap: 8px;
-    justify-content: center;
-    align-items: center;
-  }
-
-  .readout {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1px;
-    min-width: 44px;
-  }
-  .ms {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 10px;
-    font-weight: 700;
-    color: var(--knob-indicator, #7fba5c);
-  }
-  .div {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 7px;
-    color: var(--label-color, #a89880);
-    opacity: 0.7;
-  }
-
-  .switch-row {
-    display: flex;
-    gap: 3px;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-
-  .mode-btn {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 8px;
-    color: var(--label-color, #a89880);
-    background: rgba(26, 18, 16, 0.6);
-    border: 1px solid var(--port-stroke, #5a4a3a);
-    border-radius: var(--control-radius, 2px);
-    padding: 3px 5px;
-    cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    transition: border-color 0.1s, color 0.1s;
-  }
-  .mode-btn.active {
-    color: var(--knob-indicator, #7fba5c);
-    border-color: var(--knob-indicator, #7fba5c);
-    background: rgba(127, 186, 92, 0.08);
-  }
-  .mode-btn.trails.active {
-    color: var(--spore-glow, #b490ff);
-    border-color: var(--spore-glow, #b490ff);
-    background: rgba(180, 144, 255, 0.08);
-  }
-  .mode-btn:hover:not(.active) {
-    border-color: var(--label-color, #a89880);
-  }
-
-  .tap-btn {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 8px;
-    color: var(--label-color, #a89880);
-    background: rgba(26, 18, 16, 0.6);
-    border: 1px solid var(--port-stroke, #5a4a3a);
-    border-radius: var(--control-radius, 2px);
-    padding: 4px 7px;
-    cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    user-select: none;
-    transition: border-color 0.1s, color 0.1s;
-  }
-  .tap-btn.holding {
-    color: #e06050;
-    border-color: #e06050;
-    background: rgba(224, 96, 80, 0.1);
-  }
-
-  .tap-led {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.5);
-    border: 1px solid var(--port-stroke, #5a4a3a);
-  }
-  .tap-led.on {
-    background: var(--knob-indicator, #7fba5c);
-    box-shadow: 0 0 4px var(--knob-indicator, #7fba5c);
-  }
-
-  .bottom-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    flex-shrink: 0;
-    padding: 0 2px;
-    margin-top: auto;
-    gap: 4px;
-  }
-
-  .ports-group {
-    display: flex;
-    gap: 5px;
-  }
+  .face { display: flex; justify-content: space-between; height: 100%; }
+  .left { display: flex; flex-direction: column; justify-content: space-between; width: 346px; }
+  .dials, .time { display: flex; align-items: center; justify-content: space-between; }
+  .time > :global(.keys) { width: 136px; }
+  .time > :global(output) { width: 84px; }
+  .lever { --lever: 84px; margin-right: -4px; }
+  .boots { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; font-size: 12.5px; font-weight: 600; line-height: 16px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .boots > div { display: grid; grid-template-columns: auto auto; align-items: center; justify-items: center; gap: 2px 9px; }
+  .boot span:last-child { grid-column: 2; }
+  .trails > :global(.switch) { width: 44px; }
+  .beat { display: block; border-radius: 50%; }
+  .beating :global(.lamp) { animation: beat var(--beat) linear infinite; }
+  @keyframes beat { 0%, 22% { filter: none; } 34%, 100% { filter: brightness(0.36) saturate(1.3); } }
+  @media (prefers-reduced-motion: reduce) { .beating :global(.lamp) { animation: none; } }
 </style>

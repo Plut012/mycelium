@@ -12,8 +12,8 @@ export const gainManifest: ModuleManifest = {
   outputs: [
     { id: 'audio_out', name: 'Out', type: 'audio', direction: 'output' },
   ],
-  gridWidth: 2,
-  gridHeight: 4,
+  gridWidth: 3,
+  gridHeight: 5,
   parameters: [
     {
       id: 'gain',

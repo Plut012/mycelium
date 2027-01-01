@@ -5,8 +5,8 @@ export const reverbManifest: ModuleManifest = {
   name: 'Reverb',
   category: 'effect',
   description: 'Convolution reverb — adds natural room space and warmth.',
-  gridWidth: 3,
-  gridHeight: 4,
+  gridWidth: 5,
+  gridHeight: 5,
   inputs: [
     { id: 'audio_in', name: 'Audio In', type: 'audio', direction: 'input' },
   ],
