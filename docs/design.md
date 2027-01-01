@@ -1,21 +1,20 @@
 # Design
 
-**Status (proposed):** built from the user's words and pictures, and shown in
-`/showcase#freeze`. Not agreed until they've played with it.
+The machines, the peg wall, both boards and cables in front are agreed. Anything
+marked **(proposed)** isn't. See parts of it working at `/showcase`.
 
 ## The vibe
 
-An evening in a space-age lounge, around 1962. Outside, a violet dusk and a
-ringed planet. In front of you, machines somebody cared about: bold enamel,
-turned brass, warm little meters. You bought them, you know their quirks, and
+A lab bench in a space-age lounge, around 1962. In front of you, a wall of
+machines somebody cared about: bold enamel, turned brass, warm little meters.
+It invites you to rearrange it and see what happens. You bought them, you know their quirks, and
 they're switched on. It's glamorous and a bit funny, and the sound is serious.
 
 ## The two dials
 
 - **Realness:** the machines are entirely sincere. One dry joke per machine at
   most, in the small lettering, never on a control's label.
-- **Cartoon:** the scene is a flat painted poster. The machines lean less that
-  way: flat paint and ink lines, but metal that catches light.
+- **Cartoon:** a little. Flat paint and ink lines, but metal that catches light.
 
 ## Three rules
 
@@ -28,6 +27,18 @@ they're switched on. It's glamorous and a bit funny, and the sound is serious.
 3. **Metal is for touching.** What you can move is metal or bakelite with real
    light on it. What you can't is flat paint. You can tell what to grab at once.
 
+## The wall
+
+- A plain peg wall, with no scenery. The holes are the grid, and they're real:
+  a machine bolts to the nearest ones.
+- Machines go anywhere. Leave gaps, make clusters, or push them flush together
+  into a console.
+- Two boards, switchable: **navy** and **cream**. On cream, a pale machine needs
+  its steel edge and shadow to stand clear.
+- Jacks sit along a machine's bottom edge: in on the left, out on the right.
+- Cables hang in front of everything, each in its own colour. While a hand is on
+  a control, any cable crossing it fades **(proposed)**.
+
 ## Look
 
 - **Light:** one low sun from the upper left. It stays still when a knob turns.
@@ -36,14 +47,15 @@ they're switched on. It's glamorous and a bit funny, and the sound is serious.
 - **Paint:** each machine has its own enamel in three or four flat shapes cut at
   bold angles, and its own pattern. Freeze is a teal and pink slash; Halo is
   sun rays.
-- **Layout:** sound comes in top left and leaves bottom right.
 - **Type:** Jost for lettering, like engraved Futura. Yellowtail for the chrome
   name badge, nowhere else. Both are bundled, so they work offline.
 
 | Role | Colours |
 |---|---|
 | Ink | `#17142b` |
-| Dusk, top to horizon | `#20205f` `#2c3088` `#3f46ad` `#6462c6` `#a67fd0` `#ec9dc0` |
+| Navy board: face, hole, hole rim | `#2a2a57` `#14142f` `#3f3f74` |
+| Cream board: face, hole, hole rim | `#eadfc2` `#a3936f` `#f8f0d9` |
+| Cables | `#f09bbd` `#5cc4ae` `#f3c862` `#f08a5a` |
 | Enamel | teal `#36a898`, pink `#f09bbd`, cream `#f7e0b0`, mustard `#e9a92b`, orange `#dd6b2b`, oxblood `#8c2f2b` |
 | Metal | brass `#d9a94f`, steel `#b9bcc4` |
 | Meters | lit `#ffd98a`, hot zone `#b3202a` |
@@ -58,6 +70,7 @@ Reduced-motion settings are respected.
 
 ## Not this
 
+- A painted scene behind the machines.
 - The old Ancient Forest look: brown panels, green glow, monospace.
 - Neon, glass blur, soft grey cards.
 - Photographic rust or grime. Wear belongs in the story, not in a texture.

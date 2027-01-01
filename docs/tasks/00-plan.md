@@ -1,7 +1,7 @@
 # Plan
 
 Index only. Each task is built by a fresh agent from its own doc.
-Details marked (proposed) in a task haven't been agreed.
+Numbers are names, not the order. Details marked (proposed) in a task haven't been agreed.
 
 ## 1. A rack you can trust
 - [x] [01 Parameters](01-parameters.md): save, share and knobs all agree. Needs nothing.
@@ -12,7 +12,13 @@ reload the page. It works if it comes back sounding and looking the same.
 
 ## 2. Building a path feels organised
 - [x] [03 Layout and starters](03-layout-and-starters.md): signal reads left to right; three starters replace the presets; the visuals become replaceable. Needs 01.
-- [ ] [04 Fast patching](04-fast-patching.md): search modules, drop one onto a cable. Needs 02, 03.
+- [ ] [12 The wall](12-the-wall.md): the peg wall, both boards, and the starters' machines in the new look. Needs 03.
+- [ ] [13 Every machine](13-every-machine.md): the other modules get the new look; the old one goes. Needs 12.
+
+**Play gate: the look.** Play all three starters, then build a patch of pedals. It
+works if it feels like a wall of real machines you own.
+
+- [ ] [04 Fast patching](04-fast-patching.md): search modules, drop one onto a cable. Needs 02, 13.
 
 **Play gate B.** Build a five-module path from an empty rack. It works if it
 takes under a minute and you can read the result at a glance.
