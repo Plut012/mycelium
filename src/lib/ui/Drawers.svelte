@@ -162,8 +162,10 @@
     ul { padding: 16px 12px 8px; }
   }
   @media (max-height: 520px) {
-    .front { height: 40px; grid-auto-flow: column; }
-    .pull { width: 26px; height: 11px; }
+    .front { grid-column: auto; height: 42px; gap: 3px; }
+    .fronts { grid-template-columns: repeat(7, 1fr); padding-block: 3px 4px; }
+    .label { font-size: 12.5px; line-height: 15px; box-shadow: 0 0 0 2px #d9a94f, 0 0 0 3.5px #17142b; }
+    .pull { width: 32px; height: 10px; }
     ul { padding: 12px 14px 6px; }
   }
   @media (prefers-reduced-motion: reduce) { .front, .pull, .machine { transition: none; } }

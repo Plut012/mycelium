@@ -38,6 +38,7 @@
   p { margin-top: 6px; line-height: 1.4; }
   button {
     display: grid;
+    align-content: start;
     gap: 2px;
     padding: 12px 16px;
     border: 0;
@@ -50,6 +51,11 @@
   }
   button:hover { background: #fff0cf; }
   button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  /* A phone on its side: in a row */
+  @media (max-height: 520px) {
+    .starters { width: min(780px, calc(100% - 24px)); max-height: calc(100% - 16px); padding: 14px 18px; grid-template-columns: repeat(3, 1fr); overflow-y: auto; }
+    h2, p { grid-column: 1 / -1; }
+  }
   .name { font-size: 18px; font-weight: 600; }
   .description { line-height: 1.35; }
 </style>

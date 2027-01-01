@@ -35,19 +35,31 @@ phone, Hex Qwerty for a laptop. Play on the front of each machine, or fill the
 screen with Duet's or Hex Keys' PLAY button, or Monitor's FULL. Hex Qwerty also plays from your
 keyboard.
 
-Machines hang on a peg wall, navy or cream. Drag one by its paint to move it; on
-a phone, hold it first. Drag the bare wall to look around. On a phone, tap a
-machine twice to come closer.
+Machines hang on a peg wall, navy or cream, and wait in the drawers along the bottom.
 
-To patch, click one port and then another. To unplug, click a cable, then its ×
-or press Delete. Tidy arranges the rack so signal reads left to right, and
-hangs long cables over pegs to keep them off the dials. Save, Load, New and Share are
-in the header too; saves stay in this browser.
+| To | With a mouse | With a finger |
+|---|---|---|
+| Hang a machine | Open a drawer, drag one out or click it | The same |
+| Move one | Drag its paint | Hold it, then drag |
+| Put one away | Drag it to the drawers | The same |
+| Plug in | Drag from a jack to another, or click both | The same |
+| Add what fits | Let a new cable go over bare wall and choose | The same |
+| Unplug | Right-click the cable, or pull its plug out | Pull its plug out |
+| Put a machine in a cable | Drop it on the cable | The same |
+| Undo, redo | Ctrl+Z, Ctrl+Shift+Z | In the menu |
+| See everything, and go back | Double-click bare wall | Whole wall, at the top |
+
+By keyboard: Tab reaches machines, jacks and cables. Enter on a jack picks up a cable;
+Enter on the same jack again, or on a cable, shows what fits. Arrows move a machine,
+Delete takes away what has the focus, and Home shows everything.
+
+Walls save themselves in this browser. The menu has the others, a new one, a link to
+share, and Tidy, which arranges machines so signal reads left to right and hangs long
+cables over pegs. Click the wall's name to rename it.
 
 ## Adding a module
 
-Each is a folder in `src/lib/modules/` with a manifest, an engine and a UI
-component. See [the architecture](docs/architecture.md).
+Each is a folder in `src/lib/modules/` with a manifest, an engine and a front. See [the architecture](docs/architecture.md).
 
 ## Older work
 

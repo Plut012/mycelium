@@ -51,12 +51,12 @@
     <div class="board">
       <RackCanvas />
       <PatchHint />
+      <NoticeBar />
     </div>
     <Drawers />
     <FitTray />
     <Hand />
   </main>
-  <NoticeBar />
 </div>
 
 <style>
@@ -73,6 +73,9 @@
     color: var(--paper);
     font: 500 16px 'Jost Variable', 'Futura', sans-serif;
   }
+  /* A hand that carries things across here mustn't select the lettering. Fields still can */
+  .workspace { user-select: none; -webkit-user-select: none; }
+  .workspace :global(input) { user-select: text; -webkit-user-select: text; }
   .main { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
   .board { position: relative; display: flex; flex: 1; min-height: 0; }
 </style>

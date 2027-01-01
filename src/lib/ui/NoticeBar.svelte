@@ -24,11 +24,11 @@
 
 <style>
   .region {
-    position: fixed;
-    top: 66px;
+    position: absolute;
+    bottom: 14px; /* in reach of a thumb, and clear of the menu */
     left: 50%;
     transform: translateX(-50%);
-    z-index: 150;
+    z-index: 60;
     width: max-content;
     max-width: min(560px, calc(100vw - 32px));
   }

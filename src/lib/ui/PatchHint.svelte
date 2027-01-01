@@ -12,7 +12,7 @@
 
 <style>
   .patch-hint {
-    position: absolute; bottom: 14px; left: 50%; z-index: 30; transform: translateX(-50%);
+    position: absolute; top: 14px; left: 50%; z-index: 30; transform: translateX(-50%);
     display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 28px); min-height: 46px; padding: 0 6px 0 18px;
     border-radius: 23px; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 2px var(--ink);
   }

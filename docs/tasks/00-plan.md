@@ -15,7 +15,7 @@ reload the page. It works if it comes back sounding and looking the same.
 - [x] [12 The wall](12-the-wall.md): the peg wall, both boards, and the starters' machines in the new look. Needs 03.
 - [x] [13 Every machine](13-every-machine.md): the other modules get the new look; the old one goes. Needs 12.
 
-- [ ] [14 Hands on](14-hands-on.md): plug, pull, drag and put away; drawers; undo; everything saves itself. Needs 13.
+- [x] [14 Hands on](14-hands-on.md): plug, pull, drag and put away; drawers; undo; everything saves itself. Needs 13.
 - [ ] [15 Fewer, clearer machines](15-fewer-clearer.md): merges, plain names, knobs that click, no footswitches. Needs 14.
 
 **Play gate B.** Build a five-machine patch from an empty wall, then change your

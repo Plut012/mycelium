@@ -40,6 +40,8 @@ their quirks, and they're switched on. It's glamorous and a bit funny, and the s
   for notes.
 - Cables hang in front of everything, each in its own colour. While a hand is on
   a control, any cable crossing it fades **(proposed)**.
+- Along the bottom are seven lab drawers: a painted front, a card in a brass holder,
+  a cup to pull. Inside lie the machines themselves, small and switched off.
 - Tidy dresses long cables over steel pegs in the board's holes, so they run
   between machines and not across their dials **(proposed)**.
 
@@ -52,6 +54,14 @@ names and looks belong to themes that come later, on top of this.
 **With your hands, not with menus.** Plug, pull, drag, drop, put away. If something
 needs a button or a dialog, look first for the gesture. Simple, robust and vibey, in
 that order.
+
+**Say it before it happens.** While something is in the hand, the wall shows what
+letting go would do: pegs light where a machine would land, a cable runs through the
+machine that would go in it, jacks that fit glow and the rest go quiet, and a paper tag
+says it in two or three words. Escape puts everything back.
+
+**Undo instead of asking.** Nothing asks "are you sure?". It happens, and a notice
+offers it back.
 
 **Shape says how it moves** (task 15).
 
@@ -94,6 +104,8 @@ in task 13 go in task 15.
 ## Motion and sound
 
 Movement comes from `src/lib/rack/motion.ts`, so weight is tuned in one place.
+A cable's slack swings after its ends, a plug clicks home into a jack, a cable that
+comes out falls off the wall, and a drawer knocks at the end of its runners.
 Meters warm up with the mains. On phones, detents and switches tap the
 fingertip. Parts make no sound of their own: that space belongs to the music.
 Reduced-motion settings are respected.

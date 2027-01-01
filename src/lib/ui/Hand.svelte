@@ -116,7 +116,7 @@
     {/if}
   </Canvas>
   {#if saying}
-    <span class="tag" class:touch={touchFirst.current} style:left="{hand.x}px" style:top="{hand.y}px">{saying}</span>
+    <span class="tag" class:touch={touchFirst.current} class:left={!touchFirst.current && hand.x > view.middle.x * 2 - 170} style:left="{hand.x}px" style:top="{hand.y}px">{saying}</span>
   {/if}
 </div>
 
@@ -128,5 +128,6 @@
     position: absolute; padding: 3px 11px; border: 2px solid #17142b; border-radius: 6px; background: #fff4d6; color: #17142b;
     font-size: 16px; font-weight: 600; white-space: nowrap; transform: translate(18px, -46px);
   }
+  .tag.left { transform: translate(calc(-100% - 18px), -46px); }
   .tag.touch { transform: translate(-50%, -84px); }
 </style>
