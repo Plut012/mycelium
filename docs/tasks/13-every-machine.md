@@ -25,7 +25,7 @@ finished machines from 12 as examples.
    "Whole wall" never covers a control you need.
 8. Delete the old panel, knob, toggle, footswitch and display components, and
    `oldPanels` in `src/lib/themes/shared.ts`.
-7. Sizes change again, so raise `RackState.version`; older racks are tidied as they
+9. Sizes change again, so raise `RackState.version`; older racks are tidied as they
    open. Squeezer and ARP-87 were widened in 12 only to show their OUT jacks.
 
 **Out.** New sounds or parameters, renaming the pedals (11).
