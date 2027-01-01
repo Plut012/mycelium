@@ -3,6 +3,7 @@
 Building an audio path in the rack. Read with [the vision](../vision.md).
 
 **Rules**
+- Hands, not menus. Patching is plugging, pulling, dragging and putting away.
 - One source of truth per parameter. The knob, the sound and the save agree.
 - Anything you can do, you can undo: every cable unplugs, every save deletes.
 - The app does the tidying. You decide what connects; it can handle where
@@ -18,7 +19,8 @@ minute. Dropping a delay into a chain means dropping it on the cable.
 **What would ruin it**
 - A saved sound that comes back different.
 - Tidying that moves things you placed on purpose.
-- A long module list you have to read to find anything.
+- A long module list you have to read to find anything. It makes a playful thing
+  feel technical.
 
 **Connects to.** Instruments load patches. Circuits appear as ordinary modules.
 Travel needs every action here to work by touch.

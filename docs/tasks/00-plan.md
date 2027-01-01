@@ -15,13 +15,12 @@ reload the page. It works if it comes back sounding and looking the same.
 - [x] [12 The wall](12-the-wall.md): the peg wall, both boards, and the starters' machines in the new look. Needs 03.
 - [x] [13 Every machine](13-every-machine.md): the other modules get the new look; the old one goes. Needs 12.
 
-**Play gate: the look.** Play all three starters, then build a patch of pedals. It
-works if it feels like a wall of real machines you own.
+- [ ] [14 Hands on](14-hands-on.md): plug, pull, drag and put away; drawers; undo; everything saves itself. Needs 13.
+- [ ] [15 Fewer, clearer machines](15-fewer-clearer.md): merges, plain names, knobs that click, no footswitches. Needs 14.
 
-- [ ] [04 Fast patching](04-fast-patching.md): search modules, drop one onto a cable. Needs 02, 13.
-
-**Play gate B.** Build a five-module path from an empty rack. It works if it
-takes under a minute and you can read the result at a glance.
+**Play gate B.** Build a five-machine patch from an empty wall, then change your
+mind about half of it. It works if you never think about the interface, and it
+feels like a wall of real machines you own.
 
 ## 3. Three complete instruments
 - [ ] [05 Offline](05-offline.md): installs, and plays with no network. Needs 01.

@@ -7,8 +7,8 @@ marked **(proposed)** isn't. See parts of it working at `/showcase`.
 
 A lab bench in a space-age lounge, around 1962. In front of you, a wall of
 machines somebody cared about: bold enamel, turned brass, warm little meters.
-It invites you to rearrange it and see what happens. You bought them, you know their quirks, and
-they're switched on. It's glamorous and a bit funny, and the sound is serious.
+It invites you to rearrange it and see what happens. You bought them, you know
+their quirks, and they're switched on. It's glamorous and a bit funny, and the sound is serious.
 
 ## The two dials
 
@@ -43,15 +43,27 @@ they're switched on. It's glamorous and a bit funny, and the sound is serious.
 - Tidy dresses long cables over steel pegs in the board's holes, so they run
   between machines and not across their dials **(proposed)**.
 
-## Pedals
+## The sound laboratory
 
-A pedal is a stomp box: one thick casting in its own paint, without the steel edge
-and screws of a bench machine. Knobs go at the top, the name across the middle, and a
-heavy footswitch beneath. A jewel is lit while it's engaged. All are six holes tall,
-so they line up. They carry no joke: there's no room for one.
+This is the base everything else is built on, so it stays close to reality: parts
+and machines you could find in a working lab. Names say what a machine does. Wilder
+names and looks belong to themes that come later, on top of this.
 
-King of Tone and Bluesbreaker are two sides of one pedal. They share a layout, and
-differ in paint, metal and what runs across the middle: a crown, or broken glass.
+**With your hands, not with menus.** Plug, pull, drag, drop, put away. If something
+needs a button or a dialog, look first for the gesture. Simple, robust and vibey, in
+that order.
+
+**Shape says how it moves** (task 15).
+
+| Control | Moves | For |
+|---|---|---|
+| Round knurled knob | Smoothly | Amounts |
+| Pointer knob | Clunks between settings | Choices |
+| Heavy switch | Snaps over | In and out of circuit |
+| Lever | Travels, and may spring back | One dramatic thing |
+
+No footswitches. These are lab machines, not pedals on a floor. The stomp boxes built
+in task 13 go in task 15.
 
 ## Look
 
