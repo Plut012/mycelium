@@ -17,6 +17,7 @@ reload the page. It works if it comes back sounding and looking the same.
 
 - [x] [14 Hands on](14-hands-on.md): plug, pull, drag and put away; drawers; undo; everything saves itself. Needs 13.
 - [x] [15 Fewer, clearer machines](15-fewer-clearer.md): merges, plain names, knobs that click, no footswitches. Needs 14.
+- [ ] [16 Finer parts](16-finer-parts.md): switches, pointer knobs and small details as good as the round knob. Needs 15.
 
 **Play gate B.** Build a five-machine patch from an empty wall, then change your
 mind about half of it. It works if you never think about the interface, and it
