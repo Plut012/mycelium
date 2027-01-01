@@ -37,7 +37,7 @@ export function joinAcross({ modules, connections }: Pick<RackState, 'modules' |
       ...cables.filter((c) => c.to.moduleId !== id && c.from.moduleId !== id),
       ...into.flatMap((a) => out
         .filter((b) => a.from.moduleId !== b.to.moduleId)
-        .map((b) => ({ ...a, to: b.to }))),
+        .map((b) => ({ ...a, to: b.to, pegs: undefined }))),
     ];
   }
   return cables;

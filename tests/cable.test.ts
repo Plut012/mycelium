@@ -18,6 +18,16 @@ describe('cable', () => {
     expect(sag(4000)).toBeLessThan(150);
   });
 
+  it('lies over every peg on its way, pulled tighter between them', () => {
+    const over = [{ x: 400, y: 100 }, { x: 0, y: 100 }];
+    const points = cablePoints({ from: { x: 800, y: 50 }, over, to: { x: 40, y: 500 } });
+    for (const peg of over) expect(Math.min(...points.map((p) => Math.hypot(p.x - peg.x, p.y - peg.y)))).toBeLessThan(8);
+    expect(points[0]).toEqual({ x: 800, y: 50 });
+    expect(points.at(-1)).toEqual({ x: 40, y: 500 });
+    const between = points.filter((p) => p.x > 40 && p.x < 400 && p.y < 300);
+    expect(Math.max(...between.map((p) => p.y))).toBeLessThan(170);
+  });
+
   it('knows what it hangs across', () => {
     const long = { from: { x: 0, y: 0 }, to: { x: 2000, y: 0 } };
     const at = (x: number, y: number, size = 10) => ({ left: x, top: y, right: x + size, bottom: y + size });

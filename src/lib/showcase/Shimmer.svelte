@@ -71,7 +71,7 @@
     <div class="machine" style={frame(duet)}><DuetModule engine={duet.engine as DuetEngine} {...mounted(duet.id, 'audio_out')} /></div>
     <div class="machine" style={frame(halo)}><HaloModule engine={halo.engine as HaloEngine} {...mounted(halo.id, 'audio_in')} /></div>
   </div>
-  {#if cable}<PatchCable x1={cable.from.x} y1={cable.from.y} x2={cable.to.x} y2={cable.to.y} colour={CABLE} />{/if}
+  {#if cable}<PatchCable {...cable} colour={CABLE} />{/if}
 </div>
 
 <style>

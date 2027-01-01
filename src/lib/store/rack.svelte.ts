@@ -118,10 +118,13 @@ export function updateModulePosition(id: string, position: { x: number; y: numbe
   const instance = rack.modules.get(id);
   if (!instance) return;
   instance.position = { ...position };
+  // Its cables come off their pegs, and hang from where it is now
+  for (const c of rack.connections) if (c.from.moduleId === id || c.to.moduleId === id) delete c.pegs;
   rackState.modules = [...rack.modules.values()];
+  rackState.connections = [...rack.connections];
 }
 
-/** Move every module so signal reads left to right. */
+/** Move every module so signal reads left to right, and dress the cables. */
 export function arrangeRack(): void {
   if (!rack) return;
   const { modules, connections } = rack;
@@ -129,16 +132,22 @@ export function arrangeRack(): void {
     const { inputs, outputs } = modules.get(moduleId)!.manifest;
     return [...inputs, ...outputs].find((p) => p.id === portId)?.type;
   };
-  const positions = arrange(
+  const { places, pegs } = arrange(
     [...modules.values()].map(({ id, size, manifest }) => ({ id, size, category: manifest.category })),
-    connections.map(({ from, to }) => ({
+    connections.map((cable) => {
+      const { from, to } = cable;
+      return {
+      cable,
       from: from.moduleId,
       to: to.moduleId,
       // Sound plugged into a control input is modulation too
-      kind: typeOf(to) === 'control' ? 'control' : typeOf(from) ?? 'audio',
-    })),
+      kind: typeOf(to) === 'control' ? 'control' as const : typeOf(from) ?? 'audio' as const,
+      };
+    }),
   );
-  for (const [id, position] of positions) modules.get(id)!.position = position;
+  for (const [id, position] of places) modules.get(id)!.position = position;
+  for (const c of connections) delete c.pegs;
+  for (const [{ cable }, over] of pegs) cable.pegs = over;
   syncFromRack();
 }
 
@@ -255,14 +264,14 @@ function restore(state: RackState): void {
 
   for (const saved of joinAcross(state)) {
     try {
-      rack.connect(saved.from, saved.to, saved.colour);
+      rack.connect(saved.from, saved.to, saved.colour, saved.pegs);
     } catch (e) {
       console.warn('Could not restore connection:', saved, e);
     }
   }
 
-  // Modules were smaller before version 3, so those positions would overlap now
-  if (state.version === 3) syncFromRack();
+  // Modules had other sizes before version 4, so those positions could overlap now
+  if (state.version === 4) syncFromRack();
   else arrangeRack();
   kept = contents(rack.serialize());
 

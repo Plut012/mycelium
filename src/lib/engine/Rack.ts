@@ -1,4 +1,5 @@
 import { newId } from "./id.js";
+import type { Cell } from "$lib/rack/grid.js";
 import type { ModuleEngine, ModuleManifest } from "./Module.js";
 import type { ParamValue } from "./Parameter.js";
 import type { SporeListener } from "./Port.js";
@@ -27,6 +28,8 @@ export interface Connection {
   to: PortRef;
   /** Which of the cable colours it has, from 0. */
   colour: number;
+  /** Pegs it lies over, where Tidy dressed it. Moving either machine takes it off them. */
+  pegs?: Cell[];
 }
 
 /** How many colours cables come in. A theme gives each one, as `--cable-0` and on. */
@@ -34,10 +37,10 @@ export const CABLE_COLOURS = 4;
 
 export interface RackState {
   /**
-   * 3: positions suit today's module sizes, and cables keep their colour. Racks
-   * from before are tidied as they open. Absent on the oldest saves.
+   * 4: positions suit today's module sizes. Racks from before are tidied as they
+   * open. Cables keep their colour from 3 on. Absent on the oldest saves.
    */
-  version?: 2 | 3;
+  version?: 2 | 3 | 4;
   id: string;
   name: string;
   /** When it was saved, in ms since 1970. Absent on older saves and in links. */
@@ -54,6 +57,7 @@ export interface RackState {
     from: PortRef;
     to: PortRef;
     colour?: number;
+    pegs?: Cell[];
   }[];
   theme: string;
 }
@@ -164,7 +168,7 @@ export class Rack {
   /** Active spore listeners keyed by connection id, for cleanup on disconnect. */
   private sporeCleanup = new Map<string, () => void>();
 
-  connect(from: PortRef, to: PortRef, colour = this.nextColour()): Connection {
+  connect(from: PortRef, to: PortRef, colour = this.nextColour(), pegs?: Cell[]): Connection {
     const srcModule = this.modules.get(from.moduleId);
     const dstModule = this.modules.get(to.moduleId);
 
@@ -190,6 +194,7 @@ export class Rack {
       from,
       to,
       colour: Math.abs(Math.trunc(colour)) % CABLE_COLOURS || 0,
+      ...(pegs && { pegs }),
     };
 
     if (isSpore) {
@@ -262,7 +267,7 @@ export class Rack {
     }
 
     return {
-      version: 3,
+      version: 4,
       id: this.id,
       name: this.name,
       modules,
@@ -271,6 +276,7 @@ export class Rack {
         from: { ...c.from },
         to: { ...c.to },
         colour: c.colour,
+        ...(c.pegs && { pegs: c.pegs.map((p) => ({ ...p })) }),
       })),
       theme: this.theme,
     };

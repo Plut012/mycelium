@@ -244,6 +244,29 @@ describe('racks from before the wall', () => {
   });
 });
 
+describe('a cable dressed over pegs', () => {
+  const pegs = () => store.connections.value.map((c) => c.pegs);
+
+  it('is saved that way, and comes off when a machine at its end moves', async () => {
+    const chain = Array.from({ length: 12 }, () => add());
+    chain.slice(1).forEach((m, i) => store.connectPorts({ moduleId: chain[i].id, portId: 'out' }, { moduleId: m.id, portId: 'in' }));
+    store.arrangeRack();
+    const dressed = pegs().findIndex(Boolean);
+    expect(pegs().filter(Boolean).length).toBeGreaterThan(0);
+
+    await saves.save('Long');
+    const id = rackId.value;
+    const before = structuredClone(pegs());
+    newRack();
+    await saves.load(id);
+    expect(pegs()).toEqual(before);
+
+    store.updateModulePosition(store.connections.value[dressed].to.moduleId, { x: 50, y: 50 });
+    expect(pegs()[dressed]).toBeUndefined();
+    expect(store.hasUnsavedChanges()).toBe(true);
+  });
+});
+
 describe('modules that are gone', () => {
   const old: RackState = {
     id: 'old', name: 'Old', theme: 'ancient-forest',

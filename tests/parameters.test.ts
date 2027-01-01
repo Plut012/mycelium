@@ -82,7 +82,7 @@ describe('Rack', () => {
 
   it('saves current values', () => {
     const state = rackWithChanges().serialize();
-    expect(state.version).toBe(3);
+    expect(state.version).toBe(4);
     expect(state.modules[0].parameters).toEqual({ level: 0.9, shape: 'a' });
   });
 

@@ -1,10 +1,12 @@
 <script lang="ts">
   import { SvelteMap } from 'svelte/reactivity';
   import { CABLE_REACH, crosses, nearestCable, type Area, type Point } from '$lib/rack/cable.js';
+  import { CELL } from '$lib/rack/grid.js';
+  import { moving } from '$lib/rack/moving.svelte.js';
   import { patching } from '$lib/rack/patching.svelte.js';
   import { pressRackKey } from '$lib/rack/shortcuts.js';
   import { connections, modules } from '$lib/store/rack.svelte.js';
-  import type { PortRef } from '$lib/engine/Rack.js';
+  import type { Connection, PortRef } from '$lib/engine/Rack.js';
   import { controlAt, heldControlAt } from './controls.js';
   import PatchCable from './PatchCable.svelte';
 
@@ -20,13 +22,22 @@
 
   /** A mouse press that travels further than this is a drag, not a click. */
   const CLICK_SLOP = 6;
+  /** How far above a peg's hole a cable lies, in rack pixels. */
+  const PEG_TOP = 12;
 
   const cables = $derived(
     connections.value.flatMap((connection) => {
       const ends = patching.ends(connection);
-      return ends ? [{ id: connection.id, connection, ...ends }] : [];
+      return ends ? [{ id: connection.id, connection, ...ends, over: pegsOf(connection) }] : [];
     })
   );
+
+  /** Where it lies over its pegs, unless a machine at either end is in the hand. */
+  function pegsOf({ from, to, pegs }: Connection): Point[] | undefined {
+    const lifted = moving.current?.moduleId;
+    if (from.moduleId === lifted || to.moduleId === lifted) return undefined;
+    return pegs?.map(({ x, y }) => ({ x: x * CELL, y: y * CELL - PEG_TOP }));
+  }
 
   function portName(port: PortRef): string {
     const manifest = modules.value.find((m) => m.id === port.moduleId)?.manifest;
@@ -173,11 +184,11 @@
 <svelte:window {onpointermove} {onkeydown} {oncontextmenu} onpointerup={letGo} onpointercancel={letGo} />
 
 {#if visible}
-  {#each cables as { id, connection, from, to } (id)}
+  {#each cables as { id, connection, from, to, over } (id)}
     <PatchCable
-      x1={from.x} y1={from.y} x2={to.x} y2={to.y}
+      {from} {to} {over}
       colour="var(--cable-{connection.colour})"
-      faded={[...hands.values()].some((area) => crosses({ from, to }, area))}
+      faded={[...hands.values()].some((area) => crosses({ from, to, over }, area))}
       label="{portName(connection.from)} to {portName(connection.to)}"
       selected={patching.selected === id}
       onSelect={() => patching.select(id)}
@@ -186,6 +197,6 @@
   {/each}
 
   {#if looseStart && looseEnd}
-    <PatchCable x1={looseStart.x} y1={looseStart.y} x2={looseEnd.x} y2={looseEnd.y} />
+    <PatchCable from={looseStart} to={looseEnd} />
   {/if}
 {/if}

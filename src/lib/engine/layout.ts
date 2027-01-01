@@ -3,7 +3,7 @@
  * things go, and gives the same answer for the same patch every time.
  */
 
-import { GAP } from '$lib/rack/grid.js';
+import { GAP, type Cell } from '$lib/rack/grid.js';
 import type { ModuleCategory } from './Module.js';
 
 interface Item {
@@ -21,16 +21,30 @@ interface Link {
 /** Modules stacked from top to bottom. */
 type Column = Item[];
 
-/** Rows wrap at this many cells, unless a single module is wider. */
-const ROW_WIDTH = 19;
+/** Width to height of a laptop's wall. Rows wrap to fill that shape. */
+const WALL_SHAPE = 1.5;
+
+/** Cells between a patch's rows. The pegs along the middle hold cables that go back to the left. */
+const AISLE = 2;
+
+/** The furthest apart two pegs under one cable can be. */
+const REACH = 6;
+
+export interface Arrangement<L extends Link = Link> {
+  /** A cell for every module. */
+  places: Map<string, Cell>;
+  /** The pegs each cable lies over, for those that go down to another row. */
+  pegs: Map<L, Cell[]>;
+}
 
 /**
- * A cell for every module. Sources go left and outputs right, by distance along
- * the signal path. Modulators sit beneath what they modulate. Separate patches
- * get rows of their own, and modules with no cables share the last. A gap around
- * each leaves room for cables to hang.
+ * Sources go left and outputs right, by distance along the signal path.
+ * Modulators sit beneath what they modulate. Separate patches get rows of their
+ * own, and modules with no cables share the last. A gap around each leaves room
+ * for cables to hang. Where a path wraps, its cable runs along the aisle and down
+ * the left side, so it never hangs across a machine.
  */
-export function arrange(modules: Item[], connections: Link[]): Map<string, { x: number; y: number }> {
+export function arrange<L extends Link>(modules: Item[], connections: L[]): Arrangement<L> {
   const byId = new Map(modules.map((m) => [m.id, m]));
   const links = connections.filter((c) => c.from !== c.to && byId.has(c.from) && byId.has(c.to));
 
@@ -38,23 +52,60 @@ export function arrange(modules: Item[], connections: Link[]): Map<string, { x: 
   const groups = patches.filter((p) => p.length > 1).map((p) => columnsOf(p, links));
   groups.push(patches.filter((p) => p.length === 1)); // each loose module is a column
 
-  const placed = new Map<string, { x: number; y: number }>();
+  const places = new Map<string, Cell>();
+  /** Which row each module is in, and the aisle of pegs beneath it. */
+  const rowOf = new Map<string, number>();
+  const aisles: number[] = [];
   let y = 0;
   for (const columns of groups) {
-    for (const row of wrap(columns)) {
+    const rows = wrap(columns);
+    rows.forEach((row, i) => {
       let x = 0;
       for (const column of row) {
         let below = y;
         for (const { id, size } of column) {
-          placed.set(id, { x, y: below });
+          places.set(id, { x, y: below });
+          rowOf.set(id, aisles.length);
           below += size.h + GAP;
         }
         x += widthOf(column) + GAP;
       }
-      y += Math.max(...row.map(heightOf)) + GAP;
-    }
+      const bottom = y + Math.max(...row.map(heightOf));
+      aisles.push(bottom + 1);
+      y = bottom + (i < rows.length - 1 ? AISLE : GAP);
+    });
   }
-  return placed;
+
+  const pegs = new Map<L, Cell[]>();
+  for (const link of links) {
+    const from = rowOf.get(link.from)!;
+    const to = rowOf.get(link.to)!;
+    if (from >= to) continue;
+    const right = places.get(link.from)!.x + byId.get(link.from)!.size.w;
+    const target = places.get(link.to)!;
+    pegs.set(link, dress(right, { x: target.x, y: target.y + byId.get(link.to)!.size.h }, aisles.slice(from, to)));
+  }
+  return { places, pegs };
+}
+
+/**
+ * The pegs for a cable from a machine's right edge to another's bottom left
+ * corner, through the aisles between them. It goes down the left side, past whole
+ * rows if need be, and clear of the machine it's going to if that one comes first.
+ */
+function dress(right: number, corner: Cell, aisles: number[]): Cell[] {
+  const pegs: Cell[] = [];
+  let x = right;
+  const run = (to: number, y: number) => {
+    const stretches = Math.max(1, Math.ceil(Math.abs(x - to) / REACH));
+    for (let i = 1; i <= stretches; i++) pegs.push({ x: Math.round(x + ((to - x) * i) / stretches), y });
+    x = to;
+  };
+  const side = -1; // the column of pegs beside the rows
+  const first = corner.x === 0;
+  aisles.forEach((y, i) => run(i < aisles.length - 1 || first ? side : corner.x, y));
+  if (first) pegs.push({ x: side, y: corner.y - 1 });
+  return pegs;
 }
 
 const widthOf = (column: Column) => Math.max(...column.map((m) => m.size.w));
@@ -164,7 +215,7 @@ function depthsOf(path: Item[], steps: Link[]): Map<string, number> {
   return depths;
 }
 
-/** Break columns into as few rows as fit, with the rows as even as they can be. */
+/** Break columns into the rows that can be seen largest, each as even as it can be. */
 function wrap(columns: Column[]): Column[][] {
   if (columns.length === 0) return [];
   const rowsAt = (width: number) => {
@@ -181,8 +232,14 @@ function wrap(columns: Column[]): Column[][] {
     }
     return rows;
   };
-  const fewest = rowsAt(ROW_WIDTH).length;
-  let width = Math.max(...columns.map(widthOf));
-  while (rowsAt(width).length > fewest) width++;
-  return rowsAt(width);
+  const widest = Math.max(...columns.map(widthOf));
+  const whole = columns.reduce((sum, c) => sum + widthOf(c) + GAP, -GAP);
+  let best = { rows: [columns], size: Infinity };
+  for (let width = whole; width >= widest; width--) {
+    const rows = rowsAt(width);
+    const height = rows.reduce((sum, row) => sum + Math.max(...row.map(heightOf)) + AISLE, -AISLE);
+    const size = Math.max(width, height * WALL_SHAPE);
+    if (size < best.size || (size === best.size && rows.length === best.rows.length)) best = { rows, size };
+  }
+  return best.rows;
 }

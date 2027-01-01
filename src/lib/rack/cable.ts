@@ -9,6 +9,8 @@ export interface Point {
 export interface Span {
   from: Point;
   to: Point;
+  /** Pegs it lies over on the way, in order. */
+  over?: Point[];
 }
 
 /** How far a cable hangs, as a share of its length. */
@@ -17,26 +19,48 @@ const DROOP = 0.24;
 /** No cable hangs further than this, so a long one stays on the screen. */
 const MAX_SAG = 130;
 
+/** A cable dressed over pegs is pulled tighter than one left to hang. */
+const DRESSED = 0.15;
+
 /** How far from a cable a click still counts, in screen pixels. */
 export const CABLE_REACH = 10;
 
 const SEGMENTS = 32;
 
-/** `t` runs from 0 at one end to 1 at the other. Longer cables hang lower. */
-function pointAlong({ from, to }: Span, t: number): Point {
-  const sag = Math.min(MAX_SAG, DROOP * Math.hypot(to.x - from.x, to.y - from.y));
+/** One stretch between two holds. `t` runs from 0 at one end to 1 at the other. */
+function pointAlong(from: Point, to: Point, sag: number, t: number): Point {
   return {
     x: from.x + t * (to.x - from.x),
     y: from.y + t * (to.y - from.y) + sag * 4 * t * (1 - t),
   };
 }
 
-export function cablePoints(span: Span): Point[] {
-  return Array.from({ length: SEGMENTS + 1 }, (_, i) => pointAlong(span, i / SEGMENTS));
+const along = (from: Point, to: Point, sag: number) =>
+  Array.from({ length: SEGMENTS + 1 }, (_, i) => pointAlong(from, to, sag, i / SEGMENTS));
+
+/** Longer cables hang lower. Over pegs, each stretch hangs by how far across it goes. */
+export function cablePoints({ from, to, over = [] }: Span): Point[] {
+  if (!over.length) return along(from, to, Math.min(MAX_SAG, DROOP * Math.hypot(to.x - from.x, to.y - from.y)));
+  const holds = [from, ...over, to];
+  return holds.slice(1).flatMap((end, i) => {
+    const start = holds[i];
+    const stretch = along(start, end, DRESSED * Math.abs(end.x - start.x));
+    const points = stretch.slice(i ? 1 : 0, end === to ? undefined : -1);
+    if (end === to) return points;
+    // It bends round the peg rather than folding over it
+    const next = holds[i + 2];
+    const after = pointAlong(end, next, DRESSED * Math.abs(next.x - end.x), 1 / SEGMENTS);
+    const before = points.at(-1)!;
+    return [...points, ...[0.25, 0.5, 0.75].map((t) => ({
+      x: (1 - t) ** 2 * before.x + 2 * t * (1 - t) * end.x + t * t * after.x,
+      y: (1 - t) ** 2 * before.y + 2 * t * (1 - t) * end.y + t * t * after.y,
+    }))];
+  });
 }
 
 export function cableMiddle(span: Span): Point {
-  return pointAlong(span, 0.5);
+  const points = cablePoints(span);
+  return points[points.length >> 1];
 }
 
 function distanceToSegment(p: Point, a: Point, b: Point): number {

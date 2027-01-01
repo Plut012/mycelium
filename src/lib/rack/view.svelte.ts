@@ -1,7 +1,7 @@
 /** How the wall is seen: zoom and pan, and the gestures that change them. No looks. */
 
 import { patching } from './patching.svelte.js';
-import { modules } from '$lib/store/rack.svelte.js';
+import { connections, modules } from '$lib/store/rack.svelte.js';
 import type { Point } from './cable.js';
 import { CELL, type Placed } from './grid.js';
 
@@ -79,10 +79,15 @@ function around(placed: Placed[]): Box {
 const zoomToFit = (box: Box) =>
   Math.min(1, viewport.width / (box.right - box.left), viewport.height / (box.bottom - box.top));
 
-/** The box that holds every module, with room for the cables beneath the lowest. */
+/** The box that holds every module and peg in use, with room for the cables beneath the lowest. */
 function wall(): Box {
   const box = around(modules.value);
-  return { ...box, bottom: box.bottom + CELL / 2 };
+  const pegs = connections.value.flatMap((c) => c.pegs ?? []);
+  return {
+    ...box,
+    left: Math.min(box.left, ...pegs.map((p) => p.x * CELL - MARGIN)),
+    bottom: box.bottom + CELL / 2,
+  };
 }
 
 /** Centre a box, or start from its left edge when it is wider than the view. */
