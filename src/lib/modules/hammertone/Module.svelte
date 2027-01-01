@@ -35,7 +35,7 @@
     <Dial value={level} min={0} max={1} label="Level" size={62} metal="steel" onChange={(v) => { level = v; engine.setParameter('level', v); }} />
     <div class="lamp"><Lamp lit={powered && engaged} label="Engaged" /></div>
     <PushKeys options={types} value={type} label="Kind of space" columns={1} onChange={(t) => { type = t; engine.setParameter('type', t); }} />
-    <Dial value={damp} min={0} max={1} label="Damp" size={48} onChange={(v) => { damp = v; engine.setParameter('damp', v); }} />
+    <Dial value={damp} min={0} max={1} label="Damp" size={46} onChange={(v) => { damp = v; engine.setParameter('damp', v); }} />
   </div>
   {#snippet tread()}
     <div class="boot">
@@ -50,7 +50,7 @@
 </Plate>
 
 <style>
-  .face { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-content: space-between; justify-items: center; align-items: center; height: 100%; }
+  .face { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-content: space-between; justify-items: center; align-items: end; height: 100%; }
   .lamp { position: absolute; top: 30px; left: 50%; transform: translateX(-50%); }
   .face > :global(.keys) { --key: 25px; width: 82px; }
   .boot { display: grid; grid-template-columns: 54px 1fr 54px; align-items: center; justify-items: center; }

@@ -84,7 +84,7 @@
   .dials, .time { display: flex; align-items: center; justify-content: space-between; }
   .time > :global(.keys) { width: 136px; }
   .time > :global(output) { width: 84px; }
-  .lever { --lever: 84px; margin-right: -4px; }
+  .lever { --lever: 78px; }
   .boots { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; font-size: 12.5px; font-weight: 600; line-height: 16px; letter-spacing: 0.1em; text-transform: uppercase; }
   .boots > div { display: grid; grid-template-columns: auto auto; align-items: center; justify-items: center; gap: 2px 9px; }
   .boot span:last-child { grid-column: 2; }

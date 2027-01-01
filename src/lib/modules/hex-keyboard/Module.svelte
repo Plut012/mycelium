@@ -96,18 +96,14 @@
   <div class="fs-overlay" data-control data-play-view bind:this={fullscreenEl}>
     {@render keys('Hexagon keys, full screen')}
 
-    <div class="fs-intervals">
-      {#if intervals}<span class="interval-text">{intervals}</span>{/if}
-    </div>
-    <div class="fs-chord">
-      {#if chordName}<span class="chord-name">{chordName}</span>{/if}
-    </div>
+    <div class="fs-intervals">{intervals}</div>
+    <div class="fs-chord">{chordName}</div>
     <div class="fs-octave">
-      <button class="fs-btn" aria-label="Octave down" onclick={() => setOctave(Math.max(1, octave - 1))}>-</button>
-      <span class="fs-octave-label">OCT {octave}</span>
-      <button class="fs-btn" aria-label="Octave up" onclick={() => setOctave(Math.min(7, octave + 1))}>+</button>
+      <button aria-label="Octave down" onclick={() => setOctave(Math.max(1, octave - 1))}>−</button>
+      Octave {octave}
+      <button aria-label="Octave up" onclick={() => setOctave(Math.min(7, octave + 1))}>+</button>
     </div>
-    <button class="fs-close" onclick={closeFullscreen} title="Exit fullscreen">EXIT</button>
+    <div class="fs-close"><PushButton label="Exit" title="Leave full screen" onPress={closeFullscreen} /></div>
   </div>
 {/if}
 
@@ -118,102 +114,17 @@
   .foot { display: flex; align-items: center; gap: 28px; margin-right: auto; }
   .foot > :global(output) { min-width: 190px; }
 
-  /* ── Fullscreen overlay ─────────────────────────────────────────────────── */
+  /* ── Full screen ────────────────────────────────────────────────────────── */
   .fs-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    background: #0a0d0a;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
+    position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; overflow: hidden;
+    background: #17142b; color: #f7e0b0; font: 600 15px 'Jost Variable', sans-serif;
   }
-
   .fs-overlay > :global(.hexes) { padding: 8px; }
-
-  .fs-intervals {
-    position: absolute;
-    top: 12px;
-    left: 16px;
-    pointer-events: none;
-  }
-
-  .interval-text {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--label-color, #a89880);
-    letter-spacing: 0.06em;
-    opacity: 0.85;
-  }
-
-  .fs-chord {
-    position: absolute;
-    top: 12px;
-    left: 50%;
-    transform: translateX(-50%);
-    pointer-events: none;
-  }
-  .fs-chord .chord-name {
-    font-family: var(--label-font);
-    font-weight: 700;
-    color: var(--knob-indicator, #7fba5c);
-    font-size: 18px;
-    text-shadow: 0 0 12px var(--knob-indicator, #7fba5c);
-  }
-
-  .fs-octave {
-    position: absolute;
-    bottom: 12px;
-    left: 12px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .fs-octave-label {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 12px;
-    color: var(--label-color, #a89880);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    min-width: 50px;
-    text-align: center;
-  }
-
-  .fs-btn {
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 16px;
-    color: var(--label-color, #a89880);
-    background: rgba(26, 18, 16, 0.8);
-    border: 1px solid var(--port-stroke, #5a4a3a);
-    border-radius: var(--control-radius, 4px);
-    width: 36px;
-    height: 36px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: border-color 0.12s;
-  }
-  .fs-btn:hover { border-color: var(--knob-indicator, #7fba5c); }
-
-  .fs-close {
-    position: absolute;
-    bottom: 12px;
-    right: 12px;
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 10px;
-    color: var(--label-color, #a89880);
-    background: rgba(26, 18, 16, 0.8);
-    border: 1px solid var(--port-stroke, #5a4a3a);
-    border-radius: var(--control-radius, 4px);
-    padding: 8px 16px;
-    cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    transition: border-color 0.12s, color 0.12s;
-  }
-  .fs-close:hover { border-color: var(--label-color, #a89880); color: var(--module-title-color, #c8b89a); }
+  .fs-intervals, .fs-chord, .fs-octave, .fs-close { position: absolute; }
+  .fs-intervals { top: 12px; left: 16px; pointer-events: none; }
+  .fs-chord { top: 10px; left: 50%; transform: translateX(-50%); font-size: 20px; color: #ffd98a; pointer-events: none; }
+  .fs-octave { bottom: 14px; left: 16px; display: flex; align-items: center; gap: 10px; }
+  .fs-octave button { width: 44px; height: 44px; padding: 0; border: 2px solid #f7e0b0; border-radius: 50%; background: #2a2644; color: inherit; font: inherit; font-size: 20px; cursor: pointer; }
+  .fs-octave button:focus-visible { outline: 3px solid var(--accent, #ffae2e); }
+  .fs-close { bottom: 14px; right: 16px; }
 </style>

@@ -70,6 +70,12 @@
 
   <div class="controls">{@render controls()}</div>
 
+  {#if view.cramped}
+    <!-- On a phone: one machine at a time, or all of them. Up here it can't cover a control -->
+    <button class="look" onclick={() => (view.overview && view.lastLook ? view.lookAt(view.lastLook.id) : view.showAll())}>
+      {view.overview && view.lastLook ? 'Back' : 'Whole wall'}
+    </button>
+  {/if}
   <button class="menu-button" aria-expanded={menuOpen} onclick={() => { menuOpen = !menuOpen; }}>Menu</button>
   {#if menuOpen}<div class="menu">{@render controls()}</div>{/if}
 </header>
@@ -110,6 +116,7 @@
   }
   .board[aria-pressed='true'] i { border-color: var(--accent); box-shadow: 0 0 0 1.5px var(--accent); }
 
+  .look { min-height: 40px; border-radius: 20px; box-shadow: inset 0 0 0 2px var(--paper); }
   .menu-button { display: none; }
   .menu {
     position: absolute; top: 100%; right: 0; min-width: 190px; padding: 8px;

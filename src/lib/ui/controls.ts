@@ -20,7 +20,7 @@ export const controlAt = (target: EventTarget | null) => closest(target, CONTROL
 /** The same, but only if it's one that is held while it's used. */
 export const heldControlAt = (target: EventTarget | null) => closest(target, HELD);
 
-/** Whether pulling here moves the machine: its paint, or an old panel's title. */
+/** Whether pulling here moves the machine: its paint, and nothing on it. */
 export function isHandle(target: EventTarget | null): boolean {
   return closest(target, `${CONTROLS}, [data-drag-handle]`)?.hasAttribute('data-drag-handle') ?? false;
 }

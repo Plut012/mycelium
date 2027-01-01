@@ -32,9 +32,9 @@
   <div class="face">
     <div class="meter"><Needle gauge={squeeze} label="Squeeze" {powered} /></div>
     <div class="dials">
-      <Dial value={sustain} min={0} max={1} label="Sustain" size={66} onChange={(v) => { sustain = v; engine.setParameter('sustain', v); }} />
+      <Dial value={sustain} min={0} max={1} label="Sustain" size={64} onChange={(v) => { sustain = v; engine.setParameter('sustain', v); }} />
       <Lamp lit={powered && engaged} label="Engaged" />
-      <Dial value={level} min={0} max={1} label="Level" size={66} metal="steel" onChange={(v) => { level = v; engine.setParameter('level', v); }} />
+      <Dial value={level} min={0} max={1} label="Level" size={64} metal="steel" onChange={(v) => { level = v; engine.setParameter('level', v); }} />
     </div>
   </div>
   {#snippet tread()}
@@ -46,7 +46,7 @@
 
 <style>
   .face { display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 100%; padding: 0 0 4px; }
-  .meter { width: 148px; }
+  .meter { width: 134px; }
   .dials { display: flex; align-items: center; justify-content: space-between; width: 100%; }
   .boot { display: grid; justify-items: center; }
 </style>

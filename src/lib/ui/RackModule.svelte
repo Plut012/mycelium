@@ -59,7 +59,6 @@
       powered={audioState.value === 'running'}
       wake={() => void switchMains(true)}
       {plugs}
-      connectedPorts={new Set(plugs.keys())}
       onPortConnect={(portId: string) => patching.pressPort({ moduleId: instance.id, portId })}
     />
   </div>

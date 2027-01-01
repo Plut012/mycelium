@@ -61,11 +61,6 @@
 
   {#if modules.value.length === 0}
     <StarterPicker />
-  {:else if view.cramped}
-    <!-- On a phone: one machine at a time, or all of them -->
-    <button class="look" onclick={() => (view.overview && view.lastLook ? view.lookAt(view.lastLook.id) : view.showAll())}>
-      {view.overview && view.lastLook ? `Back to ${view.lastLook.manifest.name}` : 'Whole wall'}
-    </button>
   {/if}
 </div>
 
@@ -100,11 +95,4 @@
   .landing i:nth-child(n + 3) { top: 100%; }
   .blocked { background: rgb(179 32 42 / 0.28); }
   .blocked i { border-color: #ff4a35; }
-
-  .look {
-    position: absolute; z-index: 2; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom));
-    min-height: 46px; padding: 0 20px; border-radius: 23px; border: 2px solid var(--paper);
-    background: var(--ink); color: var(--paper); font: inherit; font-weight: 600; cursor: pointer;
-  }
-  .look:focus-visible { outline: 3px solid var(--accent); }
 </style>

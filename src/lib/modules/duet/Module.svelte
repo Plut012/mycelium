@@ -444,7 +444,7 @@
       {/each}
     </svg>
 
-    <button class="fs-close" onclick={closeFullscreen} title="Exit fullscreen">EXIT</button>
+    <div class="fs-close"><PushButton label="Exit" title="Leave full screen" onPress={closeFullscreen} /></div>
   </div>
 {/if}
 
@@ -493,7 +493,7 @@
     position: fixed;
     inset: 0;
     z-index: 9999;
-    background: radial-gradient(ellipse at 50% 40%, #16130f 0%, #0b0908 70%);
+    background: radial-gradient(ellipse at 50% 40%, #3a1d2c 0%, #1c1020 75%);
     overflow: hidden;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
@@ -508,16 +508,16 @@
   /* Inlaid mother-of-pearl: near-invisible fill, a thin edge catching light,
      breathing slowly. Blooms when a finger's height comes near. */
   .fs-inlay {
-    fill: color-mix(in srgb, var(--knob-indicator, #7fba5c) 7%, transparent);
-    stroke: color-mix(in srgb, var(--knob-indicator, #7fba5c) 30%, transparent);
+    fill: color-mix(in srgb, #ffd98a 7%, transparent);
+    stroke: color-mix(in srgb, #ffd98a 30%, transparent);
     stroke-width: 1;
     animation: inlay-breathe 5.2s ease-in-out infinite alternate;
     transition: fill 0.4s, stroke 0.4s;
   }
 
   .fs-inlay.near {
-    fill: color-mix(in srgb, var(--knob-indicator, #7fba5c) 20%, transparent);
-    stroke: color-mix(in srgb, var(--knob-indicator, #7fba5c) 55%, transparent);
+    fill: color-mix(in srgb, #ffd98a 20%, transparent);
+    stroke: color-mix(in srgb, #ffd98a 55%, transparent);
   }
 
   @keyframes inlay-breathe {
@@ -527,19 +527,19 @@
 
   /* Scale beads: invisible until the lantern reveal brings them up */
   .scale-mark {
-    fill: color-mix(in srgb, var(--knob-indicator, #7fba5c) 30%, transparent);
+    fill: color-mix(in srgb, #ffd98a 30%, transparent);
     opacity: 0;
     transition: opacity 0.5s;
   }
 
   .scale-mark.outline {
     fill: none;
-    stroke: color-mix(in srgb, var(--knob-indicator, #7fba5c) 45%, transparent);
+    stroke: color-mix(in srgb, #ffd98a 45%, transparent);
     stroke-width: 1;
   }
 
   .scale-mark.half {
-    fill: color-mix(in srgb, var(--knob-indicator, #7fba5c) 55%, transparent);
+    fill: color-mix(in srgb, #ffd98a 55%, transparent);
   }
 
   .scale-mark.lit {
@@ -548,53 +548,39 @@
 
   .fs-string {
     fill: none;
-    stroke: var(--port-stroke, #5a4a3a);
+    stroke: #8a6a5c;
     stroke-width: 2.5;
     transition: stroke 0.15s;
   }
 
   .fs-string.sounding {
-    stroke: var(--knob-indicator, #7fba5c);
-    filter: drop-shadow(0 0 6px var(--knob-indicator, #7fba5c));
+    stroke: #ffd98a;
+    filter: drop-shadow(0 0 6px #ffd98a);
   }
 
   .fs-finger {
-    fill: var(--knob-indicator, #7fba5c);
+    fill: #ffd98a;
   }
 
   .fs-finger-halo {
-    fill: color-mix(in srgb, var(--knob-indicator, #7fba5c) 12%, transparent);
+    fill: color-mix(in srgb, #ffd98a 12%, transparent);
   }
 
   .fs-note {
-    font-family: var(--label-font, 'Courier New', monospace);
+    font-family: 'Jost Variable', sans-serif;
     font-size: 15px;
     font-weight: 700;
-    fill: var(--label-color, #a89880);
+    fill: #f7e0b0;
     pointer-events: none;
   }
 
   .fs-open-label {
-    font-family: var(--label-font, 'Courier New', monospace);
+    font-family: 'Jost Variable', sans-serif;
     font-size: 12px;
-    fill: var(--label-color, #a89880);
+    fill: #f7e0b0;
     opacity: 0.5;
     pointer-events: none;
   }
 
-  .fs-close {
-    position: absolute;
-    bottom: 12px;
-    right: 12px;
-    font-family: var(--label-font, 'Courier New', monospace);
-    font-size: 10px;
-    color: var(--label-color, #a89880);
-    background: rgba(20, 16, 14, 0.8);
-    border: 1px solid var(--port-stroke, #5a4a3a);
-    border-radius: var(--control-radius, 4px);
-    padding: 8px 16px;
-    cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
+  .fs-close { position: absolute; bottom: 14px; right: 16px; color: #f7e0b0; }
 </style>

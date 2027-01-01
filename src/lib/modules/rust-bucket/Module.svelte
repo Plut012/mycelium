@@ -29,7 +29,7 @@
   ]}
 >
   <div class="face">
-    <Dial value={volume} min={0} max={1} label="Volume" size={108} onChange={(v) => { volume = v; engine.setParameter('volume', v); }} />
+    <Dial value={volume} min={0} max={1} label="Volume" size={102} onChange={(v) => { volume = v; engine.setParameter('volume', v); }} />
   </div>
   {#snippet tread()}
     <div class="boots">
@@ -47,7 +47,7 @@
 
 <style>
   .face { display: grid; justify-items: center; height: 100%; }
-  .boots { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
+  .boots { margin-bottom: 9px; display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
   .boots div { display: grid; justify-items: center; gap: 3px; font-size: 12.5px; font-weight: 600; line-height: 16px; letter-spacing: 0.1em; text-transform: uppercase; }
   /* an arrow from each stage to the next */
   .boots i { width: 20px; height: 12px; background: var(--print); clip-path: polygon(0 38%, 52% 38%, 52% 0, 100% 50%, 52% 100%, 52% 62%, 0 62%); }
