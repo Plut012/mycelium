@@ -12,9 +12,9 @@ machine the three starters use in the new look.
 2. **Boards:** navy and cream replace the three old themes. Navy is the default,
    and the choice is remembered. Saves with an old theme open on navy.
 3. **Machines for the starters:** Duet, Hex Keys, Hex Qwerty, Tin Voice, Sampler,
-   X-Factor, Freeze, Halo, Output. Each becomes a plate with its own enamel and
-   pattern, from the shared parts. Freeze and Halo move from the showcase into
-   their modules, and the showcase then uses those.
+   X-Factor, Halo, Output. Each becomes a plate with its own enamel and
+   pattern, from the shared parts. Halo moves from the showcase into its module,
+   and the showcase then uses that.
 4. **Sizes:** give each machine the room it needs, in whole cells, and update its
    manifest. Saves from before this would overlap, so tidy them as they open.
 5. **Jacks** along the bottom edge: in left, out right, then control and note
@@ -31,6 +31,8 @@ machine the three starters use in the new look.
 10. Duet's and Hex Keys' full-screen PLAY views keep working as they are; 06 and
     07 replace them.
 11. Remove the dusk scene. The `/showcase` page sits on the board.
+12. Archive Freeze (added while building): it was planned for The Tin. Older racks
+    open with its neighbours joined.
 
 **Out.** The other modules (13), new sounds, changes to how instruments play.
 Until 13 they keep their old panels, and must stay usable on the wall.

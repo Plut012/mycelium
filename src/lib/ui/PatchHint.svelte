@@ -14,7 +14,9 @@
   .patch-hint {
     position: fixed;
     bottom: calc(14px + env(safe-area-inset-bottom));
-    left: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
     z-index: 100;
     display: flex;
     align-items: center;
@@ -28,6 +30,8 @@
     box-shadow: 0 0 0 2px var(--ink);
     pointer-events: none;
   }
+  /* Clear of the button that shows the whole wall */
+  @media (max-width: 640px) { .patch-hint { bottom: calc(74px + env(safe-area-inset-bottom)); } }
   button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: var(--ink); color: var(--paper); font: inherit; pointer-events: auto; cursor: pointer; }
   button:focus-visible { outline: 3px solid var(--accent); }
 </style>

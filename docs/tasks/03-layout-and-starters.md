@@ -22,7 +22,8 @@ sections of `src/routes/+page.svelte` (24 × 16 cells, 72px each), and
    the app which modules are missing.
 3. Add three starters in `src/lib/starters/`: Duet, Hex Keys and Hex Qwerty,
    each a short patch that sounds good straight away. Duet takes Chamber's
-   sound: Duet → X-Factor → Freeze → Halo → Output. The hex pair can use Tin
+   sound: Duet → X-Factor → Halo → Output (Freeze sat before Halo until task 12
+   archived it). The hex pair can use Tin
    Voice or the Sampler. An empty rack offers the three, with the ones for the
    device in hand first. The user judges the sound.
 4. Add a "Tidy" button that runs `arrange` on the current rack. It runs only

@@ -15,17 +15,18 @@ A travelling music studio in a browser: build a signal path, give it a face, pla
 - **No backend.** This is a pure frontend application.
 - **Web Audio API is the signal path.** Use native AudioNodes first. Where they can't do the job, use an AudioWorklet inside a module. Both look identical from the outside.
 - **Modules are self-contained.** Each module lives in `src/lib/modules/{name}/` with three files: `manifest.ts`, `engine.ts`, `Module.svelte`. No exceptions.
-- **Behaviour apart from looks.** A visual overhaul is coming. Rules and state live in plain modules under `src/lib/rack/` with no DOM or styling, and have tests. Svelte components only draw that state and pass on what the user did. `src/lib/ui/gestures.ts` connects browser events to it. Don't polish the current look; it will be replaced.
-- **Themes are CSS custom property maps.** A theme sets custom properties on the rack container; components inherit them through the CSS cascade. No prop drilling, no theme context. See `src/lib/themes/types.ts` for the contract.
-- **Grid-based layout.** Modules snap to a 72px grid. Positions are grid coordinates (col, row), not pixels. Modules declare `gridWidth`/`gridHeight` in their manifest. No overlapping — collision detection enforced. The grid grows to hold what is on it.
+- **Behaviour apart from looks.** Rules and state live in plain modules under `src/lib/rack/` with no DOM or styling, and have tests. Svelte components only draw that state and pass on what the user did. `src/lib/ui/gestures.ts` connects browser events to it.
+- **Machines are real.** Build fronts from the parts in `src/lib/ui/machine/`, and follow `docs/design.md`: weight, truth, metal is for touching. Every dial, lamp and needle shows something true.
+- **Themes are CSS custom property maps.** A theme is a board, navy or cream. It sets custom properties on the rack container; components inherit them through the CSS cascade. No prop drilling, no theme context. See `src/lib/themes/types.ts` for the contract.
+- **Grid-based layout.** Modules snap to a 72px grid. Positions are grid coordinates (col, row), not pixels. Modules declare `gridWidth`/`gridHeight` in their manifest. No overlapping — collision detection enforced. The wall has no edges.
 - **No core changes for extensions.** Adding a module or theme must never require modifying engine code or other modules, beyond its line in the registry.
-- **Patch cables hang.** A parabola that closely matches a catenary; longer cables droop more.
+- **Patch cables hang in front.** A parabola that closely matches a catenary; longer cables droop more, up to a limit.
 - **URL-encoded sharing.** Rack state compresses into a URL hash. No backend needed to share a patch.
 
 ## Module Creation Checklist
 1. `manifest.ts` — id, name, category, ports, parameters, `gridWidth`, `gridHeight`
 2. `engine.ts` — extends `ModuleEngine`, creates AudioNodes in `create()`, handles values in `applyParameter()`, cleans up in `destroy()`
-3. `Module.svelte` — starts from `engine.getParameter()`, uses shared UI primitives (Knob, Toggle, Footswitch), passes `gridWidth`/`gridHeight` to `ModulePanel`
+3. `Module.svelte` — takes `MachineProps`, starts from `engine.getParameter()`, and draws a `Plate` with its own enamel. The plate adds the jacks
 4. Add to `src/lib/modules/registry.ts`
 5. Run `npm test` and `npm run check`
 6. Try it: module appears in browser, snaps to grid, connects, produces/processes signal
@@ -50,12 +51,14 @@ src/lib/rack/       — Rack behaviour with no visuals: patching, view, moving, 
 src/lib/modules/    — Module library (each module = own directory)
 src/lib/starters/   — The three patches an empty rack offers
 src/lib/music/      — Note data and theory shared by modules
-src/lib/ui/         — Everything visible: panel primitives and the rack's components
-src/lib/themes/     — Theme definitions
+src/lib/ui/         — Everything visible: the wall, header and dialogs
+src/lib/ui/machine/ — The parts machines are built from
+src/lib/themes/     — The two boards
+src/lib/showcase/   — Exhibits for `/showcase`
 src/lib/store/      — Svelte stores (rack state with save/load, theme)
 docs/vision.md      — Vision, with one doc per critical part in docs/vision/
 docs/tasks/         — The plan (00-plan.md) and one doc per task
 docs/architecture.md — How the code fits together
 docs/reference/     — Layout theory, pedalboard signal path, Duet notes
-docs/archive/       — Finished build plans (removed code: tags archive/pre-refocus, archive/pre-instruments)
+docs/archive/       — Finished build plans (removed code: tags archive/pre-refocus, archive/pre-instruments, archive/freeze)
 ```

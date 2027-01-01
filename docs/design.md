@@ -35,7 +35,9 @@ they're switched on. It's glamorous and a bit funny, and the sound is serious.
   into a console.
 - Two boards, switchable: **navy** and **cream**. On cream, a pale machine needs
   its steel edge and shadow to stand clear.
-- Jacks sit along a machine's bottom edge: in on the left, out on the right.
+- Jacks sit along a machine's bottom edge: in on the left, out on the right. The
+  nut shows what a jack carries: round for sound, square for control, six-sided
+  for notes.
 - Cables hang in front of everything, each in its own colour. While a hand is on
   a control, any cable crossing it fades **(proposed)**.
 
@@ -45,8 +47,9 @@ they're switched on. It's glamorous and a bit funny, and the sound is serious.
   Shadows fall long to the lower right.
 - **Line:** ink `#17142b` around everything, about 2px.
 - **Paint:** each machine has its own enamel in three or four flat shapes cut at
-  bold angles, and its own pattern. Freeze is a teal and pink slash; Halo is
-  sun rays.
+  bold angles, and its own pattern. X-Factor is a blue slash; Halo is sun rays.
+- **Lettering** is ink on pale enamel and cream on dark, and reads at 4.5:1 or
+  better on every shape it crosses.
 - **Type:** Jost for lettering, like engraved Futura. Yellowtail for the chrome
   name badge, nowhere else. Both are bundled, so they work offline.
 
@@ -56,7 +59,7 @@ they're switched on. It's glamorous and a bit funny, and the sound is serious.
 | Navy board: face, hole, hole rim | `#2a2a57` `#14142f` `#3f3f74` |
 | Cream board: face, hole, hole rim | `#eadfc2` `#a3936f` `#f8f0d9` |
 | Cables | `#f09bbd` `#5cc4ae` `#f3c862` `#f08a5a` |
-| Enamel | teal `#36a898`, pink `#f09bbd`, cream `#f7e0b0`, mustard `#e9a92b`, orange `#dd6b2b`, oxblood `#8c2f2b` |
+| Enamel | teal `#36a898`, pink `#f09bbd`, cream `#f7e0b0`, mustard `#e9a92b`, orange `#e37a3a`, oxblood `#8c2f2b`, blue `#3f49ae`, plum `#7b3a68`, olive `#9aa53c`, tin `#c3d0d4` |
 | Metal | brass `#d9a94f`, steel `#b9bcc4` |
 | Meters | lit `#ffd98a`, hot zone `#b3202a` |
 | Lamps | red `#ff4a35`, amber `#ffae2e`, green `#35d68c` |
@@ -79,5 +82,5 @@ Reduced-motion settings are respected.
 
 ## What this changes
 
-Machines are bigger than today's panels. Freeze grows from 2 × 4 cells to
-roughly 5 × 6, so a phone shows about one machine at a time.
+Machines are much bigger than the old panels: Halo went from 3 × 5 cells to 6 × 7.
+A phone shows one or two at a time, with a button for the whole wall.

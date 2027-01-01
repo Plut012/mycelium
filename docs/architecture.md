@@ -22,8 +22,10 @@ src/lib/modules/            One folder per module, listed in registry.ts
 src/lib/starters/           The three patches an empty rack offers
 src/lib/music/              Note data and theory shared by modules
 src/lib/instruments/        Sample packs for the Sampler, streamed on demand
-src/lib/ui/                 Everything visible; index.ts lists what panels use
-src/lib/themes/             Themes as CSS custom property maps
+src/lib/ui/                 Everything visible: the wall, header and dialogs
+src/lib/ui/machine/         The parts machines are built from
+src/lib/themes/             The two boards, as CSS custom property maps
+src/lib/showcase/           Exhibits for /showcase
 ```
 
 ## Modules
@@ -33,10 +35,9 @@ Each module has three files:
 - **`manifest.ts`**: id, name, category, ports, parameters, size in grid cells.
 - **`engine.ts`**: extends `ModuleEngine`. Builds its audio nodes in `create()`,
   registers them by port id, handles `applyParameter()`, cleans up in `destroy()`.
-- **`Module.svelte`**: the panel. Receives `engine`, `moduleId`,
-  `connectedPorts` and `onPortConnect`.
+- **`Module.svelte`**: its front. Takes `MachineProps` and draws a `Plate`.
 
-Native audio nodes come first. Rust Bucket, X-Factor, Freeze and Halo use an
+Native audio nodes come first. Rust Bucket, X-Factor and Halo use an
 AudioWorklet because native nodes can't do what they need. From outside, both
 kinds look the same.
 
@@ -45,7 +46,8 @@ Bluesbreaker shares King of Tone's, and several use the note helpers in
 `src/lib/music/`.
 
 **To remove one:** delete the folder and its registry entry, and add its name to
-`modules/archived.ts` so old saves can say what's missing.
+`modules/archived.ts` so old saves can say what's missing. If sound passed through
+it, name those ports there too: its neighbours are then joined as a save opens.
 
 **To add one:** create the folder and three files, then add it to `registry.ts`.
 
@@ -66,8 +68,24 @@ When a note cable is unplugged its note-offs can't arrive, so the rack calls
 
 `Rack` holds the modules and connections and keeps the Web Audio graph matching
 them. The store wraps it and exposes copies to Svelte. Positions are grid cells of
-72px, not pixels, with overlap refused. The grid is 24 × 16 cells and grows to
-hold what's on it.
+72px, not pixels, with overlap refused. The wall has no edges, so positions can be
+negative. Each cable has one of four colours and keeps it.
+
+## Machines
+
+A machine is a `Plate` with parts on it, from `src/lib/ui/machine/`. The plate
+fills its footprint and draws a jack for every port in the manifest. Parts only
+draw; the engine holds the values. The wall passes each one:
+
+- `powered`: whether the mains are on. Lamps and meters are dark without it.
+- `wake()`: turns the mains on. Call it when someone plays.
+- `moduleId`, `plugs`, `onPortConnect`: for the plate's jacks. Pass them straight on.
+
+Needles and strings share one clock, `machine/clock.ts`. It slows when nothing
+moves and stops when nothing is listening. Don't start a frame loop of your own.
+
+Modules not yet rebuilt (task 13) still use `ModulePanel` and its parts, listed in
+`ui/index.ts`. They read the `oldPanels` colours in `themes/shared.ts`.
 
 ## Behaviour and looks
 
@@ -78,12 +96,15 @@ restyled or replaced without changing how the rack works.
 | Behaviour | Decides | Drawn by |
 |---|---|---|
 | `patching.svelte.ts` | Waiting port, selected cable, where ports are | `CableLayer` |
-| `cable.ts` | How a cable hangs, which one is nearest a point | `PatchCable` |
+| `cable.ts` | How a cable hangs, which is nearest a point, what it crosses | `PatchCable` |
 | `shortcuts.ts` | What Delete, Backspace and Escape do | `CableLayer` |
-| `turning.ts` | How far a drag turns a knob, and which finger is turning it | `Knob` |
-| `view.svelte.ts` | Zoom, pan, pinch, double tap, showing the whole patch | `RackCanvas` |
-| `moving.svelte.ts` | Dragging a module from cell to cell | `RackModule`, `RackCanvas` |
-| `grid.ts` | Cell size, overlap, gaps, how big the grid is | |
+| `turning.ts` | How far a drag turns a knob, and which finger is turning it | `Dial`, `Knob` |
+| `scale.ts` | What is printed around a dial, and where it catches | `Dial` |
+| `motion.ts` | How heavy each kind of part feels | `ui/machine/` |
+| `level.ts` | Where a needle points for a sound | `Needle` |
+| `view.svelte.ts` | Zoom, pan, pinch, double tap; the whole wall or one machine | `RackCanvas` |
+| `moving.svelte.ts` | Lifting a module, and where it would land | `RackModule`, `RackCanvas` |
+| `grid.ts` | Cell size, overlap, gaps | |
 | `placing.ts` | Where a new module goes; Tidy | `ModuleBrowser`, `Header` |
 | `saves.svelte.ts` | Naming, overwriting, opening, deleting; asking before unsaved changes are lost | `SavesDialog`, `StarterPicker` |
 | `sharing.ts` | Making a link | `Header` |
@@ -100,12 +121,12 @@ keep. None of them is a class name.
 
 | Attribute | Means |
 |---|---|
-| `data-module-id` | On a module: touches here don't pan the rack |
-| `data-drag-handle` | Dragging this moves the module |
+| `data-module-id` | On a module: two taps here come closer to it |
+| `data-drag-handle` | Pulling this moves the module. Controls inside it don't. A finger must hold it first; a slide pans |
 | `data-port-jack`, with `data-module-id` and `data-port-id` | A cable can end here |
 | `data-control` | Answers the pointer itself, so clicks never pick a cable |
 | `data-play-view` | A full-screen play surface: the rack drops its zoom and lets it cover everything |
-| `role="slider"` | A finger here turns something, so others don't move the rack |
+| `role="slider"`, `"switch"`, `"application"` | A finger here is using something, so others don't move the wall, and cables across it fade |
 
 **Where ports are.** `CableLayer` finds jacks by `data-port-jack`,
 `data-module-id` and `data-port-id`, and measures them again on the next frame
@@ -113,7 +134,7 @@ after anything in the rack changes. Panels never report positions themselves.
 
 **Cables over controls.** Cables are drawn over panels but ignore the pointer. A
 click picks the nearest cable unless it lands on a control: a button, field, an
-interactive ARIA role, or anything marked `data-control`. Give plain elements
+interactive ARIA role, or anything marked `data-control` (`ui/controls.ts`). Give plain elements
 that answer the pointer, such as playing surfaces, `data-control`.
 
 ## Saves
@@ -121,7 +142,8 @@ that answer the pointer, such as playing surfaces, `data-control`.
 A save is overwritten only by the rack holding its id. New racks, starters and
 opened share links get a fresh id, so they can't replace one. So does a save that
 uses modules that no longer exist: the rest opens, a notice names what's missing,
-and the original keeps everything. `savedAt` is missing on older saves; they still
+and the original keeps everything. Racks from before version 3 had smaller modules,
+so they are tidied as they open. `savedAt` is missing on older saves; they still
 open and are listed last.
 
 ## Layout and starters
@@ -129,9 +151,10 @@ open and are listed last.
 `arrange()` places modules by how far they are along the signal path. Notes, sound
 and control from a source make the path; modulators that only send control hang
 beneath their first target. Loops are cut where they run back towards a source.
-Rows wrap at 18 cells, as evenly as they can. It is pure, and runs only when the
-user presses Tidy or opens a starter. Either way, as when opening a save, the view
-then shows the whole patch.
+Rows wrap at 19 cells, as evenly as they can, with a gap of one cell around each
+module. It is pure, and runs only when the user presses Tidy or opens a starter or
+an old rack. Whatever opens, the view shows all of it, or on a small screen its
+instrument.
 
 A starter lists modules, settings and cables, but no positions. To change what an
 empty rack offers, edit `src/lib/starters/`.
@@ -142,17 +165,19 @@ The engine holds the one true value of every parameter. `setParameter()` records
 it and calls the engine's `applyParameter()` to make it heard. Panels take their
 starting values from `getParameter()`, and saves and share links are written
 from `getParameters()`. So every control that should survive a save must be in
-the manifest and go through `setParameter()`. Mark gestures that shouldn't be
-saved, such as holding a freeze, `momentary`. An engine's own starting values
-must match its manifest; a test checks this.
+the manifest and go through `setParameter()`. An engine's own
+starting values must match its manifest; a test checks this.
 
 ## Themes
 
-A theme is a map of CSS custom properties applied to the rack container.
-Components read them through the cascade. See `src/lib/themes/types.ts`. To add
-one, create a folder with `theme.ts` and list it in `themes/index.ts`.
+A theme is a board: a map of CSS custom properties applied to the page's outer
+element. Components read them through the cascade. There are two, navy and cream;
+navy is the default. The user's choice is remembered on the device, and a save
+brings its own. To add one, create a folder with `theme.ts` and list it in
+`themes/index.ts`. Machines look the same on every board.
 
 ## Seeing the signal
 
-An engine can return an `AnalyserNode` from `getAnalyserNode()` for its panel to
-draw, or `null` if it has nothing to show.
+An engine can return an `AnalyserNode` from `getAnalyserNode()` for its front to
+draw, or `null` if it has nothing to show. One that shows more than its output,
+such as Duet's strings or X-Factor's drift, adds a tap for each.

@@ -12,7 +12,8 @@
 2. Give the trackpad a job, since the other hand is free: a held, continuous
    expression such as brightness or swell **(proposed)**. A web page sees one
    pointer, not separate fingers.
-3. Everything reachable from the keys: octave, freeze or sustain, and leaving.
+3. Everything reachable from the keys: octave, sustain, and leaving. The space bar
+   is the sustain pedal: notes ring while it's down **(proposed)**.
 4. Many laptop keyboards drop some three- and four-key combinations. Check the
    common chord shapes on the user's own laptop and note any that fail.
 5. At most three sound controls on the face. Add it to the showcase.
